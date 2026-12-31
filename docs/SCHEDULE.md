@@ -1,6 +1,6 @@
 # Schedule and handoffs
 
-Updated December 31 at 2:00 PM IST. Times are targets. Autopilot starts the next task as soon as its inputs are ready.
+Updated December 31. Times are targets. Autopilot starts the next task as soon as its inputs are ready.
 
 **Confirmed deadline:** January 1 at 8:00 PM IST.
 
@@ -24,7 +24,7 @@ This is a scope decision. Do not discard working code.
 | Result | Continue with |
 | --- | --- |
 | All services work | All six actions |
-| Asana workspace removal fails | Ask Barath to change AS1 to project removal; call it "project access" everywhere |
+| AS1 scope agreed by all three teammates | Barath publishes the private project contract. Bowsi implements project removal and readback. Navin updates the screens and README. Merge after both handoffs and passing checks. |
 | One service fails | The two working services; remove the failed service's claims |
 | Produck cannot make GitHub writes | Ask organisers about another method; meanwhile use GitHub reads with Clerk and Asana writes |
 | Only one service works | That service plus the simulated full flow, with the limit stated clearly |

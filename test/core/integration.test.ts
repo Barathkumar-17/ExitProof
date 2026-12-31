@@ -40,15 +40,20 @@ async function discover(fake = createFakeRouter()) {
   return { fake, service, worker, id, discovered, writes };
 }
 
-test("a readable Asana workspace without administrator rights blocks the whole plan", async () => {
-  const { service, worker, id, discovered, writes } = await discover(createFakeRouter({ asanaAdmin: false }));
-  assert.equal(discovered.status, "awaiting_approval");
-  assert.match(discovered.blockers.join(" "), /asana: connect an administrator/i);
-  await assert.rejects(service.createPlan(id, [], options), { code: "PLAN_BLOCKED" });
-  assert.equal((await service.get(id)).plan, null);
-  assert.equal(await worker.tick(), false);
-  assert.deepEqual(writes(), []);
-});
+for (const [reason, connection] of [
+  ["an active workspace admin who does not own the project", { ownerGid: "u_leaver", workspaceAdmin: true }],
+  ["an inactive project owner", { active: false }],
+] as const) {
+  test(`Asana blocks the whole plan for ${reason}`, async () => {
+    const { service, worker, id, discovered, writes } = await discover(createFakeRouter(connection));
+    assert.equal(discovered.status, "awaiting_approval");
+    assert.ok(discovered.blockers.includes("asana: connect an active project owner."));
+    await assert.rejects(service.createPlan(id, [], options), { code: "PLAN_BLOCKED" });
+    assert.equal((await service.get(id)).plan, null);
+    assert.equal(await worker.tick(), false);
+    assert.deepEqual(writes(), []);
+  });
+}
 
 async function setup() {
   const { fake, service, worker, id, discovered, writes } = await discover();
@@ -73,6 +78,9 @@ async function setup() {
   assert.equal(caseViewSchema.parse(await approved.json()).status, "running");
   async function drain() {
     for (let i = 0; i < 30; i++) {
+      // A project can become visible to others after removal. Advance any deferred verification reads.
+      await system.db.query(`UPDATE jobs SET next_run_at=now() WHERE case_id=$1
+        AND kind='verify' AND state='pending' AND next_run_at>now()`, [id]);
       if (!await worker.tick()) return service.get(id);
     }
     assert.fail("Worker did not become idle");
@@ -81,13 +89,17 @@ async function setup() {
 }
 
 test("all three adapters run approved work and verify all six actions through a fake router", async () => {
-  const { id, service, drain, writes } = await setup();
+  const { id, service, drain, writes, project, calls, memberships } = await setup();
   const result = await drain();
   assert.equal(result.status, "complete");
+  assert.equal(result.items.find(i => i.actionId === "AS1")?.result?.verdict, "closed");
+  assert.deepEqual(project.members, [{ gid: "u_successor" }]);
+  assert.ok(memberships.some(m => m.user.gid === "u_leaver" && m.is_active));
+  assert.ok(calls.lastIndexOf("asana.project.get") > calls.indexOf("asana.project.remove"));
   assert.deepEqual((await service.report(id)).counts, { closed: 6, still_open: 0, unknown: 0 });
   const sent = writes();
   assert.deepEqual([...sent].sort(), [
-    "asana.task.update", "asana.workspace.remove", "clerk.user.ban", "github.issue.assign",
+    "asana.project.remove", "asana.task.update", "clerk.user.ban", "github.issue.assign",
     "github.issue.unassign", "github.key.delete", "github.member.remove",
   ]);
   assert.ok(sent.indexOf("github.issue.assign") < sent.indexOf("github.issue.unassign"));
@@ -95,6 +107,24 @@ test("all three adapters run approved work and verify all six actions through a 
   assert.equal((await drain()).status, "complete");
   assert.deepEqual(writes(), sent);
 });
+
+for (const change of ["private_to_team", "public_to_workspace", "failed read"] as const) {
+  test(`AS1 loses its closed verdict on recheck after ${change}`, async () => {
+    const { id, service, drain, writes, project, projectRead, failures } = await setup();
+    assert.equal((await drain()).status, "complete");
+    assert.deepEqual(project.members, [{ gid: "u_successor" }]);
+    const sent = writes();
+    if (change === "failed read") failures.set(projectRead.name, 503);
+    else project.privacy_setting = change;
+    await service.verify(id, options);
+    const result = await drain();
+    assert.equal(result.status, "complete_with_gaps");
+    const verdict = result.items.find(i => i.actionId === "AS1")?.result?.verdict;
+    if (change === "failed read") assert.equal(verdict, "unknown");
+    else assert.ok(verdict === "unknown" || verdict === "still_open");
+    assert.deepEqual(writes(), sent);
+  });
+}
 
 test("two pauses are independent, resume targets one service and skip still verifies", async () => {
   const { id, service, drain, failures, writes } = await setup();
@@ -122,9 +152,10 @@ test("two pauses are independent, resume targets one service and skip still veri
 });
 
 test("a permanent removal failure allows handover and independent services to finish", async () => {
-  const { failures, drain, id, service } = await setup();
-  failures.set("asana.workspace.remove", 400);
+  const { failures, drain, id, service, project } = await setup();
+  failures.set("asana.project.remove", 400);
   const result = await drain();
+  assert.ok(project.members.some(member => member.gid === "u_leaver"));
   assert.equal(result.status, "complete_with_gaps");
   assert.equal(result.steps.find(s => s.actionId === "AS1")?.state, "failed");
   assert.equal(result.steps.find(s => s.actionId === "AS2")?.state, "done");

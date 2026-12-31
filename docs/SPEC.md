@@ -21,7 +21,7 @@ This file and `docs/CONTRACTS.md` are the source of truth for the build. If the 
 | GH3 | Delete a selected deploy key | GitHub |
 | GH4 | Reassign an open issue or pull request | GitHub |
 | CL1 | Ban the user and revoke sessions | Clerk |
-| AS1 | Remove workspace membership | Asana |
+| AS1 | Remove the leaver from one private project | Asana |
 | AS2 | Reassign an open task | Asana |
 
 ## Planner rules
@@ -31,11 +31,11 @@ This file and `docs/CONTRACTS.md` are the source of truth for the build. If the 
 - Services are independent. A failure in one does not stop another.
 - Create no step for an unselected deploy key. Still verify and report it.
 - Block planning if a required leaver match is missing or unconfirmed.
-- Block planning if the connected account is not an admin or is the leaver.
+- Block planning if the connected account lacks removal rights or belongs to the leaver.
 - If the successor cannot receive one item, create no step for it. Show the reason and still verify it.
 - Ignore keys added by a known person who is not the leaver. Show keys with no known creator as `ownership: "unknown"`.
 
-The connected account must be an admin other than the leaver, so removing the leaver cannot remove the last admin.
+GitHub requires a separate organization admin. Asana requires an active connected user who owns the private project. AS1 removes only the leaver?s project membership. Workspace membership and access as a task collaborator are outside the check.
 
 ## Result rules
 
@@ -47,6 +47,8 @@ The connected account must be an admin other than the leaver, so removing the le
 | An unselected key has no known creator | `unknown` |
 | Any item is not `closed` | Case is `complete_with_gaps` |
 | Every item is `closed` | Case is `complete` |
+
+For AS1, only a trusted read of the same private project showing the leaver absent from the full member list proves closure. A remaining member is `still_open`. A non-private project can never be `closed`. A failed read, including a missing project, is `unknown`.
 
 If a completed step still looks open, check again after 5, 15 and 60 seconds before saving the final result. A 404 is trusted only when the same credential can read the parent.
 

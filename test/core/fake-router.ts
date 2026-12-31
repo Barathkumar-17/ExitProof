@@ -1,12 +1,20 @@
 import { z } from "zod";
 import type { LiveAdaptersEnv } from "../../src/providers";
-import { createRouterClient, type RouteName } from "../../src/router";
+import { createRouterClient, getAllowedRoute, type RouteName } from "../../src/router";
 
 // Exercise the normal route allowlist and parameter mapping, replacing only
 // the transport. Changes are visible to later reads through all three adapters.
-export function createFakeRouter({ asanaAdmin = true } = {}) {
+export function createFakeRouter({ ownerGid = "u_successor", active = true, workspaceAdmin = false } = {}) {
+  const projectRead = getAllowedRoute("asana.project.get");
+  if (!projectRead || projectRead.method !== "GET" || projectRead.pathTemplate !== "/projects/{project_gid}" || projectRead.write) {
+    throw new Error("Expected asana.project.get to allow GET /projects/{project_gid}");
+  }
+  const project = {
+    gid: "p_1", name: "Launch", privacy_setting: "private", owner: { gid: ownerGid },
+    members: [{ gid: "u_leaver" }, { gid: "u_successor" }],
+  };
   const env: LiveAdaptersEnv = {
-    GITHUB_OWNER: "demo", GITHUB_REPO: "app", ASANA_WORKSPACE_GID: "ws_1",
+    GITHUB_OWNER: "demo", GITHUB_REPO: "app", ASANA_WORKSPACE_GID: "ws_1", ASANA_PROJECT_GID: project.gid,
   };
   const calls: string[] = [];
   const failures = new Map<RouteName, number>();
@@ -19,7 +27,7 @@ export function createFakeRouter({ asanaAdmin = true } = {}) {
     id: "user_" + name, banned: false, email_addresses: [{ email_address: name + "@example.com" }],
   }));
   const memberships = ["leaver", "successor"].map(name => ({
-    gid: "m_" + name, is_active: true, is_admin: asanaAdmin && name === "successor",
+    gid: "m_" + name, is_active: name !== "successor" || active, is_admin: workspaceAdmin && name === "successor",
     user: { gid: "u_" + name, name, email: name + "@example.com" },
   }));
   const task = { gid: "t1", name: "Launch list", completed: false, assignee: { gid: "u_leaver" } };
@@ -75,12 +83,14 @@ export function createFakeRouter({ asanaAdmin = true } = {}) {
             ? [{ id: "session_1", status: "active" }] : []);
         case "asana.user.get": return ok({ data: memberships.find(m => m.user.gid === "u_successor")?.user });
         case "asana.workspace.members": return ok({ data: memberships, next_page: null });
-        case "asana.workspace.remove": {
-          const { data } = z.object({ data: z.object({ user: z.string() }) }).parse(body);
-          const index = memberships.findIndex(m => m.user.gid === data.user);
+        case projectRead.name: return p.project_gid === project.gid ? ok({ data: project }) : missing;
+        case "asana.project.remove": {
+          if (p.project_gid !== project.gid) return missing;
+          const { data } = z.object({ data: z.object({ members: z.tuple([z.string()]) }) }).parse(body);
+          const index = project.members.findIndex(m => m.gid === data.members[0]);
           if (index < 0) return missing;
-          memberships.splice(index, 1);
-          return ok({ data: {} });
+          project.members.splice(index, 1);
+          return ok({ data: project });
         }
         case "asana.task.list": return ok({ data: query?.assignee === task.assignee.gid ? [task] : [], next_page: null });
         case "asana.task.get": return p.task_gid === task.gid ? ok({ data: task }) : missing;
@@ -94,5 +104,5 @@ export function createFakeRouter({ asanaAdmin = true } = {}) {
       }
     },
   });
-  return { router, env, calls, failures };
+  return { router, env, calls, failures, project, projectRead, memberships };
 }

@@ -44,7 +44,7 @@ Simulated services keep each case's state in `simulator_worlds`, so a restarted 
 | 429, or 403 caused by a rate limit | `inconclusive` with `afterMs` | `retry_later` with `afterMs` |
 | 401 | `needs_person: reconnect` | `needs_person: reconnect` |
 | Other 403 | `needs_person: permission` | `needs_person: permission` |
-| 404 with a readable parent | The target's absent state | `uncertain` |
+| 404 with a readable parent (except an AS1 project read) | The target's absent state | `uncertain` |
 | 404 without a readable parent | `inconclusive` | `uncertain` |
 | Timeout or 5xx | `inconclusive` | `uncertain` |
 | 409 or 422 | `inconclusive` | `conflict` |
@@ -57,6 +57,8 @@ GH4 adds the successor before removing the leaver. If only the first call worked
 AS1 takes `{ projectGid, userGid }`. Remove only that user from the configured private project. Workspace membership and access as a task collaborator are outside the check.
 
 Use `asana.project.get` (GET `/projects/{project_gid}`) to read the project ID, name, privacy setting, owner ID and all member IDs. Only a trusted read of the same project with `privacy_setting === "private"` and the user absent from the complete member list is `at_target`. A private project with the user present is `not_at_target`. A non-private project can never be closed. Failed, missing, mismatched or incomplete evidence gives no proof of removal, including a project 404. A successful removal response alone is never proof.
+
+Old AS1 targets containing only `workspaceGid` are invalid. Create fresh demo cases after resetting the isolated demo volume. Never reinterpret an approved workspace ID as a project ID.
 
 ## Case behaviour
 

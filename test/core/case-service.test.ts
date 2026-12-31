@@ -99,6 +99,27 @@ test("create and approve replay the original responses and reject a changed body
     [{ writes: 7 }]);
 });
 
+test("AS1 loses closure when the private project becomes shared after removal", async () => {
+  const { id, items } = await ready();
+  const keys = items.filter(item => item.kind === "deploy_key").map(item => item.id);
+  const plan = (await service.createPlan(id, keys, options)).plan!;
+  await service.approvePlan(plan.id, plan.hash, keyed());
+  const worker = new Worker(pool, { mode: "simulated" });
+  await drain(worker);
+  const before = await service.report(id);
+  assert.equal(before.status, "complete");
+  assert.equal(before.items.find(item => item.actionId === "AS1")?.result?.verdict, "closed");
+  await db.query("UPDATE simulator_worlds SET world=jsonb_set(world, '{project,private}', 'false') WHERE case_id=$1", [id]);
+  await service.verify(id, options);
+  await drain(worker);
+  const report = await service.report(id);
+  assert.equal(report.status, "complete_with_gaps");
+  assert.equal(report.items.find(item => item.actionId === "AS1")?.result?.verdict, "unknown");
+  assert.deepEqual(report.counts, { closed: 8, still_open: 0, unknown: 1 });
+  assert.match(report.scope, /one private Asana project/);
+  assert.match(report.scope, /workspace membership and access as a task collaborator are not checked/);
+});
+
 test("only the current plan and matching hash can be approved", async () => {
   const { id, items } = await ready();
   const keys = items.filter(item => item.kind === "deploy_key").map(item => item.id);

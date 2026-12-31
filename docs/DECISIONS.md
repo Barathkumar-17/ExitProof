@@ -11,7 +11,8 @@
 | Live mode runs only on Bowsi's computer | Provider and Produck keys never need sharing |
 | Docker Compose is a local simulated demo with no sign-in keys | A judge can run it from a clean clone |
 | The live demo runs outside Docker on Bowsi's computer | No sign-in keys need sharing |
-| Bowsi is admin and successor; Navin is leaver | Fits the two-person Asana project limit |
+| Bowsi owns the private Asana project and is the successor. Navin is the leaver. | Fits the two-person Asana project limit |
+| AS1 covers membership in one private project. All three teammates agreed on December 31. | The test workspace lacks admin rights. Require an active project owner and verify privacy and absence after removal. Workspace membership and task collaborator access remain unchecked. |
 | Autopilot merges only after local checks and a fresh review | Work continues without prompts, but a broken task cannot reach `main` |
 | Live keys stay outside the repository folder | Unattended agents do not need them |
 
