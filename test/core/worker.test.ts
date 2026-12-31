@@ -1,9 +1,17 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
-import { Worker } from "../../src/execution/worker";
+import { Worker, parseLeaseSeconds } from "../../src/execution/worker";
 import { crashWorker } from "./crash-worker";
 import { createTestDb } from "./test-db";
+
+test("lease configuration preserves the default and rejects invalid durations", () => {
+  assert.equal(parseLeaseSeconds(undefined), undefined);
+  assert.equal(parseLeaseSeconds("20"), 20);
+  for (const value of ["", "0", "-5", "0.1", "20s", "2147483648"]) {
+    assert.throws(() => parseLeaseSeconds(value));
+  }
+});
 
 test("a real worker exits after a durable write and a new worker finishes without repeating it", async t => {
   const { db, pool } = await createTestDb();
@@ -29,7 +37,9 @@ test("a real worker exits after a durable write and a new worker finishes withou
       WHERE a.kind IN ('task','issue') AND b.kind IN ('membership','deploy_key');
     UPDATE cases SET status='running';
   `);
-  await crashWorker(pool, "GH1");
+  await crashWorker(pool, "GH1", "20");
+  assert.deepEqual(await rows(`SELECT lease_until - updated_at BETWEEN interval '20 seconds'
+    AND interval '22 seconds' AS configured FROM steps WHERE action_id='GH1'`), [{ configured: true }]);
   assert.deepEqual(await rows("SELECT world->'member' AS member FROM simulator_worlds"), [{ member: false }]);
   await db.exec("UPDATE steps SET lease_until=now()-interval '1 second' WHERE state='running'");
   const restarted = new Worker(pool, { mode: "simulated" });

@@ -9,12 +9,13 @@ const request = z.object({
 });
 
 // Keep the embedded database alive when the worker dies. Only SQL crosses IPC.
-export async function crashWorker(pool: Database, actionId: ActionId): Promise<void> {
+export async function crashWorker(pool: Database, actionId: ActionId, leaseSeconds?: string): Promise<void> {
   const client = await pool.connect();
   let pending = Promise.resolve();
   let failed = true;
   try {
-    const child = fork(new URL("./crash-child.ts", import.meta.url), [actionId], {
+    const args = leaseSeconds === undefined ? [actionId] : [actionId, leaseSeconds];
+    const child = fork(new URL("./crash-child.ts", import.meta.url), args, {
       execArgv: ["--import", "tsx"],
       serialization: "advanced",
       env: { ...process.env, PROVIDER_MODE: "simulated" },
