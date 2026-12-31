@@ -1,8 +1,10 @@
 import type { AdapterRegistry, Provider, ProviderAdapter } from "../core/contracts";
 import { createProduckMcpTransport, createRouterClient, type RouterClient } from "../router";
+import { createAsanaAdapter } from "./asana";
 import { createClerkAdapter } from "./clerk";
 import { createGitHubAdapter } from "./github";
 
+export { createAsanaAdapter, type AsanaAdapterConfig } from "./asana";
 export { createClerkAdapter } from "./clerk";
 export { createGitHubAdapter, type GitHubAdapterConfig } from "./github";
 
@@ -30,6 +32,10 @@ export function createAvailableLiveAdapters(
     adapters.github = createGitHubAdapter(router, { org: owner, repo });
   }
   adapters.clerk = createClerkAdapter(router);
+  const workspaceGid = env.ASANA_WORKSPACE_GID?.trim();
+  if (workspaceGid) {
+    adapters.asana = createAsanaAdapter(router, { workspaceGid });
+  }
   return adapters;
 }
 
