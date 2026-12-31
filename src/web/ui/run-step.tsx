@@ -30,7 +30,7 @@ export function RunStep({ step, now, busy, onSkip }: Props) {
         <div className="col-start-2 row-start-1 justify-self-end sm:col-start-3"><StatusBadge status={stepStateStyles[state]} /></div>
       </div>
       {state === "paused" && !confirming && (
-        <button type="button" autoFocus={returnFocus} className={`${secondaryButton} mt-3 sm:ml-23`} onClick={() => setConfirming(true)}>Skip this step</button>
+        <button type="button" autoFocus={returnFocus} className={`${secondaryButton} mt-3 sm:ml-23`} onClick={() => setConfirming(true)}>Skip this step<span className="sr-only">: {step.label}</span></button>
       )}
       {state === "paused" && confirming && (
         <div role="group" aria-label={`Skip ${step.label}`} className="mt-3 rounded-lg bg-ground p-4 sm:ml-23">

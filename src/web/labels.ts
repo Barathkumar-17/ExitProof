@@ -31,7 +31,7 @@ export const caseStatusHelp: Record<CaseStatus, string> = {
   discovering: "Reading accounts, access and open work. Nothing is changing.",
   awaiting_approval: "Check what was found, choose the keys, then approve. Nothing changes until you do.",
   running: "Approved changes are being made. None counts as closed until it is read again.",
-  paused: "One step is stuck and needs you.",
+  paused: "The work has stopped and needs you.",
   verifying: "Changes have ended. Each service is being read again.",
   complete: "Every item was read again and is closed.",
   complete_with_gaps: "Some things could not be proven closed. Deal with those first.",
@@ -43,7 +43,7 @@ export const stepStateHelp: Record<StepState, string> = {
   needs_check: "The result is unclear, so ExitProof reads before trying again.",
   paused: "Stopped until you continue or skip it.",
   done: "The change went through. The final check still has to prove it.",
-  failed: "This change was not made. The item is still checked at the end.",
+  failed: "ExitProof stopped trying. The item is still checked at the end.",
 };
 export const verdictStyles: Record<Verdict, StatusStyle> = {
   still_open: style("Still open", "open", "cross"),
@@ -55,7 +55,7 @@ export const actionLabels: Record<ActionId, string> = {
   GH3: "Delete deploy key",
   GH4: "Reassign issue or pull request",
   CL1: "Ban user and end sessions",
-  AS1: "Remove workspace membership",
+  AS1: "Remove from the project",
   AS2: "Reassign task",
 };
 export const providerNames: Record<Provider, string> = { github: "GitHub", clerk: "Clerk", asana: "Asana" };

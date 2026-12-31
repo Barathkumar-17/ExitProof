@@ -2,7 +2,7 @@ import { resultLine, type Item } from "../items";
 import { actionLabels, providerNames, verdictStyles } from "../labels";
 import { checkReasonText, formatTime } from "../view";
 import { AccessLine } from "./access-line";
-import { advice } from "./report-advice";
+import { advice, privacyNote } from "./report-advice";
 import { ServiceMark } from "./service-mark";
 import { StatusBadge } from "./status-badge";
 import { panel, rows } from "./styles";
@@ -40,6 +40,7 @@ export function GapList({ items, keptKeyIds }: { items: Item[]; keptKeyIds: stri
       <ul className={`${panel} ${rows} mt-4`}>
         {items.map((item) => {
           const kept = keptKeyIds.includes(item.id);
+          const privacy = privacyNote(item);
           return (
             <li key={item.id} className="grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-3 p-6 sm:grid-cols-[auto_1fr_auto] sm:items-start break-inside-avoid">
               <AccessLine state={resultLine(item)} className="sm:mt-1" />
@@ -49,7 +50,7 @@ export function GapList({ items, keptKeyIds }: { items: Item[]; keptKeyIds: stri
                 <dl className="mt-4 grid gap-4 md:grid-cols-2 md:gap-8">
                   <div>
                     <dt className="font-semibold">Why</dt>
-                    <dd>{item.result ? checkReasonText(item.result.reason) : "It has not been checked yet."}</dd>
+                    <dd>{item.result ? checkReasonText(item.result.reason) : "It has not been checked yet."}{privacy && <span className="mt-1 block">{privacy}</span>}</dd>
                   </div>
                   <div>
                     <dt className="font-semibold">What to do</dt>

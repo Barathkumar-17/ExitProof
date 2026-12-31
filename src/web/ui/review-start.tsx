@@ -7,7 +7,7 @@ import { panel, primaryButton, rows } from "./styles";
 const looksFor: Record<Provider, string> = {
   github: "Organization membership, deploy keys, open issues and pull requests",
   clerk: "The account they use to sign in to your app",
-  asana: "Workspace membership and open tasks",
+  asana: "Membership of one private project, and open tasks",
 };
 
 export function StartReview({ name, busy, onStart }: { name: string; busy: boolean; onStart: () => void }) {

@@ -22,7 +22,7 @@ test("plan review shows matches, access, owned work, warnings and key choices", 
 test("an uncertain match asks for confirmation and shows why planning is blocked", () => {
   const html = review(stateExamples().find((c) => c.id === "example-uncertain")!);
   assert.match(html, /Confirm this account/);
-  assert.match(html, /role="alert"[^>]*><li>Confirm the Asana account before planning\./);
+  assert.match(html, /role="alert"[^>]*><ul[^>]*><li>Confirm the Asana account before planning\./);
   assert.match(html, /First confirm the account that needs checking/);
   assert.equal(primaryButtons(html), 1);
 });
@@ -41,5 +41,5 @@ test("the report shows counts, evidence, check time and scope", async () => {
   await service.approvePlan(planned.plan!.id, planned.plan!.hash, { actor: { email: "admin@example.com" } });
   for (let i = 0; i < 30; i++) await service.get("case-1");
   const html = renderToStaticMarkup(createElement(ReportBody, { report: await service.report("case-1") }));
-  for (const text of ["Unknown", "Closed", "Sample evidence", "Checked ", "admin@example.com", "Outside-collaborator access"]) assert.ok(html.includes(text), text);
+  for (const text of ["Unknown", "Closed", "Sample evidence", "Checked ", "admin@example.com", "GitHub outside-collaborator access", "one private Asana project", "workspace membership and access as a task collaborator are not checked"]) assert.ok(html.includes(text), text);
 });
