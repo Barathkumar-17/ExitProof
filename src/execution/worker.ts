@@ -35,14 +35,18 @@ export class Worker {
   private readonly retry: RetryPolicy;
   private injected?: { caseId: string; wrapped: ProviderAdapter; current: ProviderAdapter };
 
-  constructor(private readonly db: Database, private readonly options: Options) {
+  constructor(
+    private readonly db: Database,
+    private readonly options: Options,
+    private readonly simulate: typeof simulatedCase = simulatedCase,
+  ) {
     this.store = new PostgresStore(db, options.leaseSeconds);
     this.retry = options.retry ?? new Backoff();
   }
 
   private async adapters(caseId: string, initialize: boolean, step?: ClaimedStep) {
     const registry = this.options.mode === "simulated"
-      ? await simulatedCase(this.db, caseId, initialize, step)
+      ? await this.simulate(this.db, caseId, initialize, step)
       : this.options.live?.();
     if (!registry) throw new Error("No adapter registry");
     const fault = this.options.fault;
