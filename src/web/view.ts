@@ -1,0 +1,66 @@
+// Pure rules the screens follow.
+import type { CaseStatus, CaseView, Verdict } from "../core/api";
+import type { Provider } from "../core/contracts";
+import { providerNames } from "./labels";
+
+export const POLL_MS = 2000;
+
+export function screenFor(status: CaseStatus): "review" | "run" | "report" {
+  if (status === "draft" || status === "discovering" || status === "awaiting_approval") return "review";
+  return status === "complete" || status === "complete_with_gaps" ? "report" : "run";
+}
+/** followUp: an account was just confirmed or access re-read, so discovery may still start. */
+export function shouldPoll(status: CaseStatus, followUp: boolean): boolean {
+  return followUp || status === "discovering" || status === "running" || status === "paused" || status === "verifying";
+}
+export const canReplan = (status: CaseStatus) => status === "draft" || status === "awaiting_approval";
+export const keyItems = (view: CaseView) => view.items.filter((i) => i.kind === "deploy_key");
+export const unconfirmed = (view: CaseView) => view.identities.filter((i) => i.confidence === "uncertain" && !i.confirmed);
+
+const clock = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" });
+export const formatTime = (iso: string | null) => (iso ? `${clock.format(new Date(iso))} UTC` : "Not yet");
+
+const verdictOrder: Record<Verdict, number> = { still_open: 0, unknown: 1, closed: 2 };
+/** An unchecked item counts as unknown: missing evidence is never closed. */
+export const sortByVerdict = <T extends CaseView["items"][number]>(items: T[]): T[] =>
+  [...items].sort((a, b) => verdictOrder[a.result?.verdict ?? "unknown"] - verdictOrder[b.result?.verdict ?? "unknown"]);
+
+export const pausedProviders = (view: CaseView): Provider[] => [...new Set(view.steps.filter((s) => s.state === "paused").map((s) => s.provider))];
+
+export function reasonText(reason: string | null, provider: Provider): string | null {
+  if (reason === null) return null;
+  const service = providerNames[provider];
+  const texts: Record<string, string> = {
+    reconnect: `The ${service} connection needs to be reconnected. Reconnect ${service} in Produck, the service that links ExitProof to it, then continue.`,
+    permission: `The connected account lacks permission in ${service}. Grant it, then continue.`,
+    conflict: `${service} reported a conflict and the change is not in place. Check the item, then continue.`,
+    cannot_verify: `${service} could not be read several times. Continue to try again.`,
+    retry_limit: "Stopped after reaching the retry limit.",
+    rejected: `${service} rejected the change.`,
+    read_error: `${service} could not be read.`,
+    skipped: "Skipped by an admin.",
+  };
+  return texts[reason] ?? `Reason: ${reason.replaceAll("_", " ")}.`;
+}
+
+export function waitText(nextRunAt: string, now: number | null): string {
+  const at = `${new Date(nextRunAt).toISOString().slice(11, 19)} UTC`;
+  if (now === null) return `Tries again at ${at}.`;
+  const seconds = Math.ceil((Date.parse(nextRunAt) - now) / 1000);
+  return seconds > 0 ? `Tries again in ${seconds} ${seconds === 1 ? "second" : "seconds"}, at ${at}.` : "Next try is due now.";
+}
+
+const checkReasons: Record<string, string> = {
+  at_target: "A fresh read shows the access is gone or the work has moved.",
+  not_at_target: "A fresh read shows it is unchanged.",
+  unknown_owner: "The service does not say who added this, so it cannot be called closed.",
+  reconnect: "The service connection needs to be reconnected before this can be read.",
+  permission: "The connected account lacks permission to read this.",
+  read_error: "The service could not be read.",
+  unavailable: "The service was not available to read.",
+  missing_evidence: "The read returned no evidence.",
+  invalid_target: "The saved record does not match what was approved.",
+};
+/** The database service saves reason codes. The sample service writes sentences, which pass through. */
+export const checkReasonText = (reason: string) =>
+  checkReasons[reason] ?? (reason.includes("_") ? `Reason: ${reason.replaceAll("_", " ")}.` : reason);
