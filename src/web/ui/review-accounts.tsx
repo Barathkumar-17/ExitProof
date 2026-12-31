@@ -1,6 +1,7 @@
 import type { CaseView } from "../../core/api";
 import type { Provider } from "../../core/contracts";
 import { providerNames } from "../labels";
+import { blockerText } from "../view";
 import { ServiceMark } from "./service-mark";
 import { panel, rows, secondaryButton } from "./styles";
 
@@ -27,7 +28,7 @@ export function ConfirmAccounts({ identities, blockers, busy, onConfirm }: { ide
           </li>
         ))}
       </ul>
-      {blockers.length > 0 && <ul role="alert" className="mt-2 text-sm text-unknown">{blockers.map((b) => <li key={b}>{b}</li>)}</ul>}
+      {blockers.length > 0 && <div role="alert"><ul className="mt-2 text-sm text-unknown">{blockers.map((b) => <li key={b}>{blockerText(b)}</li>)}</ul></div>}
     </section>
   );
 }

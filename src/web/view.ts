@@ -43,6 +43,21 @@ export function reasonText(reason: string | null, provider: Provider): string | 
   return texts[reason] ?? `Reason: ${reason.replaceAll("_", " ")}.`;
 }
 
+const lookUpFailures: Record<string, (service: string) => string> = {
+  reconnect: (service) => `The ${service} connection needs to be reconnected in Produck.`,
+  permission: (service) => `The connected account lacks permission to read ${service}.`,
+  unavailable: (service) => `ExitProof could not get a usable answer from ${service}.`,
+};
+/** The case service names services by code and gives a failed look-up as "github (unavailable)". */
+export function blockerText(blocker: string): string {
+  const failed = /^Discovery failed\. Check (?:(github|clerk|asana) \((\w+)\)|.+) and try discovery again\.$/.exec(blocker);
+  if (failed) {
+    const why = failed[1] ? lookUpFailures[failed[2]!]?.(providerNames[failed[1] as Provider]) : undefined;
+    return `Discovery failed. ${why ?? "A service could not be read."} When that is fixed, look up access again.`;
+  }
+  return blocker.replace(/^(github|clerk|asana): (.)/, (_, provider: Provider, first: string) => `${providerNames[provider]}: ${first}`);
+}
+
 export function waitText(nextRunAt: string, now: number | null): string {
   const at = `${new Date(nextRunAt).toISOString().slice(11, 19)} UTC`;
   if (now === null) return `Tries again at ${at}.`;
@@ -59,8 +74,13 @@ const checkReasons: Record<string, string> = {
   read_error: "The service could not be read.",
   unavailable: "The service was not available to read.",
   missing_evidence: "The read returned no evidence.",
+  timeout: "The service did not answer in time.",
+  rate_limited: "The service asked ExitProof to slow down, so it could not be read.",
+  router_error: "The read through Produck failed, so it proves nothing.",
+  not_found_parent_unverified: "The service said “not found”, but ExitProof could not confirm it was allowed to look. That proves nothing.",
   invalid_target: "The saved record does not match what was approved.",
 };
+const incomplete = /^(response_truncated|pagination_limit_reached|invalid_\w+_response)$/;
 /** The database service saves reason codes. The sample service writes sentences, which pass through. */
 export const checkReasonText = (reason: string) =>
-  checkReasons[reason] ?? (reason.includes("_") ? `Reason: ${reason.replaceAll("_", " ")}.` : reason);
+  checkReasons[reason] ?? (incomplete.test(reason) ? "The service’s answer was incomplete, so it proves nothing." : null) ?? (reason.includes("_") ? `Reason: ${reason.replaceAll("_", " ")}.` : reason);
