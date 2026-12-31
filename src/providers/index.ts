@@ -1,7 +1,9 @@
 import type { AdapterRegistry, Provider, ProviderAdapter } from "../core/contracts";
 import { createProduckMcpTransport, createRouterClient, type RouterClient } from "../router";
+import { createClerkAdapter } from "./clerk";
 import { createGitHubAdapter } from "./github";
 
+export { createClerkAdapter } from "./clerk";
 export { createGitHubAdapter, type GitHubAdapterConfig } from "./github";
 
 export type LiveAdaptersEnv = Readonly<Record<string, string | undefined>>;
@@ -27,6 +29,7 @@ export function createAvailableLiveAdapters(
   if (owner && repo) {
     adapters.github = createGitHubAdapter(router, { org: owner, repo });
   }
+  adapters.clerk = createClerkAdapter(router);
   return adapters;
 }
 
