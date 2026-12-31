@@ -1,0 +1,5 @@
+{
+  "barath": ["src/core/", "src/db/", "src/execution/", "src/services/", "src/simulator/", "worker/", "test/core/", "scripts/check-owners.mjs", "docs/", "tasks/", "MASTER-GUIDE.md", "AGENTS.md", "CLAUDE.md", "OWNERS.json", "package.json", "package-lock.json", "tsconfig.json", ".env.example", ".gitignore"],
+  "bowsi": ["src/router/", "src/providers/", "router-probe.mjs", "scripts/demo-reset.ts", "test/providers/", "docs/PROBE-RESULTS.md"],
+  "navin": ["app/", "src/web/", "src/ai/", "test/web/", "public/", "docker-compose.yml", "Dockerfile", ".dockerignore", "next.config.mjs", "postcss.config.mjs", "README.md", "docs/SUBMISSION.md"]
+}
