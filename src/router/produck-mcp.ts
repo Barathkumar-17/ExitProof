@@ -77,7 +77,13 @@ function extractEnvelope(raw: unknown, secrets: readonly string[]): z.infer<type
     throw new RouterError("transport_error", "Unexpected Produck MCP response envelope.", { secrets });
   }
   if (toolResult.isError || parsed.data.error) {
-    const message = parsed.data.error ?? "Produck tool error";
+    const fallbackDetail =
+      typeof parsed.data.result === "string"
+        ? parsed.data.result
+        : parsed.data.result && typeof parsed.data.result === "object"
+          ? JSON.stringify(parsed.data.result)
+          : "";
+    const message = parsed.data.error || redactSecrets(fallbackDetail, secrets).slice(0, 200) || "Produck tool error";
     if (/route.*(not found|invalid|unknown)|unknown route/i.test(message)) {
       throw new RouterError("invalid_route", message, { secrets });
     }
@@ -101,7 +107,8 @@ function normalizeHeaders(raw: Record<string, unknown> | undefined): RouterHeade
 export function buildSearchCode(spec: AllowedRoute): string {
   const queryJson = JSON.stringify(spec.searchQuery);
   const providerJson = JSON.stringify(spec.provider);
-  return `async () => { return await produck.search(${queryJson}, { provider: ${providerJson} }); }`;
+  const canonicalIdJson = JSON.stringify(`${spec.provider}:${spec.method.toLowerCase()}:${spec.pathTemplate}`);
+  return `async () => { const r = await produck.search(${queryJson}, { provider: ${providerJson} }); const hit = (r?.candidates || []).find(c => String(c.method || "").toUpperCase() === ${JSON.stringify(spec.method)} && c.path === ${JSON.stringify(spec.pathTemplate)}); if (hit) return r; const direct = await produck.getRoute(${canonicalIdJson}).catch(() => null); if (direct && direct.routeId) return { mode: "routes", provider: ${providerJson}, candidates: [{ routeId: direct.routeId, method: direct.method, path: direct.path, auth_policy: direct.auth_policy, auth_status: direct.auth_status }] }; return r; }`;
 }
 
 export function buildExecuteCode(input: ExecuteInput): string {

@@ -371,6 +371,14 @@ test("produck MCP transport parses search/execute envelopes and escapes unusual 
   await transport.close();
 });
 
+test("buildSearchCode falls back to deterministic produck.getRoute using allowlist ID", async () => {
+  const { buildSearchCode } = await import("../../src/router");
+  const spec = ALLOWED_ROUTES.find((r) => r.name === "github.me")!;
+  const code = buildSearchCode(spec);
+  assert.ok(code.includes('produck.getRoute("github:get:/user")'));
+  assert.ok(code.includes('produck.search("users get authenticated"'));
+});
+
 test("produck MCP transport maps HTTP 401 and tool-level auth errors to status 401", async () => {
   const secret = "fake_secret_token_abc123";
   const http401Caller: McpToolCaller = {
