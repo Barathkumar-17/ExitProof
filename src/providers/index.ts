@@ -1,5 +1,42 @@
-// Bowsi replaces this body in P4 to P6. Keep the exported name and type.
-import type { AdapterRegistry } from "../core/contracts";
-export function createLiveAdapters(): AdapterRegistry {
-  throw new Error("Live services are not ready. Set PROVIDER_MODE=simulated.");
+import type { AdapterRegistry, Provider, ProviderAdapter } from "../core/contracts";
+import { createProduckMcpTransport, createRouterClient, type RouterClient } from "../router";
+import { createGitHubAdapter } from "./github";
+
+export { createGitHubAdapter, type GitHubAdapterConfig } from "./github";
+
+export type LiveAdaptersEnv = Readonly<Record<string, string | undefined>>;
+
+export function createAvailableLiveAdapters(
+  env: LiveAdaptersEnv = process.env,
+  routerOverride?: RouterClient,
+): Partial<AdapterRegistry> {
+  const apiKey = env.PRODUCK_API_KEY?.trim() ?? "";
+  if (!routerOverride && !apiKey) {
+    throw new Error("Set PRODUCK_API_KEY in ../exitproof-live.env before using live mode.");
+  }
+  const router =
+    routerOverride ??
+    createRouterClient(
+      createProduckMcpTransport({ apiKey, ...(env.PRODUCK_MCP_URL ? { url: env.PRODUCK_MCP_URL } : {}) }),
+      { secrets: [apiKey] },
+    );
+
+  const adapters: Partial<AdapterRegistry> = {};
+  const owner = env.GITHUB_OWNER?.trim();
+  const repo = env.GITHUB_REPO?.trim();
+  if (owner && repo) {
+    adapters.github = createGitHubAdapter(router, { org: owner, repo });
+  }
+  return adapters;
 }
+
+export function createLiveAdapters(): AdapterRegistry {
+  const available = createAvailableLiveAdapters(process.env);
+  const missing: Provider[] = (["github", "clerk", "asana"] as const).filter((p) => !available[p]);
+  if (missing.length > 0) {
+    throw new Error(`Live adapters not configured yet (${missing.join(", ")}). Set PROVIDER_MODE=simulated.`);
+  }
+  return available as AdapterRegistry;
+}
+
+export type { ProviderAdapter };
