@@ -1,7 +1,15 @@
 import { getCaseService } from "../src/services";
-export const dynamic = "force-dynamic";
-// Placeholder that proves the web app can reach CaseService. Navin replaces it.
-export default async function Home() {
+import { pageAdmin } from "../src/web/page-guard";
+import { AccessDenied } from "../src/web/ui/access-denied";
+
+export default async function CasesPage() {
+  const admin = await pageAdmin();
+  if ("denied" in admin) return <AccessDenied reason={admin.denied} />;
   const cases = await getCaseService().list();
-  return <main className="p-8"><h1>ExitProof</h1><p>{cases.length} sample cases ready</p></main>;
+  return (
+    <>
+      <h1>Cases</h1>
+      <p className="mt-2 text-muted">{cases.length} sample cases ready.</p>
+    </>
+  );
 }
