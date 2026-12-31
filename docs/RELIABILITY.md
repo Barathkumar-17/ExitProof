@@ -1,8 +1,10 @@
 # Simulated reliability results
 
-On 31 December 2026 (IST), **24 of 24 runs passed** on commit
-`03d422e054874c9555a40739c45fc5955125280a` in each of three consecutive runs.
-Zero failed or skipped on that revision.
+On 31 December 2026 (IST), **24 of 24 runs passed** on merged commit
+`76b66e54caec9f1e1d68fbf219328ade6d554bcf`. Zero failed or skipped.
+This run covers the revised AS1 private project contract. The table below
+records this run. The earlier workspace version at `03d422e` passed all 24
+in each of three consecutive runs.
 
 An earlier run at `6209848` passed all 24, but the full suite at `adcb8ef`
 failed one of 110 tests. The GH3 stale-read case scheduled zero rechecks
@@ -32,7 +34,8 @@ Every affected item had a final verdict of `closed` with independent evidence.
 Each run created a fresh case through the database service, discovered resources,
 selected key 101, approved the current plan, ran the worker and read the report.
 The test compared the persisted simulator state and complete write history with
-the expected state. Both memberships were removed, the account was banned,
+the expected state. The leaver lost GitHub organization membership and membership in the private
+Asana project. The project owner remained a member. The account was banned,
 key 101 was deleted, and two issues and two tasks changed owners. Keys 102
 and 103 remained. Key 103 belonged to another person and was outside the plan.
 
@@ -51,7 +54,25 @@ verifier tests check the 5, 15 and 60 second schedule. These runs do not measure
 wall-clock delays, Docker recovery, live provider behavior or screen interactions.
 The 24 in-memory executor tests are excluded from this count.
 
-## Docker cross-check
+## Clean-clone Docker demo
+
+On 31 December 2026 (IST), a fresh clone of `76b66e5` passed both README
+scenarios. Each started with `docker compose down -v` and a rebuild.
+The checks used the sample people and localhost API, selected only
+`old-laptop`, and checked the report, worker restart count and PostgreSQL
+write history. The home, new case and case pages returned HTTP 200.
+These checks did not exercise browser clicks.
+
+| Scenario | Worker restarts | GH3 attempts | GH3 deletions | Closed | Still open | Unknown |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Normal | 0 | 1 | 1 | 8 | 0 | 1 |
+| `DEMO_FAULT=crash_after_write:GH3` | 1 | 1 | 1 | 8 | 0 | 1 |
+
+Both cases closed AS1 and left only `legacy-server` unknown. The crash
+interrupted the attempt before its outcome was recorded. Recovery completed
+without another deletion. The fault was disabled after the test.
+
+## Earlier Docker cross-check
 
 On 31 December 2026 (IST), the merged code at `f1c81f0` passed 33 of 33
 tests against PostgreSQL 17.12 in a disposable `postgres:17` container.
