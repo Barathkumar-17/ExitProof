@@ -44,6 +44,7 @@ const identities = `
 const items = `
   SELECT jsonb_agg(jsonb_build_object(
     'id', r.id, 'provider', r.provider, 'kind', r.kind, 'actionId', r.metadata->'target'->>'actionId',
+    'capturedAt', ${utc("(SELECT max(captured_at) FROM snapshots WHERE resource_id=r.id)")},
     'label', r.metadata->>'label', 'ownership', r.metadata->>'ownership',
     'lastUsedAt', r.metadata->'lastUsedAt', 'warnings', r.metadata->'warnings',
     'result', CASE WHEN v.verdict IS NOT NULL THEN jsonb_build_object(

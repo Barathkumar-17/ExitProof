@@ -53,7 +53,10 @@ export function ScanResults({ scan, historical }: { scan: Scan; historical: bool
     .filter(({ item }) => filter === "all" || item.status === filter || item.change === filter);
   return (
     <section aria-labelledby="evidence-heading" className="space-y-4">
-      <h2 id="evidence-heading">Access evidence</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="evidence-heading">Access evidence</h2>
+        <Link className={`${textLink} inline-flex min-h-11 items-center`} href={`/scans/${encodeURIComponent(scan.id)}/paths`}>Explore access paths</Link>
+      </div>
       <p className="text-muted">{scan.mode === "live" ? "Live" : "Simulated"} · Checked {formatTime(scan.createdAt)}</p>
       {historical && <p className="rounded-lg bg-info-soft p-4">Historical scan. Select the latest scan or run a new one before opening an offboarding.</p>}
       {scan.gaps > 0 && <p className="rounded-lg bg-unknown-soft p-4 text-unknown" role="status">

@@ -44,6 +44,7 @@ export function PlanReview({ actions }: { actions: CaseActions }) {
           <ConfirmAccounts identities={toConfirm} blockers={view.blockers} busy={busy} onConfirm={(identityId) => void run(() => client.confirmIdentity(identityId), { followUp: true })} />
         )}
         {keys.length > 0 && <ReviewKeys keys={keys} selected={selected} leaver={view.leaver.name} busy={busy} onChoose={chooseKey} />}
+        {view.items.length > 0 && <a className={textLink} href={`/cases/${encodeURIComponent(id)}/paths`}>Explore access paths</a>}
         <ReviewFound items={view.items} successor={view.successor.name} blocked={blocked} />
         <MatchedAccounts count={view.identities.length} services={byService(view.identities)} />
       </div>
