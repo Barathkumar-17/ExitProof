@@ -48,6 +48,8 @@ export type ResolvedRoute = Readonly<{
   method: HttpMethod;
   /** Route path template returned by the router. */
   path: string;
+  /** Caller-specific auth status reported by Produck search. */
+  authStatus?: string;
 }>;
 
 export type RouterHeaders = Readonly<Record<string, string | undefined>>;
@@ -68,6 +70,8 @@ export type RouterResponse<T = unknown> = Readonly<{
   afterMs?: number;
   /** True when the call timed out before a response arrived. */
   timedOut?: boolean;
+  /** True when Produck truncated the upstream response body. */
+  truncated?: boolean;
 }>;
 
 export type ExecuteInput = Readonly<{

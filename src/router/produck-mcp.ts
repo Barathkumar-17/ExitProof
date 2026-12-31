@@ -129,12 +129,19 @@ async function createSdkCaller(apiKey: string, url: string): Promise<McpToolCall
   };
 }
 
+function summarizeErrorMessage(rawMessage: string, status: number | undefined, secrets: readonly string[]): string {
+  if (/<!doctype html|<html[\s>]/i.test(rawMessage)) {
+    return `Produck upstream unavailable (${status ?? "html_error"}).`;
+  }
+  return redactSecrets(rawMessage, secrets).slice(0, 300);
+}
+
 function classifyTransportError(error: unknown, secrets: readonly string[]): RouterError {
   if (error instanceof RouterError) return error;
   const rawMessage = error instanceof Error ? error.message : String(error);
-  const message = redactSecrets(rawMessage, secrets);
   const codeValue = error && typeof error === "object" && "code" in error ? (error as { code?: unknown }).code : undefined;
   const status = typeof codeValue === "number" && codeValue >= 100 && codeValue <= 599 ? codeValue : undefined;
+  const message = summarizeErrorMessage(rawMessage, status, secrets);
   if (/unauthenticated|access denied|not authenticated/i.test(message) || status === 401) {
     return new RouterError("transport_error", "Produck authentication failed (401).", { status: 401, secrets });
   }
@@ -188,7 +195,13 @@ export function createProduckMcpTransport(options: ProduckMcpOptions): RouterTra
       if (!hit) return null;
       const id = hit.routeId ?? hit.route_id ?? hit.id;
       if (!id || !hit.path) return null;
-      return { id, provider: spec.provider, method: spec.method, path: hit.path };
+      return {
+        id,
+        provider: spec.provider,
+        method: spec.method,
+        path: hit.path,
+        ...(hit.auth_status ? { authStatus: hit.auth_status } : {}),
+      };
     },
 
     async execute(input: ExecuteInput): Promise<RouterResponse> {
@@ -229,6 +242,7 @@ export function createProduckMcpTransport(options: ProduckMcpOptions): RouterTra
         data: callResult.data.body ?? null,
         ...(headers ? { headers } : {}),
         ...(afterMs !== undefined ? { afterMs } : {}),
+        ...(callResult.data.body_truncated ? { truncated: true } : {}),
       };
     },
 

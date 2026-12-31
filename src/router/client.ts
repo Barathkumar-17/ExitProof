@@ -1,5 +1,5 @@
 import { extractPathParamNames, getAllowedRoute, matchesAllowedRoute } from "./allowlist";
-import { parseRetryAfterMs, RouterError, validatePathParam } from "./errors";
+import { parseRetryAfterMs, RouterError, validatePathParam, validateQueryParam } from "./errors";
 import type { AllowedRoute, ResolvedRoute, RouterClient, RouterRequest, RouterResponse, RouterTransport } from "./types";
 
 export const DEFAULT_ROUTER_TIMEOUT_MS = 15_000;
@@ -16,7 +16,10 @@ function cleanQuery(
   if (!query) return undefined;
   const out: Record<string, string | number | boolean> = {};
   for (const [key, value] of Object.entries(query)) {
-    if (value !== undefined) out[key] = value;
+    if (value !== undefined) {
+      validateQueryParam(key, value);
+      out[key] = value;
+    }
   }
   return Object.keys(out).length > 0 ? out : undefined;
 }
@@ -93,6 +96,9 @@ export function createRouterClient(
   options: RouterClientOptions = {},
 ): RouterClient {
   const timeoutMs = options.timeoutMs ?? DEFAULT_ROUTER_TIMEOUT_MS;
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    throw new RouterError("invalid_params", "Router timeoutMs must be a positive finite number.");
+  }
   const secrets = options.secrets ?? [];
   const now = options.now ?? Date.now;
   const routeCache = new Map<string, ResolvedRoute>();
@@ -103,7 +109,7 @@ export function createRouterClient(
       if (cached) return cached;
     }
     const found = await withTimeout(timeoutMs, (signal) => transport.search(spec, signal), secrets);
-    if (!found) {
+    if (!found || !found.id.trim()) {
       throw new RouterError("route_not_found", `Route ${spec.name} was not found in Produck.`, { secrets });
     }
     if (!matchesAllowedRoute(spec, found.provider, found.method, found.path)) {
@@ -113,8 +119,9 @@ export function createRouterClient(
         { secrets },
       );
     }
-    routeCache.set(spec.name, found);
-    return found;
+    const normalized: ResolvedRoute = { ...found, id: found.id.trim() };
+    routeCache.set(spec.name, normalized);
+    return normalized;
   }
 
   async function executeOnce<T>(spec: AllowedRoute, route: ResolvedRoute, request: RouterRequest): Promise<RouterResponse<T>> {
@@ -140,6 +147,7 @@ export function createRouterClient(
       ...(raw.headers ? { headers: raw.headers } : {}),
       ...(afterMs !== undefined ? { afterMs } : {}),
       ...(raw.timedOut ? { timedOut: true } : {}),
+      ...(raw.truncated ? { truncated: true } : {}),
     };
   }
 

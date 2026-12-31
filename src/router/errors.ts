@@ -22,7 +22,8 @@ const TOKEN_PATTERNS: readonly RegExp[] = [
 export function redactSecrets(input: string, secrets: readonly string[] = []): string {
   let out = input;
   for (const secret of secrets) {
-    if (secret.trim().length > 0) {
+    // Only substitute non-trivial secret values so short test strings never corrupt words.
+    if (secret.trim().length >= 6) {
       out = out.replaceAll(secret, "<redacted>");
     }
   }

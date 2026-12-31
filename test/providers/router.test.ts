@@ -447,3 +447,58 @@ test("router stops after one refresh when refreshed route is also invalid", asyn
   assert.equal(searches, 2);
   assert.equal(executes, 3);
 });
+
+test("produck MCP transport propagates body_truncated, compresses HTML errors, and validates query/timeout", async () => {
+  const truncatedCaller: McpToolCaller = {
+    async callTool(name) {
+      if (name === "search") {
+        return {
+          structuredContent: {
+            result: {
+              candidates: [{ routeId: "github:get:/repos/{owner}/{repo}/keys", method: "GET", path: "/repos/{owner}/{repo}/keys", auth_status: "ready" }],
+            },
+            error: null,
+          },
+        };
+      }
+      return {
+        structuredContent: {
+          result: {
+            route_id: "github:get:/repos/{owner}/{repo}/keys",
+            status: 200,
+            headers: {},
+            body: [],
+            body_truncated: true,
+          },
+          error: null,
+        },
+      };
+    },
+    async close() {},
+  };
+
+  const client = createRouterClient(createProduckMcpTransport({ apiKey: "fake_test_key_123", caller: truncatedCaller }));
+  const res = await client.call({ route: "github.key.list", pathParams: { owner: "a", repo: "b" } });
+  assert.equal(res.truncated, true);
+
+  await assert.rejects(
+    () => client.call({ route: "github.key.list", pathParams: { owner: "a", repo: "b" }, query: { bad: "x\u0000y" } }),
+    (err: unknown) => err instanceof RouterError && err.code === "invalid_params",
+  );
+  assert.throws(() => createRouterClient(truncatedCaller as unknown as RouterTransport, { timeoutMs: 0 }));
+
+  const html504Caller: McpToolCaller = {
+    async callTool() {
+      throw Object.assign(new Error("<!DOCTYPE html><html><body>503 no_healthy_upstream</body></html>"), { code: 504 });
+    },
+    async close() {},
+  };
+  const htmlClient = createRouterClient(createProduckMcpTransport({ apiKey: "fake_test_key_123", caller: html504Caller }));
+  await assert.rejects(
+    () => htmlClient.call({ route: "github.me" }),
+    (err: unknown) =>
+      err instanceof RouterError &&
+      err.message.includes("Produck upstream unavailable (504).") &&
+      !err.message.includes("<!DOCTYPE"),
+  );
+});
