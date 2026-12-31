@@ -50,3 +50,13 @@ a new worker instance. The suite advances retry deadlines in SQL. Separate
 verifier tests check the 5, 15 and 60 second schedule. These runs do not measure
 wall-clock delays, Docker recovery, live provider behavior or screen interactions.
 The 24 in-memory executor tests are excluded from this count.
+
+## Docker cross-check
+
+On 31 December 2026 (IST), the merged code at `f1c81f0` passed 33 of 33
+tests against PostgreSQL 17.12 in a disposable `postgres:17` container.
+Temporary copies of the case-service, identity, worker and full-system suites
+used a local test helper backed by a real `pg.Pool` in place of PGlite.
+Each suite used its own schema and ran the migration twice. All 24 fault
+scenarios passed again, including the four worker process exits. Providers
+remained simulated. The database continued running during worker recovery.
