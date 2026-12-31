@@ -1,7 +1,8 @@
 # Simulated reliability results
 
-On 31 December 2026 (IST), **24 of 24 runs passed** on merged commit
-`76b66e54caec9f1e1d68fbf219328ade6d554bcf`. Zero failed or skipped.
+On 1 January 2027 (IST), **24 of 24 runs passed** on commit
+`5109e4a38cb6777f18cb59637fa515e698e97cd7`. Zero failed or skipped.
+The previous run on 31 December 2026 at `76b66e5` also passed all 24.
 This run covers the revised AS1 private project contract. The table below
 records this run. The earlier workspace version at `03d422e` passed all 24
 in each of three consecutive runs.
@@ -56,8 +57,11 @@ The 24 in-memory executor tests are excluded from this count.
 
 ## Clean-clone Docker demo
 
-On 31 December 2026 (IST), a fresh clone of `76b66e5` passed both README
-scenarios. Each started with `docker compose down -v` and a rebuild.
+On 1 January 2027 (IST), a fresh clone of `5109e4a` passed both README
+scenarios with the same results as `76b66e5` on 31 December 2026.
+The January run used a separate Compose project on loopback port 31987
+to preserve the existing demo. The normal run started with a new volume.
+Before the crash run, `docker compose down -v` cleared that test volume.
 The checks used the sample people and localhost API, selected only
 `old-laptop`, and checked the report, worker restart count and PostgreSQL
 write history. The home, new case and case pages returned HTTP 200.
@@ -70,7 +74,7 @@ These checks did not exercise browser clicks.
 
 Both cases closed AS1 and left only `legacy-server` unknown. The crash
 interrupted the attempt before its outcome was recorded. Recovery completed
-without another deletion. The fault was disabled after the test.
+without another deletion. The temporary Compose project was removed after the January run.
 
 ## Earlier Docker cross-check
 
