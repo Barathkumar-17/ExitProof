@@ -13,21 +13,26 @@ const CONTROL_CHAR_PATTERN = /[\u0000-\u001f\u007f]/;
 const TOKEN_PATTERNS: readonly RegExp[] = [
   /Bearer\s+[A-Za-z0-9._\-+/=]+/gi,
   /Authorization\s*[:=]\s*[^\s,;'"}\]]+/gi,
+  /([?&](?:access_token|api_key|token|secret|client_secret)=)[^&#\s'"]+/gi,
+  /("(?:authorization|api_key|access_token|client_secret|produck_api_key|clerk_secret_key)"\s*:\s*")[^"]+"/gi,
   /\b(?:ghp|gho|ghu|ghs|ghr|github_pat|sk|pk)_[A-Za-z0-9_]{8,}\b/g,
+  /\b[12]\/[0-9]+:[A-Za-z0-9]{16,}(?::[A-Za-z0-9]{16,})?\b/g,
 ];
 
 export function redactSecrets(input: string, secrets: readonly string[] = []): string {
   let out = input;
   for (const secret of secrets) {
-    if (secret.length > 0) {
+    if (secret.trim().length > 0) {
       out = out.replaceAll(secret, "<redacted>");
     }
   }
   for (const pattern of TOKEN_PATTERNS) {
-    out = out.replace(pattern, (match) => {
+    out = out.replace(pattern, (match, group1?: string) => {
       const lower = match.toLowerCase();
       if (lower.startsWith("bearer")) return "Bearer <redacted>";
       if (lower.startsWith("authorization")) return "Authorization: <redacted>";
+      if (typeof group1 === "string" && group1.startsWith("\"")) return `${group1}<redacted>"`;
+      if (typeof group1 === "string" && (group1.startsWith("?") || group1.startsWith("&"))) return `${group1}<redacted>`;
       return "<redacted>";
     });
   }
@@ -63,6 +68,15 @@ export function validatePathParam(name: string, value: string): void {
   }
 }
 
+export function validateQueryParam(name: string, value: string | number | boolean): void {
+  if (typeof value === "string" && CONTROL_CHAR_PATTERN.test(value)) {
+    throw new RouterError("invalid_params", `Invalid query parameter "${name}".`);
+  }
+  if (typeof value === "number" && !Number.isFinite(value)) {
+    throw new RouterError("invalid_params", `Invalid numeric query parameter "${name}".`);
+  }
+}
+
 function getHeader(headers: RouterHeaders | undefined, target: string): string | undefined {
   if (!headers) return undefined;
   const lower = target.toLowerCase();
@@ -76,14 +90,23 @@ function getHeader(headers: RouterHeaders | undefined, target: string): string |
 
 export function parseRetryAfterMs(headers: RouterHeaders | undefined, nowMs: number = Date.now()): number | undefined {
   const raw = getHeader(headers, "retry-after")?.trim();
-  if (!raw) return undefined;
-  if (/^\d+(?:\.\d+)?$/.test(raw)) {
-    const seconds = Number(raw);
-    return Number.isFinite(seconds) && seconds >= 0 ? Math.ceil(seconds * 1000) : undefined;
+  if (raw) {
+    if (/^\d+(?:\.\d+)?$/.test(raw)) {
+      const seconds = Number(raw);
+      return Number.isFinite(seconds) && seconds >= 0 ? Math.ceil(seconds * 1000) : undefined;
+    }
+    const timestamp = Date.parse(raw);
+    if (!Number.isNaN(timestamp)) return Math.max(0, timestamp - nowMs);
   }
-  const timestamp = Date.parse(raw);
-  if (Number.isNaN(timestamp)) return undefined;
-  return Math.max(0, timestamp - nowMs);
+  const reset = getHeader(headers, "x-ratelimit-reset")?.trim();
+  if (reset && /^\d+$/.test(reset)) {
+    const remaining = getHeader(headers, "x-ratelimit-remaining")?.trim();
+    if (remaining === "0") {
+      const resetMs = Number(reset) * 1000;
+      if (Number.isFinite(resetMs)) return Math.max(0, resetMs - nowMs);
+    }
+  }
+  return undefined;
 }
 
 function extractMessageText(data: unknown): string {

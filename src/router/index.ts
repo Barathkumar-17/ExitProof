@@ -16,6 +16,7 @@ export {
   redactSecrets,
   RouterError,
   validatePathParam,
+  validateQueryParam,
   type RouterErrorCode,
 } from "./errors";
 export {

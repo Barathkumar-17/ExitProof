@@ -199,6 +199,14 @@ test("router redacts keys, bearer tokens, and authorization headers from errors"
   assert.equal(redacted.includes("abc.def.ghi"), false);
   assert.equal(redacted.includes("ghp_1234567890abcdef"), false);
 
+  const extended = redactSecrets(
+    `url=https://api.example.com?access_token=tok_hidden_123&api_key=k_hidden_456 {"clerk_secret_key":"sk_hidden_789"} pat=1/12345:abcdef0123456789:0123456789abcdef`,
+  );
+  assert.equal(extended.includes("tok_hidden_123"), false);
+  assert.equal(extended.includes("k_hidden_456"), false);
+  assert.equal(extended.includes("sk_hidden_789"), false);
+  assert.equal(extended.includes("abcdef0123456789"), false);
+
   const fake = makeFakeTransport({
     execute: async () => {
       throw new Error(`Upstream failed with ${secret} and Bearer xyz_token_value`);
@@ -239,6 +247,14 @@ test("error mappers cover 401, 403, 404, 409, 422, 429, 5xx, and timeout", () =>
 
   assert.equal(parseRetryAfterMs({ "Retry-After": "7" }, now), 7000);
   assert.equal(parseRetryAfterMs({ "retry-after": futureDate }, now), 12_000);
+  assert.equal(
+    parseRetryAfterMs({ "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(Math.floor((now + 30_000) / 1000)) }, now),
+    30_000,
+  );
+  assert.equal(
+    parseRetryAfterMs({ "x-ratelimit-remaining": "50", "x-ratelimit-reset": String(Math.floor((now + 30_000) / 1000)) }, now),
+    undefined,
+  );
 
   // Reads
   assert.deepEqual(mapReadOutcome({ status: 401, data: null }), { kind: "needs_person", reason: "reconnect" });
