@@ -64,19 +64,24 @@ function extractAssigneeLogins(issue: z.infer<typeof issueSchema>): string[] {
 }
 
 export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterConfig): ProviderAdapter {
+  const org = config.org.trim();
+  const repo = config.repo.trim();
+  if (!org || !repo) {
+    throw new Error("GitHub adapter requires non-empty org and repo.");
+  }
   const pageSize = config.pageSize ?? 100;
 
-  async function isRepoReadable(owner: string, repo: string): Promise<boolean> {
+  async function isRepoReadable(owner: string, repoName: string): Promise<boolean> {
     try {
-      const res = await router.call({ route: "github.repo.get", pathParams: { owner, repo } });
-      return res.status >= 200 && res.status < 300;
+      const res = await router.call({ route: "github.repo.get", pathParams: { owner, repo: repoName } });
+      return res.status >= 200 && res.status < 300 && !res.truncated;
     } catch {
       return false;
     }
   }
 
-  async function verifyAbsent(owner: string, repo: string, evidence: string): Promise<Observation> {
-    const parentOk = await isRepoReadable(owner, repo);
+  async function verifyAbsent(owner: string, repoName: string, evidence: string): Promise<Observation> {
+    const parentOk = await isRepoReadable(owner, repoName);
     if (!parentOk) {
       return { kind: "inconclusive", reason: "not_found_parent_unverified" };
     }
@@ -92,20 +97,23 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
     for (let page = 1; page <= MAX_PAGES; page++) {
       const res = await router.call({
         route,
-        pathParams: { owner: config.org, repo: config.repo },
+        pathParams: { owner: org, repo },
         query: { ...extraQuery, per_page: pageSize, page },
       });
       if (res.status < 200 || res.status >= 300) {
         throw mapReadFailureToProviderError("github", res);
+      }
+      if (res.truncated) {
+        throw new ProviderReadError("github", "unavailable");
       }
       const parsed = z.array(schema).safeParse(res.data);
       if (!parsed.success) {
         throw new ProviderReadError("github", "unavailable");
       }
       items.push(...parsed.data);
-      if (parsed.data.length < pageSize) break;
+      if (parsed.data.length < pageSize) return items;
     }
-    return items;
+    throw new ProviderReadError("github", "unavailable");
   }
 
   return {
@@ -243,7 +251,7 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
           items.push({
             kind: "issue",
             externalId: issueNumber,
-            label: issue.title,
+            label: `#${issueNumber}: ${issue.title}`,
             ownership: "leaver",
             originalOwner: input.leaverId,
             lastUsedAt: null,
@@ -277,6 +285,7 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
             return verifyAbsent(target.params.org, config.repo, `Membership for ${target.params.username} is absent (404, repo readable).`);
           }
           if (res.status >= 200 && res.status < 300) {
+            if (res.truncated) return { kind: "inconclusive", reason: "response_truncated" };
             const parsed = membershipSchema.safeParse(res.data);
             if (!parsed.success) return { kind: "inconclusive", reason: "invalid_membership_response" };
             return parsed.data.state === "active"
@@ -306,6 +315,7 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
             pathParams: { owner: target.params.owner, repo: target.params.repo, issue_number: target.params.issueNumber },
           });
           if (res.status >= 200 && res.status < 300) {
+            if (res.truncated) return { kind: "inconclusive", reason: "response_truncated" };
             const parsed = issueSchema.safeParse(res.data);
             if (!parsed.success) return { kind: "inconclusive", reason: "invalid_issue_response" };
             const assignees = extractAssigneeLogins(parsed.data);
@@ -347,6 +357,9 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
         }
 
         if (target.actionId === "GH4") {
+          if (target.params.leaver.toLowerCase() === target.params.successor.toLowerCase()) {
+            return { kind: "rejected" };
+          }
           const addRes = await router.call({
             route: "github.issue.assign",
             pathParams: { owner: target.params.owner, repo: target.params.repo, issue_number: target.params.issueNumber },
@@ -360,7 +373,7 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
             route: "github.issue.get",
             pathParams: { owner: target.params.owner, repo: target.params.repo, issue_number: target.params.issueNumber },
           });
-          if (readRes.status < 200 || readRes.status >= 300) return { kind: "uncertain" };
+          if (readRes.status < 200 || readRes.status >= 300 || readRes.truncated) return { kind: "uncertain" };
           const parsed = issueSchema.safeParse(readRes.data);
           if (!parsed.success) return { kind: "uncertain" };
           const assignees = extractAssigneeLogins(parsed.data);

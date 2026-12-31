@@ -181,3 +181,29 @@ test("github checkConnection reports admin flag and throws ProviderReadError on 
     (err: unknown) => err instanceof ProviderReadError && err.provider === "github" && err.reason === "reconnect",
   );
 });
+
+test("github rejects empty config, self-handover, and fails closed on truncated responses", async () => {
+  assert.throws(() => createGitHubAdapter(makeFakeGitHubRouter().router, { org: " ", repo: "app" }));
+  assert.throws(() => createGitHubAdapter(makeFakeGitHubRouter().router, { org: "acme", repo: "" }));
+
+  const adapter = createGitHubAdapter(makeFakeGitHubRouter().router, { org: "acme", repo: "app" });
+  assert.deepEqual(
+    await adapter.apply({ actionId: "GH4", params: { owner: "acme", repo: "app", issueNumber: "1", leaver: "same", successor: "SAME" } }),
+    { kind: "rejected" },
+  );
+
+  const truncRouter: RouterClient = {
+    async call<T = unknown>(req: RouterRequest): Promise<RouterResponse<T>> {
+      if (req.route === "github.member.get") return { status: 200, data: { state: "active" } as T };
+      return { status: 200, data: [] as T, truncated: true };
+    },
+  };
+  await assert.rejects(
+    () => createGitHubAdapter(truncRouter, { org: "acme", repo: "app" }).discover({ leaverId: "leaver-gh", successorId: "admin-gh" }),
+    (err: unknown) => err instanceof ProviderReadError && err.reason === "unavailable",
+  );
+  assert.equal(
+    (await createGitHubAdapter(truncRouter, { org: "acme", repo: "app" }).observe({ actionId: "GH4", params: { owner: "acme", repo: "app", issueNumber: "1", leaver: "leaver-gh", successor: "admin-gh" } })).kind,
+    "inconclusive",
+  );
+});
