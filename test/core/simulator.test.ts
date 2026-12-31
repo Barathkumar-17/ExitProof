@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { actions, type ActionId, type ClaimedStep, type StepState, type StepStore, type Target } from "../../src/core/contracts";
+import { actions, targetSchema, type ActionId, type ClaimedStep, type StepState, type StepStore, type Target } from "../../src/core/contracts";
 import { StepExecutor } from "../../src/execution/executor";
 import { createSimulatedAdapters, createWorld } from "../../src/simulator";
 import { faultNames, parseFault, withFault, type FaultName } from "../../src/simulator/faults";
@@ -16,6 +16,43 @@ const targets: Partial<Record<ActionId, Target>> = {
   CL1: { actionId: "CL1", params: { userId: "user-leaver" } },
   AS1: { actionId: "AS1", params: { projectGid: "900", userGid: "as-leaver" } },
 };
+test("AS1 requires a trusted read of the exact private project and leaver", async () => {
+  const world = createWorld();
+  const adapter = createSimulatedAdapters(world).asana;
+  const target = targets.AS1!;
+  assert.equal(targetSchema.safeParse({ actionId: "AS1", params: { workspaceGid: "900", userGid: "as-leaver" } }).success, false);
+  assert.equal((await adapter.observe(target)).kind, "not_at_target");
+  assert.equal((await adapter.apply(target)).kind, "accepted");
+  assert.deepEqual(world.project.members, ["as-successor"]);
+  assert.equal((await adapter.observe(target)).kind, "at_target");
+  for (const params of [{ projectGid: "other", userGid: "as-leaver" }, { projectGid: "900", userGid: "other" }]) {
+    assert.equal((await adapter.observe({ actionId: "AS1", params })).kind, "inconclusive");
+    assert.equal((await adapter.apply({ actionId: "AS1", params })).kind, "needs_person");
+  }
+  const failed = withFault(adapter, { name: "rate_limit", actionId: "AS1" }, () => assert.fail());
+  assert.equal((await failed.observe(target)).kind, "inconclusive");
+  world.project.private = false;
+  assert.equal((await adapter.observe(target)).kind, "inconclusive");
+  assert.equal((await adapter.apply(target)).kind, "needs_person");
+  await assert.rejects(adapter.discover({ leaverId: "as-leaver", successorId: "as-successor" }), { reason: "permission" });
+  assert.deepEqual(world.writes, ["AS1"]);
+});
+
+test("AS1 blocks a non-owner and an inactive owner even after discovery", async () => {
+  const world = createWorld();
+  const adapter = createSimulatedAdapters(world).asana;
+  assert.equal((await adapter.checkConnection()).isAdmin, true);
+  const items = await adapter.discover({ leaverId: "as-leaver", successorId: "as-successor" });
+  assert.deepEqual(items.find(i => i.kind === "membership")?.target, targets.AS1);
+  for (const owner of [{ ownerGid: "other", connectedActive: true }, { ownerGid: "as-successor", connectedActive: false }]) {
+    Object.assign(world.project, owner);
+    assert.equal((await adapter.checkConnection()).isAdmin, false);
+    assert.equal((await adapter.apply(targets.AS1!)).kind, "needs_person");
+  }
+  assert.deepEqual(world.writes, []);
+  assert.ok(world.project.members.includes("as-leaver"));
+});
+
 class Crash extends Error {}
 async function run(name: FaultName, actionId: ActionId) {
   const target = targets[actionId]!, world = createWorld();

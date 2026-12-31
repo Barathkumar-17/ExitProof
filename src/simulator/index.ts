@@ -1,15 +1,17 @@
 // Fake services with real contract behaviour. No network calls.
+import { ProviderReadError } from "../core/contracts";
 import type { AdapterRegistry, DiscoveredItem, Observation, Provider, ProviderAdapter, Target, WriteOutcome } from "../core/contracts";
 
 export type World = {
-  member: boolean; banned: boolean; asanaMember: boolean;
+  member: boolean; banned: boolean; project: { gid: string; private: boolean; ownerGid: string; connectedActive: boolean; members: string[] };
   keys: Record<string, { title: string; addedBy: string | null; lastUsedAt: string | null }>;
   issues: Record<string, { title: string; assignee: string }>;
   tasks: Record<string, { title: string; assignee: string }>;
   writes: string[];
 };
 export const createWorld = (): World => ({
-  member: true, banned: false, asanaMember: true,
+  member: true, banned: false,
+  project: { gid: "900", private: true, ownerGid: "as-successor", connectedActive: true, members: ["as-leaver", "as-successor"] },
   keys: {
     "101": { title: "old-laptop", addedBy: "leaver-gh", lastUsedAt: "2026-12-30T09:00:00.000Z" },
     "102": { title: "legacy-server", addedBy: null, lastUsedAt: null },
@@ -26,7 +28,7 @@ function reached(w: World, t: Target): boolean {
     case "GH3": return !(t.params.keyId in w.keys);
     case "GH4": return w.issues[t.params.issueNumber]?.assignee === t.params.successor;
     case "CL1": return w.banned;
-    case "AS1": return !w.asanaMember;
+    case "AS1": return w.project.private && !w.project.members.includes(t.params.userGid);
     case "AS2": return w.tasks[t.params.taskGid]?.assignee === t.params.successorGid;
   }
 }
@@ -37,7 +39,7 @@ function change(w: World, t: Target): void {
     case "GH3": delete w.keys[t.params.keyId]; break;
     case "GH4": { const issue = w.issues[t.params.issueNumber]; if (issue) issue.assignee = t.params.successor; break; }
     case "CL1": w.banned = true; break;
-    case "AS1": w.asanaMember = false; break;
+    case "AS1": w.project.members = w.project.members.filter(id => id !== t.params.userGid); break;
     case "AS2": { const task = w.tasks[t.params.taskGid]; if (task) task.assignee = t.params.successorGid; break; }
   }
 }
@@ -68,7 +70,12 @@ export function createSimulatedAdapters(world: World = createWorld(), save: (wor
     clerk: async ({ leaverId }) => [base({ kind: "account", externalId: leaverId, label: "Internal app account", target: { actionId: "CL1", params: { userId: leaverId } } })],
     asana: async ({ leaverId, successorId }) => {
       const items: DiscoveredItem[] = [];
-      if (world.asanaMember) items.push(base({ kind: "membership", externalId: `900:${leaverId}`, label: "Private Asana project", target: { actionId: "AS1", params: { projectGid: "900", userGid: leaverId } } }));
+      const { project } = world;
+      if (!project.private) throw new ProviderReadError("asana", "permission");
+      if (project.members.includes(leaverId)) items.push(base({
+        kind: "membership", externalId: `${project.gid}:${leaverId}`, label: "Private Asana project",
+        originalOwner: leaverId, target: { actionId: "AS1", params: { projectGid: project.gid, userGid: leaverId } },
+      }));
       if (successorId) for (const [taskGid, task] of Object.entries(world.tasks))
         if (task.assignee === leaverId) items.push(base({ kind: "task", externalId: taskGid, label: task.title, originalOwner: leaverId, target: { actionId: "AS2", params: { taskGid, successorGid: successorId } } }));
       return items;
@@ -77,19 +84,34 @@ export function createSimulatedAdapters(world: World = createWorld(), save: (wor
   const ids: Record<Provider, [string, string]> = {
     github: ["leaver-gh", "successor-gh"], clerk: ["user-leaver", "user-successor"], asana: ["as-leaver", "as-successor"],
   };
+  const activeOwner = () => world.project.connectedActive && world.project.ownerGid === ids.asana[1];
+  const matchesProject = (target: Extract<Target, { actionId: "AS1" }>) =>
+    target.params.projectGid === world.project.gid && target.params.userGid === ids.asana[0];
   const make = (provider: Provider): ProviderAdapter => ({
     provider,
-    checkConnection: async () => ({ connectedUserId: ids[provider][1], connectedLabel: "Test admin", isAdmin: true }),
+    checkConnection: async () => ({ connectedUserId: ids[provider][1], connectedLabel: provider === "asana" ? "Test successor" : "Test admin", isAdmin: provider !== "asana" || activeOwner() }),
     findPerson: async (person) => {
       const [leaver, successor] = ids[provider];
       const providerUserId = person.email === "leaver@example.com" ? leaver : person.email === "successor@example.com" ? successor : null;
       return providerUserId ? [{ providerUserId, label: person.email, confidence: "exact", method: provider === "github" ? "username" : "email" }] : [];
     },
     discover: discover[provider],
-    observe: async (target): Promise<Observation> => reached(world, target)
-      ? { kind: "at_target", evidence: "Simulator shows the target state." }
-      : { kind: "not_at_target", evidence: "Simulator shows the original state." },
-    apply: async (target): Promise<WriteOutcome> => { change(world, target); await save(world); return { kind: "accepted" }; },
+    observe: async (target): Promise<Observation> => {
+      if (target.actionId === "AS1" && (!matchesProject(target) || !world.project.private)) {
+        return { kind: "inconclusive", reason: "Cannot confirm membership in the private project." };
+      }
+      return reached(world, target)
+        ? { kind: "at_target", evidence: "Simulator shows the target state." }
+        : { kind: "not_at_target", evidence: "Simulator shows the original state." };
+    },
+    apply: async (target): Promise<WriteOutcome> => {
+      if (target.actionId === "AS1" && (!matchesProject(target) || !world.project.private || !activeOwner())) {
+        return { kind: "needs_person", reason: "permission" };
+      }
+      change(world, target);
+      await save(world);
+      return { kind: "accepted" };
+    },
   });
   return { github: make("github"), clerk: make("clerk"), asana: make("asana") };
 }

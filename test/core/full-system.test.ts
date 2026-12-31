@@ -90,7 +90,7 @@ for (const name of faultNames) for (const actionId of ["GH1", "GH3", "CL1", "AS1
     for (const issue of Object.values(original.issues)) issue.assignee = "successor-gh";
     for (const task of Object.values(original.tasks)) task.assignee = "as-successor";
     assert.deepEqual({ ...final, writes: [...final.writes].sort() }, {
-      ...original, member: false, banned: true, asanaMember: false,
+      ...original, member: false, banned: true, project: { ...original.project, members: ["as-successor"] },
       writes: ["AS1", "AS2", "AS2", "CL1", "GH1", "GH3", "GH4", "GH4"],
     });
     const report = await service.report(id);

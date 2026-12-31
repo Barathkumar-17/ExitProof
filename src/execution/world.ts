@@ -5,7 +5,11 @@ import { createSimulatedAdapters, createWorld } from "../simulator";
 
 const assignment = z.object({ title: z.string(), assignee: z.string() });
 const worldSchema = z.object({
-  member: z.boolean(), banned: z.boolean(), asanaMember: z.boolean(),
+  member: z.boolean(), banned: z.boolean(),
+  project: z.object({
+    gid: z.string().min(1), private: z.boolean(), ownerGid: z.string().min(1),
+    connectedActive: z.boolean(), members: z.array(z.string().min(1)),
+  }),
   keys: z.record(z.string(), z.object({
     title: z.string(), addedBy: z.string().nullable(), lastUsedAt: z.string().nullable(),
   })),

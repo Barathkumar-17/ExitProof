@@ -35,6 +35,18 @@ function input(): PlanInput {
   return data;
 }
 
+test("AS1 approval binds the private project and requires an active owner", () => {
+  const data = input();
+  const first = buildPlan(data);
+  const project = data.items.find(i => i.target.actionId === "AS1")!;
+  project.target = { actionId: "AS1", params: { projectGid: "other", userGid: "leaver" } };
+  assert.notEqual(buildPlan(data).hash, first.hash);
+  data.connections.asana!.isAdmin = false;
+  const blocked = buildPlan(data);
+  assert.deepEqual(blocked.blockers, ["asana: connect an active project owner."]);
+  assert.deepEqual(blocked.steps, []);
+});
+
 test("each handover follows only its own service's access steps", () => {
   const { steps, blockers } = buildPlan(input());
   assert.deepEqual(blockers, []);

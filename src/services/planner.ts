@@ -24,9 +24,11 @@ export function planningBlockers(matches: Matches, connections: Connections) {
       blockers.push(`${provider}: confirm the leaver's identity.`);
     }
     if (!connection?.isAdmin || !connection.connectedUserId) {
-      blockers.push(`${provider}: connect an administrator account.`);
+      blockers.push(provider === "asana"
+        ? "asana: connect an active project owner."
+        : `${provider}: connect an administrator account.`);
     } else if (connection.connectedUserId === match?.providerUserId) {
-      blockers.push(`${provider}: the administrator cannot be the leaver.`);
+      blockers.push(`${provider}: the connected account cannot be the leaver.`);
     }
   }
   return blockers;
