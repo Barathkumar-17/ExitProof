@@ -3,7 +3,7 @@ import type { Finding, InventoryRow, PersonRow, Scan } from "../core/scan";
 
 const identity = (r: InventoryRow) => JSON.stringify([r.provider, r.kind, r.resource, r.externalId]);
 const account = (p: string, id: string) => p + ":" + (p === "github" ? id.toLowerCase() : id);
-export function compareScan(rows: InventoryRow[], roster: PersonRow[], previous: Scan | null, createdAt: string) {
+export function compareScan(rows: InventoryRow[], roster: PersonRow[], previous: Scan | null, createdAt: string, checked: Set<string>) {
   const active = new Map<string, string>();
   for (const person of roster) for (const p of providers) if (person[p]) active.set(account(p, person[p]), person.name);
   const old = new Map(previous?.findings.filter(f => f.kind !== "gap").map(f => [identity(f), f]));
@@ -25,7 +25,7 @@ export function compareScan(rows: InventoryRow[], roster: PersonRow[], previous:
   });
   const resolved: Finding[] = [];
   for (const prior of old.values()) {
-    if (gaps.has(prior.provider)) {
+    if (gaps.has(prior.provider) || (prior.kind === "key" && !checked.has(prior.resource))) {
       findings.push({ ...prior, change: "unconfirmed", status: "not_checked", score: 0,
         evidence: `Last recorded in scan ${previous?.id}.`, reason: "Provider coverage incomplete. Prior finding remains unconfirmed." });
     } else resolved.push(prior);

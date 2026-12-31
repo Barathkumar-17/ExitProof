@@ -26,11 +26,12 @@ export type Finding = z.infer<typeof findingSchema>;
 export const scanSchema = z.object({
   id: z.uuid(), createdAt: z.iso.datetime(), mode: z.enum(["simulated", "live"]),
   count: z.int(), gaps: z.int(), previousId: z.uuid().nullable(),
+  repositories: z.array(z.string()).optional(),
   findings: z.array(findingSchema), resolved: z.array(findingSchema),
 });
 export type Scan = z.infer<typeof scanSchema>;
-export const scanSummarySchema = scanSchema.omit({ findings: true, resolved: true, previousId: true });
-export type ScanSummary = Omit<Scan, "findings" | "resolved" | "previousId">;
+export const scanSummarySchema = scanSchema.omit({ repositories: true, findings: true, resolved: true, previousId: true });
+export type ScanSummary = Omit<Scan, "repositories" | "findings" | "resolved" | "previousId">;
 
 export const scanCommand = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("scan") }),

@@ -17,7 +17,7 @@ const memory = globalThis as typeof globalThis & { exitproofScans?: Memory };
 export class Scans {
   private readonly fixture: Memory;
   constructor(private db: Database | null, private mode: Mode,
-    private read: (mode: Mode) => Promise<InventoryRow[]>, private scope: string = mode,
+    private read: (mode: Mode, checked: Set<string>) => Promise<InventoryRow[]>, private scope: string = mode,
     fixture?: Memory) {
     this.fixture = fixture ?? { roster: mode === "simulated" ? sample : [], scans: [], reports: new Map() };
   }
@@ -61,7 +61,8 @@ export class Scans {
   async run(): Promise<Scan> {
     const before = await this.list();
     if (!before.roster.length) throw new AppError("INVALID_STATE", "Import a current roster first.");
-    const rows = inventorySchema.array().parse(await this.read(this.mode));
+    const checked = new Set<string>();
+    const rows = inventorySchema.array().parse(await this.read(this.mode, checked));
     const save = async (tx?: SqlClient) => {
       const current = tx ? await this.history(tx) : this.fixture;
       const previousId = current.scans[0]?.id ?? null;
@@ -72,7 +73,7 @@ export class Scans {
       }
       const createdAt = new Date().toISOString();
       const scan = scanSchema.parse({ id: randomUUID(), createdAt, previousId, mode: this.mode,
-        ...compareScan(rows, current.roster, previous, createdAt) });
+        repositories: [...checked].sort(), ...compareScan(rows, current.roster, previous, createdAt, checked) });
       const summary = scanSummarySchema.parse(scan);
       if (tx) await tx.query("INSERT INTO access_scans(id,scope,summary,report,people) VALUES ($1,$2,$3,$4,$5)",
         [scan.id, this.scope, JSON.stringify(summary), JSON.stringify(scan), JSON.stringify(current.roster)]);

@@ -72,7 +72,7 @@ async function clerkUsers(router: RouterClient, limit: number) {
 }
 
 /** Complete a source before publishing its rows. Failures remain scoped to that source. */
-export async function readInventory(client: RouterClient, scope: Scope, pageSize = 100): Promise<InventoryRow[]> {
+export async function readInventory(client: RouterClient, scope: Scope, pageSize = 100, checked?: Set<string>): Promise<InventoryRow[]> {
   z.int().min(1).max(100).parse(pageSize);
   const router = readOnly(client);
   const rows: InventoryRow[] = [];
@@ -114,6 +114,7 @@ export async function readInventory(client: RouterClient, scope: Scope, pageSize
       await source("github", resource, "Deploy keys", async () => {
         const keys = await githubPages(router, { route: "github.key.list", pathParams: { owner: org, repo: name } },
           pageSize, key, k => k.id);
+        checked?.add(resource);
         return keys.map(k => ({ provider: "github", resource, kind: "key", externalId: k.id,
           accountId: typeof k.added_by === "string" ? k.added_by : k.added_by?.login ?? null,
           write: k.read_only === undefined ? null : !k.read_only,
@@ -140,7 +141,7 @@ export async function readInventory(client: RouterClient, scope: Scope, pageSize
   return rows;
 }
 
-function sampleInventory(): Promise<InventoryRow[]> {
+function sampleInventory(checked?: Set<string>): Promise<InventoryRow[]> {
   const world = createWorld();
   const sample: Partial<Record<RouterRequest["route"], unknown>> = {
     "github.member.list": [{ login: "leaver-gh" }, { login: "successor-gh" }],
@@ -155,11 +156,11 @@ function sampleInventory(): Promise<InventoryRow[]> {
   };
   return readInventory({ async call<T>(request: RouterRequest) {
     return { status: 200, data: sample[request.route] as T };
-  } }, { org: "demo-org", projectGid: world.project.gid });
+  } }, { org: "demo-org", projectGid: world.project.gid }, 100, checked);
 }
 
-export async function inventory(mode: "simulated" | "live"): Promise<InventoryRow[]> {
-  if (mode === "simulated") return sampleInventory();
+export async function inventory(mode: "simulated" | "live", checked?: Set<string>): Promise<InventoryRow[]> {
+  if (mode === "simulated") return sampleInventory(checked);
   const apiKey = process.env.PRODUCK_API_KEY?.trim();
   if (mode !== "live" || process.env.PROVIDER_MODE !== "live" || !apiKey) throw new Error("Live inventory unavailable");
   const url = process.env.PRODUCK_MCP_URL?.trim();
@@ -167,7 +168,7 @@ export async function inventory(mode: "simulated" | "live"): Promise<InventoryRo
   try {
     return await readInventory(createRouterClient(transport, { secrets: [apiKey] }), {
       org: process.env.GITHUB_OWNER, projectGid: process.env.ASANA_PROJECT_GID,
-    });
+    }, 100, checked);
   } finally {
     await transport.close();
   }

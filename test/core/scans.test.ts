@@ -26,7 +26,11 @@ test("migration preserves roster and scan history without starting cases, gaps n
   const { pool, db } = await createTestDb();
   try {
     let rows = [row];
-    const service = new Scans(pool, "simulated", async () => rows);
+    let visible = true;
+    const service = new Scans(pool, "simulated", async (_, checked) => {
+      if (visible) checked.add(row.resource);
+      return rows;
+    });
     const first = await service.run();
     assert.equal(first.findings[0]?.score, 100);
     assert.equal(first.findings[0]?.status, "ghost");
@@ -47,6 +51,9 @@ test("migration preserves roster and scan history without starting cases, gaps n
     assert.equal(partial.resolved.length, 0);
     assert.ok(partial.findings.some(f => f.change === "unconfirmed" && f.status === "not_checked"));
     rows = [];
+    visible = false;
+    assert.equal((await service.run()).resolved.length, 0);
+    visible = true;
     assert.equal((await service.run()).resolved.length, 1);
     assert.deepEqual(await new Scans(pool, "simulated", inventory).get(first.id), first);
     const other = new Scans(pool, "live", async () => assert.fail());

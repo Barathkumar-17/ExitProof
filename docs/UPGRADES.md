@@ -8,9 +8,16 @@ Verified on upgrade/0-absence for v1-safe. All 255 tests and the production buil
 
 Tests cover page two, incomplete data, ambiguous membership, case-insensitive logins and a worker that loses its lease after a successful delete. The new organization list routes have only fake-transport coverage. An administrator must verify list permissions and completeness on the configured organization before live use. Paginated reads cannot guarantee a single instant in time during concurrent provider changes.
 
+## 1. Ghost access scan
+
+Verified on upgrade/1-ghost. All 267 tests and production build passed. Open /scans as an admin. Import name,github,clerk,asana CSV (up to 5,000 current people) with preview and replace. GitHub IDs ignore case. Simulated mode seeds the successor. Live mode requires an explicit roster. PostgreSQL stores roster snapshots and reports. Fixture storage lasts for the process. GET /api/scans lists 100 latest reports. POST supports preview, import and scan. GET /api/scans/{id} loads one.
+
+Every provider call is read-only. Coverage includes visible organization repositories and keys, members, invitations, outside collaborators, Clerk accounts and one private Asana project. A ghost means unmatched, not proof a person left. Scores add 50 for an unmatched owner or 25 for unknown, 30 for write permission and 20 for use within 30 days. Coverage gaps are unscored. A missing repository or incomplete provider cannot resolve an old key. Resolved means absent from the next complete inventory, not verified removal. Only fresh ghost findings link to normal case entry. The normal case still covers one repository and requires identity matching and approval.
+
+Tested with simulated providers, fake transport and PGlite, including repeat migration and administrator API checks. No live inventory calls. Visibility depends on credentials. Clerk account presence does not establish active sessions. Inventory runs synchronously. Browser checks pending.
+
 ## Remaining sequence
 
-1. Ghost access scan
 2. Access path engine
 3. Offboarding simulation
 4. Random failure testing

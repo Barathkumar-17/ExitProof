@@ -44,7 +44,7 @@ function describe(issues: readonly { path: PropertyKey[] }[], entered: Entered):
   return errors;
 }
 
-export function NewCaseForm({ simulated = false }: { simulated?: boolean }) {
+export function NewCaseForm({ simulated = false, githubUsername }: { simulated?: boolean; githubUsername?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -135,6 +135,7 @@ export function NewCaseForm({ simulated = false }: { simulated?: boolean }) {
                       <label className="block font-medium">
                         {label}
                         <input name={id} type={type} autoComplete="off" autoCapitalize={name === "name" ? "words" : "none"} required spellCheck={false}
+                          defaultValue={id === "leaver.githubUsername" ? githubUsername : undefined}
                           onChange={() => edited(role, name)} aria-invalid={error ? true : undefined}
                           aria-describedby={[error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(" ") || undefined}
                           className="mt-1.5 block min-h-12 w-full rounded-lg border border-muted bg-surface px-3 py-2 text-base font-normal aria-invalid:border-open aria-invalid:ring-1 aria-invalid:ring-open" />
