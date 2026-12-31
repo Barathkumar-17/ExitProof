@@ -192,6 +192,8 @@ export function createProduckMcpTransport(options: ProduckMcpOptions): RouterTra
       if (signal.aborted) {
         throw new RouterError("timeout", "Router search was aborted.", { retryable: true, secrets });
       }
+      const onAbort = () => { void resetCaller(); };
+      signal.addEventListener("abort", onAbort, { once: true });
       const caller = await getCaller();
       let raw: unknown;
       try {
@@ -200,6 +202,8 @@ export function createProduckMcpTransport(options: ProduckMcpOptions): RouterTra
         const mapped = classifyTransportError(error, secrets);
         if (isSessionBreakError(error, mapped)) await resetCaller();
         throw mapped;
+      } finally {
+        signal.removeEventListener("abort", onAbort);
       }
       const envelope = extractEnvelope(raw, secrets);
       const result = searchResultSchema.parse(envelope.result);
@@ -225,6 +229,8 @@ export function createProduckMcpTransport(options: ProduckMcpOptions): RouterTra
       if (input.signal.aborted) {
         throw new RouterError("timeout", "Router call was aborted.", { retryable: true, secrets });
       }
+      const onAbort = () => { void resetCaller(); };
+      input.signal.addEventListener("abort", onAbort, { once: true });
       const caller = await getCaller();
       let raw: unknown;
       try {
@@ -239,6 +245,8 @@ export function createProduckMcpTransport(options: ProduckMcpOptions): RouterTra
           return { status: mapped.status, data: { error: mapped.message } };
         }
         throw mapped;
+      } finally {
+        input.signal.removeEventListener("abort", onAbort);
       }
       let envelope: z.infer<typeof mcpEnvelopeSchema>;
       try {

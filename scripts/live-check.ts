@@ -54,7 +54,13 @@ export async function runLiveCheck(
       }
     } catch (error) {
       const detail = error instanceof ProviderReadError ? error.reason : "unavailable";
-      log(`FAIL  ${provider}  reason=${detail}`);
+      const extra =
+        error instanceof RouterError
+          ? ` code=${error.code} msg=${redactSecrets(error.message).slice(0, 100)}`
+          : error instanceof Error && !(error instanceof ProviderReadError)
+            ? ` msg=${redactSecrets(error.message).slice(0, 100)}`
+            : "";
+      log(`FAIL  ${provider}  reason=${detail}${extra}`);
       failed++;
     }
   }
