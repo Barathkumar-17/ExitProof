@@ -6,7 +6,8 @@ import {
   type AdapterRegistry, type DiscoveredItem, type IdentityMatch, type Provider,
 } from "../core/contracts";
 import { transaction, type Database, type SqlClient } from "../db/pool";
-import { StaleLease, type Job, type PostgresStore } from "../db/store";
+import type { Job, PostgresStore } from "../db/store";
+import { StaleLease } from "../db/lease";
 import { planningBlockers, relevantItem, type Connections, type Matches } from "./planner";
 
 const id = z.string().min(1);
