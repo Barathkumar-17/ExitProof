@@ -8,7 +8,7 @@ import {
 import { transaction, type Database, type SqlClient } from "../db/pool";
 import type { Job, PostgresStore } from "../db/store";
 import { StaleLease } from "../db/lease";
-import { planningBlockers, relevantItem, type Connections, type Matches } from "./planner";
+import { planningBlockers, relevantItem, sameAccount, type Connections, type Matches } from "./planner";
 
 const id = z.string().min(1);
 export const connectionSchema = z.object({
@@ -56,7 +56,7 @@ async function collect(db: Database, caseId: string, adapters: AdapterRegistry) 
       const candidates = matchSchema.array().parse(await adapter.findPerson(people[role]));
       for (const candidate of candidates) {
         const prior = previous.find(row => row.provider === provider && row.person_role === role
-          && row.provider_user_id === candidate.providerUserId);
+          && sameAccount(provider, row.provider_user_id, candidate.providerUserId));
         const confirmedBy = prior?.confirmed_by ?? null;
         identities.push({ ...candidate, role, provider, id: prior?.id ?? randomUUID(),
           confirmedBy, confirmed: confirmedBy !== null });
@@ -66,7 +66,7 @@ async function collect(db: Database, caseId: string, adapters: AdapterRegistry) 
     if (!leaver) continue;
     matches[provider] = leaver;
     const successor = selectIdentity(identities.filter(i => i.provider === provider && i.role === "successor"));
-    const successorId = successor?.providerUserId === leaver.providerUserId ? null : successor?.providerUserId ?? null;
+    const successorId = sameAccount(provider, leaver.providerUserId, successor?.providerUserId) ? null : successor?.providerUserId ?? null;
     const discovered = await adapter.discover({ leaverId: leaver.providerUserId, successorId });
     for (const item of discoveredItemSchema.array().parse(discovered)) {
       const action = actions[item.target.actionId];

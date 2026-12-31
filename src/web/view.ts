@@ -84,6 +84,8 @@ const checkReasons: Record<string, string> = {
   missing_evidence: "The read returned no evidence.",
   timeout: "The service did not answer in time.",
   rate_limited: "The service asked ExitProof to slow down, so it could not be read.",
+  incomplete_github_list: "GitHub did not return a complete, valid list. Check read permissions and verify again.",
+  unidentified_invitation: "A pending invitation has no username. Check the invitation before ruling out access.",
   router_error: "The read through Produck failed, so it proves nothing.",
   not_found_parent_unverified: "The service said “not found”, but ExitProof could not confirm it was allowed to look. That proves nothing.",
   project_not_private: "This Asana project is not private, so ExitProof cannot call their access closed.",

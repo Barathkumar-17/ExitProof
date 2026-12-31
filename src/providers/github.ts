@@ -19,10 +19,14 @@ export type GitHubAdapterConfig = Readonly<{
   pageSize?: number;
 }>;
 
-const MAX_PAGES = 50;
+import { githubPages } from "./github-pages";
+
+const login = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/);
+const invitation = z.object({ login: login.nullable() });
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 const isoDateTime = z.iso.datetime();
 
-const userSchema = z.object({ login: z.string().min(1) });
+const userSchema = z.object({ login });
 const membershipSchema = z.object({
   state: z.string().min(1),
   role: z.string().optional(),
@@ -30,7 +34,7 @@ const membershipSchema = z.object({
 });
 const addedBySchema = z.union([z.string().min(1), userSchema, z.null()]).optional();
 const deployKeySchema = z.object({
-  id: z.union([z.number().int(), z.string().min(1)]),
+  id: z.union([z.int().positive(), z.string().regex(/^[1-9]\d*$/)]),
   title: z.string().default("Deploy key"),
   added_by: addedBySchema,
   last_used: z.string().nullable().optional(),
@@ -139,41 +143,31 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
     }
   }
 
-  async function verifyAbsent(owner: string, repoName: string, evidence: string): Promise<Observation> {
-    const parentOk = await isRepoReadable(owner, repoName);
-    if (!parentOk) {
-      return { kind: "inconclusive", reason: "not_found_parent_unverified" };
-    }
-    return { kind: "at_target", evidence };
-  }
+  z.int().min(1).max(100).parse(pageSize);
+  const keysFor = (owner: string, repo: string) =>
+    githubPages(router, { route: "github.key.list", pathParams: { owner, repo } }, pageSize, deployKeySchema, k => String(k.id));
 
-  async function listAllPages<T>(
-    route: "github.key.list" | "github.issue.list",
-    schema: z.ZodType<T>,
-    extraQuery: Record<string, string | number | boolean> = {},
-  ): Promise<T[]> {
-    const items: T[] = [];
-    for (let page = 1; page <= MAX_PAGES; page++) {
-      const res = await router.call({
-        route,
-        pathParams: { owner: org, repo },
-        query: { ...extraQuery, per_page: pageSize, page },
-      });
-      if (res.status < 200 || res.status >= 300) {
-        throw mapReadFailureToProviderError("github", res);
+  async function membership(org: string, username: string): Promise<Observation> {
+    const res = await router.call({ route: "github.member.get", pathParams: { org, username } });
+    if (res.status === 404 || (res.status >= 500 && res.status < 600)) {
+      const members = await githubPages(router, { route: "github.member.list", pathParams: { org } },
+        pageSize, userSchema, u => u.login.toLowerCase());
+      const invitations = await githubPages(router, { route: "github.invitation.list", pathParams: { org } },
+        pageSize, invitation, u => u.login?.toLowerCase() ?? "");
+      if (members.some(u => same(u.login, username))) return { kind: "not_at_target", evidence: "Listed organization member." };
+      if (invitations.some(u => u.login && same(u.login, username))) {
+        return { kind: "not_at_target", evidence: "Pending organization invitation." };
       }
-      if (res.truncated) {
-        throw new ProviderReadError("github", "unavailable");
-      }
-      const wrapperKey = route === "github.key.list" ? "deploy_keys" : "issues";
-      const parsed = parseList(res.data, schema, wrapperKey);
-      if (!parsed) {
-        throw new ProviderReadError("github", "unavailable");
-      }
-      items.push(...parsed);
-      if (parsed.length < pageSize) return items;
+      if (invitations.some(u => !u.login)) return { kind: "inconclusive", reason: "unidentified_invitation" };
+      return { kind: "at_target", evidence: "Absent from complete organization member and invitation lists." };
     }
-    throw new ProviderReadError("github", "unavailable");
+    if (res.status !== 200) return mapReadOutcome(res);
+    const parsed = parseMembership(res.data);
+    if (res.truncated || res.timedOut || !parsed || (parsed.user && !same(parsed.user.login, username))
+      || !["active", "pending"].includes(parsed.state)) {
+      return { kind: "inconclusive", reason: "invalid_membership_response" };
+    }
+    return { kind: "not_at_target", evidence: `Membership state is ${parsed.state}.` };
   }
 
   return {
@@ -185,7 +179,7 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
         throw mapReadFailureToProviderError("github", meRes);
       }
       const me = parseUser(meRes.data);
-      if (!me) throw new ProviderReadError("github", "unavailable");
+      if (!me || meRes.truncated || meRes.timedOut) throw new ProviderReadError("github", "unavailable");
 
       const memRes = await router.call({
         route: "github.member.get",
@@ -200,7 +194,7 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
         throw mapReadFailureToProviderError("github", memRes);
       }
       const membership = parseMembership(memRes.data);
-      if (!membership) throw new ProviderReadError("github", "unavailable");
+      if (!membership || memRes.truncated || memRes.timedOut || (membership.user && !same(membership.user.login, me.login))) throw new ProviderReadError("github", "unavailable");
       return {
         connectedUserId: me.login,
         connectedLabel: me.login,
@@ -224,7 +218,7 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
         throw mapReadFailureToProviderError("github", res);
       }
       const parsed = parseMembership(res.data);
-      if (!parsed) throw new ProviderReadError("github", "unavailable");
+      if (!parsed || res.truncated || res.timedOut || (parsed.user && !same(parsed.user.login, username))) throw new ProviderReadError("github", "unavailable");
       const login = parsed.user?.login ?? username;
       return [{
         providerUserId: login,
@@ -237,34 +231,18 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
     async discover(input: DiscoveryInput): Promise<DiscoveredItem[]> {
       const items: DiscoveredItem[] = [];
 
-      const memberRes = await router.call({
-        route: "github.member.get",
-        pathParams: { org: config.org, username: input.leaverId },
-      });
-      if (memberRes.status >= 200 && memberRes.status < 300) {
-        const parsed = parseMembership(memberRes.data);
-        if (!parsed) throw new ProviderReadError("github", "unavailable");
-        if (parsed.state === "active") {
-          items.push({
-            kind: "membership",
-            externalId: `${config.org}:${input.leaverId}`,
-            label: `GitHub organization (${config.org})`,
-            ownership: "leaver",
-            originalOwner: input.leaverId,
-            lastUsedAt: null,
-            warnings: [],
-            blocker: null,
-            target: { actionId: "GH1", params: { org: config.org, username: input.leaverId } },
-          });
-        }
-      } else if (memberRes.status === 404) {
-        const readable = await isRepoReadable(config.org, config.repo);
-        if (!readable) throw mapReadFailureToProviderError("github", memberRes);
-      } else {
-        throw mapReadFailureToProviderError("github", memberRes);
+      const membershipRead = await membership(org, input.leaverId);
+      if (membershipRead.kind === "not_at_target") {
+        items.push({
+          kind: "membership", externalId: `${org}:${input.leaverId}`, label: `GitHub organization (${org})`,
+          ownership: "leaver", originalOwner: input.leaverId, lastUsedAt: null, warnings: [], blocker: null,
+          target: { actionId: "GH1", params: { org, username: input.leaverId } },
+        });
+      } else if (membershipRead.kind !== "at_target") {
+        throw new ProviderReadError("github", membershipRead.kind === "needs_person" ? membershipRead.reason : "unavailable");
       }
 
-      const keys = await listAllPages("github.key.list", deployKeySchema);
+      const keys = await keysFor(org, repo);
       for (const key of keys) {
         const addedBy = extractAddedBy(key.added_by);
         if (addedBy && addedBy.toLowerCase() !== input.leaverId.toLowerCase()) continue;
@@ -301,10 +279,10 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
           throw mapReadFailureToProviderError("github", checkRes);
         }
 
-        const issues = await listAllPages("github.issue.list", issueSchema, {
-          state: "open",
-          assignee: input.leaverId,
-        });
+        const issues = await githubPages(router, {
+          route: "github.issue.list", pathParams: { owner: org, repo },
+          query: { state: "open", assignee: input.leaverId },
+        }, pageSize, issueSchema, i => String(i.number));
         for (const issue of issues) {
           const assignees = extractAssigneeLogins(issue);
           if (!assignees.includes(input.leaverId.toLowerCase())) continue;
@@ -338,36 +316,16 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
     async observe(target: Target): Promise<Observation> {
       try {
         if (target.actionId === "GH1") {
-          const res = await router.call({
-            route: "github.member.get",
-            pathParams: { org: target.params.org, username: target.params.username },
-          });
-          if (res.status === 404) {
-            return verifyAbsent(target.params.org, config.repo, `Membership for ${target.params.username} is absent (404, repo readable).`);
-          }
-          if (res.status >= 200 && res.status < 300) {
-            if (res.truncated) return { kind: "inconclusive", reason: "response_truncated" };
-            const parsed = parseMembership(res.data);
-            if (!parsed) return { kind: "inconclusive", reason: "invalid_membership_response" };
-            return parsed.state === "active"
-              ? { kind: "not_at_target", evidence: `Membership state is ${parsed.state}.` }
-              : { kind: "at_target", evidence: `Membership state is ${parsed.state}.` };
-          }
-          return mapReadOutcome(res);
+          if (!login.safeParse(target.params.username).success) return { kind: "inconclusive", reason: "invalid_target" };
+          return await membership(target.params.org, target.params.username);
         }
-
         if (target.actionId === "GH3") {
-          const res = await router.call({
-            route: "github.key.get",
-            pathParams: { owner: target.params.owner, repo: target.params.repo, key_id: target.params.keyId },
-          });
-          if (res.status === 404) {
-            return verifyAbsent(target.params.owner, target.params.repo, `Deploy key ${target.params.keyId} is absent (404, repo readable).`);
-          }
-          if (res.status >= 200 && res.status < 300) {
-            return { kind: "not_at_target", evidence: `Deploy key ${target.params.keyId} still exists.` };
-          }
-          return mapReadOutcome(res);
+          const { owner, repo, keyId } = target.params;
+          if (!/^[1-9]\d*$/.test(keyId)) return { kind: "inconclusive", reason: "invalid_target" };
+          const keys = await keysFor(owner, repo);
+          return keys.some(k => String(k.id) === keyId)
+            ? { kind: "not_at_target", evidence: `Deploy key ${keyId} is listed.` }
+            : { kind: "at_target", evidence: `Deploy key ${keyId} is absent from the complete key list.` };
         }
 
         if (target.actionId === "GH4") {
@@ -394,7 +352,8 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
         }
 
         return { kind: "inconclusive", reason: `unsupported_action_${target.actionId}` };
-      } catch {
+      } catch (error) {
+        if (error instanceof ProviderReadError) return { kind: "inconclusive", reason: "incomplete_github_list", afterMs: error.afterMs };
         return { kind: "inconclusive", reason: "router_error" };
       }
     },

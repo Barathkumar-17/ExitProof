@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, beforeEach, test } from "node:test";
 import { AppError, caseViewSchema } from "../../src/core/api";
+import { PostgresStore } from "../../src/db/store";
+import { StepExecutor } from "../../src/execution/executor";
 import { Worker } from "../../src/execution/worker";
 import { createAdaptersFromRouter } from "../../src/providers";
 import { getAllowedRoute } from "../../src/router";
@@ -96,6 +98,10 @@ test("all three adapters run approved work and verify all six actions through a 
   assert.deepEqual(project.members, [{ gid: "u_successor" }]);
   assert.ok(memberships.some(m => m.user.gid === "u_leaver" && m.is_active));
   assert.ok(calls.lastIndexOf("asana.project.get") > calls.indexOf("asana.project.remove"));
+  assert.ok(calls.lastIndexOf("github.member.list") > calls.indexOf("github.member.remove"));
+  assert.ok(calls.lastIndexOf("github.invitation.list") > calls.indexOf("github.member.remove"));
+  assert.ok(calls.lastIndexOf("github.key.list") > calls.indexOf("github.key.delete"));
+  assert.ok(!calls.includes("github.key.get"));
   assert.deepEqual((await service.report(id)).counts, { closed: 6, still_open: 0, unknown: 0 });
   const sent = writes();
   assert.deepEqual([...sent].sort(), [
@@ -106,6 +112,34 @@ test("all three adapters run approved work and verify all six actions through a 
   await service.verify(id, options);
   assert.equal((await drain()).status, "complete");
   assert.deepEqual(writes(), sent);
+});
+
+test("a crash after deleting a key recovers from list evidence without a second delete", async () => {
+  const { router, env, failures, calls, drain, writes } = await setup();
+  const { github } = createAdaptersFromRouter(router, env);
+  assert.ok(github);
+  failures.set("github.key.get", 502);
+  await system.db.exec("UPDATE steps SET next_run_at=now()-interval '1 minute' WHERE action_id='GH3'");
+  const store = new PostgresStore(system.pool);
+  const step = await store.claimStep();
+  assert.ok(step && step.target.actionId === "GH3");
+  const executor = new StepExecutor(github, github, {
+    beginAttempt: claim => store.beginAttempt(claim),
+    async move(_claim, state) {
+      assert.equal(state, "done");
+      throw new Error("crash before saving the successful delete");
+    },
+  }, { delayMs: () => 0 });
+  await assert.rejects(executor.handle(step), /crash before saving/);
+  assert.deepEqual(writes(), ["github.key.delete"]);
+  await system.db.query("UPDATE steps SET lease_until=now()-interval '1 second' WHERE id=$1", [step.id]);
+  const result = await drain();
+  assert.equal(result.status, "complete");
+  assert.equal(result.items.find(i => i.actionId === "GH3")?.result?.verdict, "closed");
+  assert.equal(writes().filter(name => name === "github.key.delete").length, 1);
+  assert.ok(!calls.includes("github.key.get"));
+  const afterDelete = calls.slice(calls.indexOf("github.key.delete") + 1);
+  assert.equal(afterDelete.filter(name => name === "github.key.list").length, 2);
 });
 
 for (const change of ["private_to_team", "public_to_workspace", "failed read"] as const) {

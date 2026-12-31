@@ -35,6 +35,14 @@ function input(): PlanInput {
   return data;
 }
 
+test("GitHub case differences cannot bypass the leaver check or hide a key", () => {
+  const data = input();
+  data.matches.github!.providerUserId = "LEAVER";
+  assert.ok(buildPlan(data).steps.some(step => step.itemId === "known"));
+  data.connections.github!.connectedUserId = "Leaver";
+  assert.equal(buildPlan(data).steps.length, 0);
+});
+
 test("AS1 approval binds the private project and requires an active owner", () => {
   const data = input();
   const first = buildPlan(data);

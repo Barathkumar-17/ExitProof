@@ -15,6 +15,10 @@ export type PlanInput = {
   connections: Connections;
 };
 
+export function sameAccount(provider: Provider, a: string, b: string | undefined) {
+  return provider === "github" ? a.toLowerCase() === b?.toLowerCase() : a === b;
+}
+
 export function planningBlockers(matches: Matches, connections: Connections) {
   const blockers: string[] = [];
   for (const provider of providers) {
@@ -27,7 +31,7 @@ export function planningBlockers(matches: Matches, connections: Connections) {
       blockers.push(provider === "asana"
         ? "asana: connect an active project owner."
         : `${provider}: connect an administrator account.`);
-    } else if (connection.connectedUserId === match?.providerUserId) {
+    } else if (sameAccount(provider, connection.connectedUserId, match?.providerUserId)) {
       blockers.push(`${provider}: the connected account cannot be the leaver.`);
     }
   }
@@ -36,7 +40,7 @@ export function planningBlockers(matches: Matches, connections: Connections) {
 
 export function relevantItem(item: DiscoveredItem, matches: Matches) {
   return item.kind !== "deploy_key" || item.originalOwner === null ||
-    item.originalOwner === matches[actions[item.target.actionId].provider]?.providerUserId;
+    sameAccount("github", item.originalOwner, matches.github?.providerUserId);
 }
 
 type PlannedStep = { itemId: string; target: Target; dependsOn: string[]; order: number };
