@@ -4,6 +4,7 @@ import type { CaseView, ReportView } from "../../core/api";
 import { ReportBody } from "./report-body";
 import { secondaryButton } from "./styles";
 import { client } from "./use-case";
+import { keyItems } from "../view";
 
 type Props = { view: CaseView; busy: boolean; onVerify: () => void };
 
@@ -27,11 +28,11 @@ export function ReportScreen({ view, busy, onVerify }: Props) {
       </div>
     );
   }
-  if (!report) return <p role="status" className="text-muted">Loading the report.</p>;
+  if (!report) return <p role="status" className="text-muted">Loading the proof.</p>;
   return (
     <div className="space-y-6">
-      <ReportBody report={report} />
-      <button type="button" className={secondaryButton} aria-disabled={busy} onClick={onVerify}>Check every item again</button>
+      <ReportBody report={report} successor={view.successor.name} busy={busy} onVerify={onVerify}
+        keptKeyIds={view.plan ? keyItems(view).filter((k) => !view.plan!.selectedKeyIds.includes(k.id)).map((k) => k.id) : []} />
     </div>
   );
 }

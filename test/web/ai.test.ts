@@ -40,7 +40,7 @@ test("facts hold only action names, statuses, counts and reason codes", async ()
 });
 
 test("only the facts shape is accepted", () => {
-  assert.equal(factsSchema.safeParse({ kind: "report", closed: 1, stillOpen: 0, unknown: 0, open: [], name: "x" }).success, false);
+  assert.equal(factsSchema.safeParse({ kind: "report", closed: 1, stillOpen: 0, unknown: 0, keysKept: 0, notClosed: [], name: "x" }).success, false);
   assert.equal(factsSchema.safeParse({ kind: "plan", steps: [{ action: "Fix login", count: 1 }], keysKept: 0, warningCount: 0 }).success, false);
 });
 

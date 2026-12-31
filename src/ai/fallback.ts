@@ -25,5 +25,6 @@ export function fixedText(facts: Facts): string {
   const parts = [`${plural(facts.closed, "item")} ${be(facts.closed)} closed.`];
   if (facts.stillOpen) parts.push(`${plural(facts.stillOpen, "item")} ${be(facts.stillOpen)} still open.`);
   if (facts.unknown) parts.push(`${plural(facts.unknown, "item")} ${be(facts.unknown)} unknown, which is not the same as closed.`);
+  if (facts.keysKept) parts.push(`${plural(facts.keysKept, "deploy key")} ${be(facts.keysKept)} kept by choice, not deleted.`);
   return parts.join(" ");
 }

@@ -4,12 +4,12 @@ import type { Facts, pauseReasons } from "./facts";
 
 type Action = Extract<Facts, { kind: "plan" }>["steps"][number]["action"];
 const actions: Record<Action, string> = {
-  GH1: "remove GitHub organization membership",
-  GH3: "delete a GitHub deploy key",
-  GH4: "reassign a GitHub issue or pull request",
-  CL1: "ban the Clerk user and end their sessions",
-  AS1: "remove Asana workspace membership",
-  AS2: "reassign an Asana task",
+  GH1: "GitHub organization membership removal",
+  GH3: "GitHub deploy key deletion",
+  GH4: "GitHub issue or pull request reassignment",
+  CL1: "Clerk user ban and sign-out",
+  AS1: "Asana workspace membership removal",
+  AS2: "Asana task reassignment",
 };
 const reasons: Record<(typeof pauseReasons)[number], string> = {
   reconnect: "the service connection must be reconnected by a person",
@@ -40,6 +40,7 @@ function words(facts: Facts) {
     closed: facts.closed,
     stillOpen: facts.stillOpen,
     unknown: facts.unknown,
+    deployKeysTheAdministratorChoseToKeep: facts.keysKept,
     itemsNotClosed: facts.notClosed.map((i) => ({ change: actions[i.action], status: verdicts[i.verdict], count: i.count })),
   };
 }

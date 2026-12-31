@@ -27,6 +27,7 @@ export function RunView({ actions }: { actions: CaseActions }) {
   const { view, busy, run } = actions;
   const now = useNow();
   const finished = view.steps.filter((s) => s.state === "done" || s.state === "failed").length;
+  const failed = view.steps.filter((s) => s.state === "failed").length;
   const paused = pausedProviders(view);
   const facts = pauseFacts(view);
   return (
@@ -34,33 +35,36 @@ export function RunView({ actions }: { actions: CaseActions }) {
       {paused.length > 0 && (
         <section aria-labelledby="help" className="rounded-lg border border-unknown/40 bg-unknown-soft p-4">
           <h2 id="help">Your help is needed</h2>
-          <p>Fix the problem shown on the paused step, then resume that service.</p>
+          <ul>
+            {view.steps.filter((s) => s.state === "paused").map((s) => <li key={s.id}>{reasonText(s.reason, s.provider) ?? `${s.label} is stuck.`}</li>)}
+          </ul>
           <div className="mt-3 flex flex-wrap gap-3">
             {paused.map((provider, index) => (
               <button key={provider} type="button" className={index === 0 ? primaryButton : secondaryButton} aria-disabled={busy}
                 onClick={() => run(() => client.resume(view.id, provider))}>
-                Resume {providerNames[provider]}
+                Continue with {providerNames[provider]}
               </button>
             ))}
           </div>
         </section>
       )}
-      {facts && <Explanation facts={facts} request={explainFacts} />}
       <section aria-labelledby="steps">
         <h2 id="steps">Changes</h2>
-        <p role="status" className="text-muted">{finished} of {view.steps.length} steps have ended.</p>
+        <p role="status" className="text-muted">{`${finished} of ${view.steps.length} changes finished.${failed ? ` ${failed} ${failed === 1 ? "was" : "were"} not completed.` : ""}`}</p>
         <ol className={`${panel} ${rows} mt-2`}>
           {view.steps.map((step) => (
             <StepRow key={step.id} step={step} now={now} busy={busy} onSkip={() => run(() => client.skip(step.id))} />
           ))}
         </ol>
       </section>
+      {facts && <Explanation facts={facts} request={explainFacts} />}
     </div>
   );
 }
 
 function StepRow({ step, now, busy, onSkip }: { step: Step; now: number | null; busy: boolean; onSkip: () => void }) {
   const [confirming, setConfirming] = useState(false);
+  const [returnFocus, setReturnFocus] = useState(false);
   const reason = reasonText(step.reason, step.provider);
   return (
     <li className="px-4 py-3">
@@ -68,23 +72,23 @@ function StepRow({ step, now, busy, onSkip }: { step: Step; now: number | null; 
         <div>
           <p className="font-medium">{step.label}</p>
           <p className="text-sm text-muted">
-            {providerNames[step.provider]}: {actionLabels[step.actionId]}. {step.attempts} {step.attempts === 1 ? "attempt" : "attempts"}.
+            {`${providerNames[step.provider]}: ${actionLabels[step.actionId]}.${step.attempts ? ` ${step.attempts} ${step.attempts === 1 ? "attempt" : "attempts"}.` : ""}`}
           </p>
-          <p className="text-sm">{stepStateHelp[step.state]}</p>
-          {reason && <p className="text-sm font-medium">{reason}</p>}
+          {!["pending", "done", "paused"].includes(step.state) && <p className="text-sm">{stepStateHelp[step.state]}</p>}
+          {reason && step.state !== "paused" && <p className="text-sm font-medium">{reason}</p>}
           {step.state === "retry_wait" && step.nextRunAt && <p className="text-sm text-muted">{waitText(step.nextRunAt, now)}</p>}
         </div>
         <StatusBadge status={stepStateStyles[step.state]} />
       </div>
       {step.state === "paused" && !confirming && (
-        <button type="button" className={`${secondaryButton} mt-3`} onClick={() => setConfirming(true)}>Skip this step</button>
+        <button type="button" autoFocus={returnFocus} className={`${secondaryButton} mt-3`} onClick={() => setConfirming(true)}>Skip this step</button>
       )}
       {step.state === "paused" && confirming && (
         <div role="group" aria-label={`Skip ${step.label}`} className="mt-3 rounded-md border border-line bg-ground p-3">
           <p>ExitProof will not make this change. The item is still checked at the end and may remain open.</p>
           <div className="mt-3 flex flex-wrap gap-3">
             <button type="button" className={secondaryButton} aria-disabled={busy} onClick={onSkip}>Skip step</button>
-            <button type="button" autoFocus className={secondaryButton} onClick={() => setConfirming(false)}>Keep paused</button>
+            <button type="button" autoFocus className={secondaryButton} onClick={() => { setReturnFocus(true); setConfirming(false); }}>Keep paused</button>
           </div>
         </div>
       )}

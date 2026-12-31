@@ -5,7 +5,7 @@ import { createCaseSchema } from "../../core/api";
 import { panel, primaryButton, secondaryButton } from "./styles";
 import { client } from "./use-case";
 
-const people = [["leaver", "Person leaving"], ["successor", "Successor"]] as const;
+const people = [["leaver", "Person leaving"], ["successor", "Person taking over"]] as const;
 const fields = [["name", "Name", "text", "off"], ["email", "Email", "email", "off"], ["githubUsername", "GitHub username", "text", "off"]] as const;
 
 /** The only people the simulated services know. */
@@ -18,6 +18,8 @@ export function NewCaseForm({ simulated = false }: { simulated?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The input the current error is about, as "leaver.email". */
+  const [invalid, setInvalid] = useState<string | null>(null);
   /** The same input keeps its key, so trying again cannot create a second case. */
   const sent = useRef<{ body: string; key: string } | null>(null);
 
@@ -32,12 +34,16 @@ export function NewCaseForm({ simulated = false }: { simulated?: boolean }) {
       const [role, field] = issue?.path ?? [];
       const where = [people.find(([r]) => r === role)?.[1], fields.find(([f]) => f === field)?.[1]].filter(Boolean).join(", ");
       setError(where ? `${where}: check this field.` : (issue?.message ?? "Check the form."));
+      const name = typeof role === "string" && typeof field === "string" ? `${role}.${field}` : null;
+      setInvalid(name);
+      if (name) (event.currentTarget.elements.namedItem(name) as HTMLInputElement).focus();
       return;
     }
     const body = JSON.stringify(parsed.data);
     if (sent.current?.body !== body) sent.current = { body, key: crypto.randomUUID() };
     setBusy(true);
     setError(null);
+    setInvalid(null);
     try {
       const created = await client.create(parsed.data, sent.current.key);
       // If reading fails, the case page offers to read again.
@@ -60,7 +66,7 @@ export function NewCaseForm({ simulated = false }: { simulated?: boolean }) {
           }}>Fill in sample people</button>
         </div>
       )}
-      {error && <p role="alert" className="rounded-md bg-open-soft px-4 py-3 text-open">{error}</p>}
+      {error && <p id="form-error" role="alert" className="rounded-md bg-open-soft px-4 py-3 text-open">{error}</p>}
       <div className="grid gap-6 sm:grid-cols-2">
         {people.map(([role, title]) => (
           <fieldset key={role} className={`${panel} space-y-4 p-4`}>
@@ -69,13 +75,14 @@ export function NewCaseForm({ simulated = false }: { simulated?: boolean }) {
               <label key={name} className="block text-sm font-medium">
                 {label}
                 <input name={`${role}.${name}`} type={type} autoComplete={autoComplete} required spellCheck={false}
-                  className="mt-1 block w-full rounded-md border border-muted/50 bg-surface px-3 py-2 text-base font-normal" />
+                  aria-invalid={invalid === `${role}.${name}` || undefined} aria-describedby={invalid === `${role}.${name}` ? "form-error" : undefined}
+                  className="mt-1 block w-full rounded-md border border-muted bg-surface px-3 py-2 text-base font-normal" />
               </label>
             ))}
           </fieldset>
         ))}
       </div>
-      <button type="submit" className={primaryButton} aria-disabled={busy}>{busy ? "Creating case" : "Create case"}</button>
+      <button type="submit" className={primaryButton} aria-disabled={busy}>{busy ? "Looking up access" : "Find their access"}</button>
     </form>
   );
 }

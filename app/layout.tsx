@@ -5,7 +5,7 @@ import { AppHeader } from "../src/web/ui/app-header";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-export const metadata = { title: "ExitProof", description: "Proof that access is gone." };
+export const metadata = { title: { default: "ExitProof", template: "%s | ExitProof" }, description: "Proof that access is gone." };
 export const dynamic = "force-dynamic";
 
 export default function RootLayout({ children }: { children: ReactNode }) {

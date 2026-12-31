@@ -13,7 +13,7 @@ const primaryButtons = (html: string) => html.match(/bg-action text-white/g)?.le
 
 test("plan review shows matches, access, owned work, warnings and key choices", () => {
   const html = review(sampleCase());
-  for (const text of ["Account matches", "Exact match", "GitHub organization", "Fix login", "Launch list", "Deploy key: old-laptop", "used recently", "Creator unknown", "Create plan", "Read access again"]) {
+  for (const text of ["Accounts we matched", "exact match", "GitHub organization", "Fix login", "Launch list", "Deploy key: old-laptop", "used recently", "Nobody knows who added it", "Access that will be removed", "Work that moves to Sample Successor", "Show final list", "Look up access again"]) {
     assert.ok(html.includes(text), text);
   }
   assert.equal(primaryButtons(html), 1);
@@ -22,7 +22,8 @@ test("plan review shows matches, access, owned work, warnings and key choices", 
 test("an uncertain match asks for confirmation and shows why planning is blocked", () => {
   const html = review(stateExamples().find((c) => c.id === "example-uncertain")!);
   assert.match(html, /Confirm this account/);
-  assert.match(html, /A plan cannot be made yet/);
+  assert.match(html, /role="alert"[^>]*><li>Confirm the Asana account before planning\./);
+  assert.match(html, /First confirm the account above/);
   assert.equal(primaryButtons(html), 1);
 });
 
@@ -30,7 +31,7 @@ test("a planned case offers approval of the version on screen", async () => {
   const service = new FixtureCaseService();
   await service.createPlan("case-1", ["i2"]);
   const html = review(await service.get("case-1"));
-  assert.match(html, /Approve plan version 1/);
+  assert.match(html, /Approve and remove access/);
   assert.equal(primaryButtons(html), 1);
 });
 

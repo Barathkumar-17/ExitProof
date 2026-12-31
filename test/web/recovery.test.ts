@@ -58,14 +58,14 @@ test("a paused case shows why, offers Resume for the service and Skip for the st
   const view = example("example-paused");
   assert.deepEqual(pausedProviders(view), ["github"]);
   const html = run(view);
-  for (const text of ["Resume GitHub", "Skip this step", "needs to be reconnected", "2 attempts"]) assert.ok(html.includes(text), text);
+  for (const text of ["Continue with GitHub", "Skip this step", "needs to be reconnected", "2 attempts"]) assert.ok(html.includes(text), text);
   assert.equal(html.match(/bg-action text-white/g)?.length, 1);
 });
 
 test("a mixed run shows waits, checks and failures, with nothing to resume or skip", () => {
   const html = run(example("example-mixed"));
   for (const text of ["Waiting to retry", "Tries again", "Checking result", "Not completed", "retry limit"]) assert.ok(html.includes(text), text);
-  assert.doesNotMatch(html, /Resume |Skip this step/);
+  assert.doesNotMatch(html, /Continue with |Skip this step/);
 });
 
 test("the verifier's reason codes are shown as sentences", () => {

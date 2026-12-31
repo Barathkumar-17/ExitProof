@@ -5,6 +5,8 @@ import { pageAdmin } from "../../../src/web/page-guard";
 import { AccessDenied } from "../../../src/web/ui/access-denied";
 import { CaseScreen } from "../../../src/web/ui/case-screen";
 
+export const metadata = { title: "Case" };
+
 export default async function CasePage({ params }: { params: Promise<{ id: string }> }) {
   const admin = await pageAdmin();
   if ("denied" in admin) return <AccessDenied reason={admin.denied} />;

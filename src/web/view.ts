@@ -31,10 +31,10 @@ export function reasonText(reason: string | null, provider: Provider): string | 
   if (reason === null) return null;
   const service = providerNames[provider];
   const texts: Record<string, string> = {
-    reconnect: `The ${service} connection needs to be reconnected. Reconnect it in Produck, then resume.`,
-    permission: `The connected account lacks permission in ${service}. Grant it, then resume.`,
-    conflict: `${service} reported a conflict and the change is not in place. Check the item, then resume.`,
-    cannot_verify: `${service} could not be read several times. Resume to try again.`,
+    reconnect: `The ${service} connection needs to be reconnected. Reconnect ${service} in Produck, the service that links ExitProof to it, then continue.`,
+    permission: `The connected account lacks permission in ${service}. Grant it, then continue.`,
+    conflict: `${service} reported a conflict and the change is not in place. Check the item, then continue.`,
+    cannot_verify: `${service} could not be read several times. Continue to try again.`,
     retry_limit: "Stopped after reaching the retry limit.",
     rejected: `${service} rejected the change.`,
     read_error: `${service} could not be read.`,

@@ -5,33 +5,60 @@ import { actionLabels, providerNames, verdictStyles } from "../labels";
 import { checkReasonText, formatTime, sortByVerdict } from "../view";
 import { Explanation } from "./explanation";
 import { StatusBadge } from "./status-badge";
-import { panel, rows } from "./styles";
+import { panel, primaryButton, rows } from "./styles";
 
-export function ReportBody({ report }: { report: ReportView }) {
-  const gaps = report.counts.still_open + report.counts.unknown;
+type Item = ReportView["items"][number];
+
+type Props = {
+  report: ReportView;
+  successor?: string;
+  /** Deploy keys the admin chose not to delete. */
+  keptKeyIds?: string[];
+  onVerify?: () => void;
+  busy?: boolean;
+};
+
+export function ReportBody({ report, successor, keptKeyIds = [], onVerify, busy = false }: Props) {
+  const items = sortByVerdict(report.items);
+  const open = items.filter((i) => i.result?.verdict !== "closed");
+  const closed = items.filter((i) => i.result?.verdict === "closed");
+  const work = closed.filter((i) => i.kind === "issue" || i.kind === "task");
+  const { still_open, unknown } = report.counts;
+  const gaps = still_open + unknown;
   return (
     <>
-      <p className="text-lg font-semibold">
-        {gaps === 0 ? "Every item is closed." : `${gaps} ${gaps === 1 ? "item is" : "items are"} not proven closed.`}
-      </p>
-      <dl className="grid grid-cols-3 gap-2 sm:max-w-xl">
-        {(["still_open", "unknown", "closed"] as const).map((verdict) => (
-          <div key={verdict} className={`${panel} p-4`}>
-            <dt><StatusBadge status={verdictStyles[verdict]} /></dt>
-            <dd className="mt-2 text-3xl font-bold tabular-nums">{report.counts[verdict]}</dd>
-          </div>
-        ))}
-      </dl>
+      <div className={`rounded-lg border-2 p-4 sm:p-6 ${gaps === 0 ? "border-closed bg-closed-soft" : "border-open bg-open-soft"}`}>
+        <p className="text-2xl font-bold">{gaps === 0 ? "Every item is closed." : `${gaps} ${gaps === 1 ? "item is" : "items are"} not proven closed.`}</p>
+        <p className="mt-1">{report.counts.closed} closed, {still_open} still open, {unknown} unknown.</p>
+        {gaps > 0 && <p className="mt-1">Deal with the items under “Needs your attention”, then check again.</p>}
+        {onVerify && <button type="button" className={`${primaryButton} mt-3`} aria-disabled={busy} onClick={onVerify}>Check every item again</button>}
+      </div>
+      <Explanation facts={reportFacts(report, keptKeyIds.length)} request={explainFacts} />
+      <Rows title="Needs your attention" items={open} keptKeyIds={keptKeyIds} />
+      <Rows title="Access proven closed" items={closed.filter((i) => !work.includes(i))} keptKeyIds={keptKeyIds} />
+      <Rows title={`Work handed over${successor ? ` to ${successor}` : ""}`} items={work} keptKeyIds={keptKeyIds} />
       <p className="text-muted">
         {report.approvedBy ? `Approved by ${report.approvedBy} on ${formatTime(report.approvedAt)}.` : "No plan approval is recorded."}
       </p>
-      <Explanation facts={reportFacts(report)} request={explainFacts} />
-      <ul className={`${panel} ${rows}`}>
-        {sortByVerdict(report.items).map((item) => (
-          <li key={item.id} className="grid gap-2 px-4 py-4 sm:grid-cols-[1fr_1fr_8rem] sm:items-start">
+      <p className="max-w-prose text-sm text-muted">{report.scope}</p>
+    </>
+  );
+}
+
+function Rows({ title, items, keptKeyIds }: { title: string; items: Item[]; keptKeyIds: string[] }) {
+  if (items.length === 0) return null;
+  return (
+    <section aria-label={title}>
+      <h2>{title}</h2>
+      <ul className={`${panel} ${rows} mt-2`}>
+        {items.map((item) => (
+          <li key={item.id} className="grid gap-2 px-4 py-3 sm:grid-cols-[1fr_1.4fr_8rem] sm:gap-4">
             <div>
               <p className="font-medium">{item.label}</p>
-              <p className="text-sm text-muted">{providerNames[item.provider]}: {actionLabels[item.actionId]}</p>
+              <p className="text-sm text-muted">{providerNames[item.provider]}: {keptKeyIds.includes(item.id) ? "Deploy key you kept" : actionLabels[item.actionId]}</p>
+              {keptKeyIds.includes(item.id) && item.result?.verdict !== "closed" && (
+                <p className="mt-1 text-sm">You did not tick this key, so it was not deleted. If nobody needs it, delete it in GitHub under the repository’s Settings, Deploy keys, then check again.</p>
+              )}
             </div>
             <div className="text-sm">
               {item.result ? (
@@ -46,7 +73,6 @@ export function ReportBody({ report }: { report: ReportView }) {
           </li>
         ))}
       </ul>
-      <p className="max-w-prose text-sm text-muted">{report.scope}</p>
-    </>
+    </section>
   );
 }
