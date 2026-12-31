@@ -86,8 +86,8 @@ export function createFakeRouter({ ownerGid = "u_successor", active = true, work
         case projectRead.name: return p.project_gid === project.gid ? ok({ data: project }) : missing;
         case "asana.project.remove": {
           if (p.project_gid !== project.gid) return missing;
-          const { data } = z.object({ data: z.object({ members: z.tuple([z.string()]) }) }).parse(body);
-          const index = project.members.findIndex(m => m.gid === data.members[0]);
+          const { data } = z.object({ data: z.object({ members: z.string().min(1).regex(/^[^,]+$/) }) }).parse(body);
+          const index = project.members.findIndex(m => m.gid === data.members);
           if (index < 0) return missing;
           project.members.splice(index, 1);
           return ok({ data: project });
