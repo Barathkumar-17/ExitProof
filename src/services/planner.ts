@@ -54,6 +54,9 @@ export function buildPlan(input: PlanInput) {
       || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   });
   const selectedKeyIds = [...new Set(input.selectedKeyIds)].sort();
+  if (items.some(item => (item.kind === "deploy_key") !== (item.target.actionId === "GH3"))) {
+    blockers.push("Deploy key metadata and action disagree. Discover again.");
+  }
   const keys = new Set(items.filter(item => item.kind === "deploy_key").map(item => item.id));
   if (selectedKeyIds.some(id => !keys.has(id))) blockers.push("Select only discovered deploy keys.");
   if (items.some(item => !item.snapshotId)) blockers.push("Save all snapshots before planning.");
