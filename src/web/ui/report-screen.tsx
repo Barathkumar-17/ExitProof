@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import type { CaseView, ReportView } from "../../core/api";
 import { ReportBody } from "./report-body";
+import { SimulationResults, stalePrediction } from "./simulation";
 import { secondaryButton } from "./styles";
 import { client } from "./use-case";
 import { keyItems } from "../view";
@@ -34,6 +35,9 @@ export function ReportScreen({ view, busy, onVerify }: Props) {
       <ReportBody report={report} successor={view.successor.name} busy={busy} onVerify={onVerify}
         recordActions={<button type="button" className={`${secondaryButton} print:hidden`} onClick={() => window.print()}>Print or save as PDF</button>}
         keptKeyIds={view.plan ? keyItems(view).filter((k) => !view.plan!.selectedKeyIds.includes(k.id)).map((k) => k.id) : []} />
+      {view.plan?.simulation && (stalePrediction(view.plan)
+        ? <p role="status">The saved simulation is out of date. Use the verified report above.</p>
+        : <SimulationResults simulation={view.plan.simulation} report={report} />)}
     </div>
   );
 }
