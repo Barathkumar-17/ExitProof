@@ -1,4 +1,5 @@
 import { setTimeout as sleep } from "node:timers/promises";
+import { isDeepStrictEqual } from "node:util";
 import { actions, type AdapterRegistry, type ClaimedStep, type ProviderAdapter,
   type RetryPolicy, type StateReader } from "../core/contracts";
 import type { Database } from "../db/pool";
@@ -43,7 +44,7 @@ export class Worker {
     const current = registry[provider];
     // Keep the fault counters across ticks, but always use the latest durable world.
     if (!this.injected && step?.target.actionId === fault.actionId) {
-      const wrapped = withFault({
+      const injected = withFault({
         provider,
         observe: target => this.injected!.current.observe(target),
         apply: target => this.injected!.current.apply(target),
@@ -51,6 +52,14 @@ export class Worker {
         findPerson: person => current.findPerson(person),
         checkConnection: () => current.checkConnection(),
       }, fault, this.options.crash ?? (() => process.exit(86)));
+      // Other items can share the action ID. Verification may read those first.
+      const wrapped: ProviderAdapter = {
+        ...injected,
+        observe: target => isDeepStrictEqual(target, step.target)
+          ? injected.observe(target) : this.injected!.current.observe(target),
+        apply: target => isDeepStrictEqual(target, step.target)
+          ? injected.apply(target) : this.injected!.current.apply(target),
+      };
       this.injected = { caseId, current, wrapped };
     }
     if (this.injected?.caseId !== caseId) return registry;

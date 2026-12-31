@@ -29,6 +29,17 @@ for (const name of faultNames) for (const actionId of ["GH1", "GH3", "CL1", "AS1
     assert.ok(await new Worker(pool, { mode: "simulated" }).tick());
     const discovered = await service.get(id);
     const selected = discovered.items.find(i => i.kind === "deploy_key" && i.ownership === "leaver")!;
+    if (name === "stale_read" && actionId === "GH3") {
+      // Force the other key to sort first in verification. It must not consume
+      // the stale observation belonging to the selected key.
+      const other = discovered.items.find(i => i.ownership === "unknown")!;
+      const firstId = "00000000-0000-4000-8000-000000000001";
+      await db.query(`UPDATE resources SET metadata=metadata || '{"archived":true}'::jsonb WHERE id=$1`, [other.id]);
+      await db.query(`INSERT INTO resources(id, case_id, provider, kind, external_id, metadata)
+        SELECT $1,case_id,provider,kind,'legacy-copy',metadata-'archived' FROM resources WHERE id=$2`,
+      [firstId, other.id]);
+      await db.query("UPDATE snapshots SET resource_id=$1 WHERE resource_id=$2", [firstId, other.id]);
+    }
     const { plan } = await service.createPlan(id, [selected.id], { actor });
     assert.ok(plan);
     const approved = await service.approvePlan(plan.id, plan.hash, { actor, idempotencyKey: "approve-" + key });
