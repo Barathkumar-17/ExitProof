@@ -275,3 +275,26 @@ test("github trusts private-repo 404 when authenticated key.list confirms repo i
   });
   assert.equal(obs2.kind, "inconclusive");
 });
+
+test("github uses matched leaverId as originalOwner when deploy key added_by differs in case", async () => {
+  const mixedCaseRouter = makeFakeGitHubRouter({
+    keys: {
+      "201": { title: "mixed-case-key", added_by: "Leaver-GH", last_used: null },
+      "202": { title: "unknown-key", added_by: null, last_used: null },
+      "203": { title: "other-person-key", added_by: "Admin-GH", last_used: null },
+    },
+  });
+  const items = await createGitHubAdapter(mixedCaseRouter.router, { org: "acme", repo: "app" }).discover({
+    leaverId: "leaver-gh",
+    successorId: "admin-gh",
+  });
+  const mixed = items.find((i) => i.externalId === "201");
+  const unknown = items.find((i) => i.externalId === "202");
+  assert.ok(mixed);
+  assert.equal(mixed.ownership, "leaver");
+  assert.equal(mixed.originalOwner, "leaver-gh");
+  assert.ok(unknown);
+  assert.equal(unknown.ownership, "unknown");
+  assert.equal(unknown.originalOwner, null);
+  assert.equal(items.some((i) => i.externalId === "203"), false);
+});

@@ -278,7 +278,8 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
           externalId: keyId,
           label: `Deploy key: ${key.title}`,
           ownership: addedBy ? "leaver" : "unknown",
-          originalOwner: addedBy,
+          // Use the matched leaver ID so mixed-case added_by logins match exact planner checks.
+          originalOwner: addedBy ? input.leaverId : null,
           lastUsedAt,
           warnings,
           blocker: null,
