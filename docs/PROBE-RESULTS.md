@@ -9,7 +9,7 @@ Bowsi owns this file. Do not paste keys, emails or full responses.
 | GitHub writes | Not tested | Waiting on throwaway deploy key ID (`GITHUB_TEST_KEY_ID`) and explicit write confirmation. |
 | Clerk reads | Blocked (`401`) | Both `clerk.user.list` and `clerk.user.get` return `401` (`unauthenticated_access`) on REST and MCP `execute`. Clerk was added as a Custom Service rather than an Indexed Service. |
 | Clerk writes | Not tested | Waiting on Clerk reads passing. |
-| Asana reads | Mostly passing (MCP + REST) | Both `asana.workspace.members` (`200`, `{ data, next_page }`) and `asana.task.get` (`200`, `{ data }`) PASS on **both** REST and MCP `execute`. Only `asana:get:/users/{user_gid}` (`user_gid: "me"`) returned `401` on MCP `execute`; explicit `ASANA_ADMIN_GID` fallback added (still strictly verifies `is_admin` from workspace memberships). |
+| Asana reads | Passing (MCP + REST); `is_admin: false` | Both `asana.workspace.members` and `asana.task.get` pass `200` on REST and MCP `execute`. `scripts/live-check.ts` passed with `ASANA_ADMIN_GID` (skipping `users/me` `401`). Direct Asana API check confirms both users have `is_active: true, is_admin: false` on the free personal workspace (`My workspace`), so ExitProof's admin check accurately blocks planning until an admin workspace is used or C1 switches AS1 to project removal. |
 | Asana writes | Not tested | Waiting on explicit throwaway write confirmation (`probe:write`). |
 | Asana workspace removal | Not tested | Route `asana:post:/workspaces/{workspace_gid}/removeUser` resolved; pending live P2 test. |
 | Deploy key clones before removal | Not tested | Waiting for Navin's test deploy key and P2. |
