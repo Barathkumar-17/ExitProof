@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Database, SqlClient } from "../../src/db/pool";
-import { Worker } from "../../src/execution/worker";
+import { Worker, parseLeaseSeconds } from "../../src/execution/worker";
 import { parseFault } from "../../src/simulator/faults";
 
 const response = z.object({ id: z.int(), rows: z.array(z.record(z.string(), z.unknown())) });
@@ -32,6 +32,7 @@ const db: Database = {
 
 const fault = parseFault("crash_after_write:" + process.argv[2]);
 if (!fault) throw new Error("Missing crash action");
-const worker = new Worker(db, { mode: "simulated", fault, crash: () => process.exit(86) });
+const leaseSeconds = parseLeaseSeconds(process.argv[3]);
+const worker = new Worker(db, { mode: "simulated", fault, leaseSeconds, crash: () => process.exit(86) });
 while (await worker.tick()) { /* Run until the targeted write exits the process. */ }
 throw new Error("Worker became idle before the targeted write");

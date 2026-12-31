@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
+import { z } from "zod";
 import { actions, type AdapterRegistry, type ClaimedStep, type ProviderAdapter,
   type RetryPolicy, type StateReader } from "../core/contracts";
 import type { Database } from "../db/pool";
@@ -13,11 +14,17 @@ import { simulatedCase } from "./world";
 
 type Options = {
   mode: "simulated" | "live";
+  leaseSeconds?: number;
   live?: () => AdapterRegistry;
   fault?: Fault | null;
   crash?: () => never;
   retry?: RetryPolicy;
 };
+
+export function parseLeaseSeconds(value: string | undefined) {
+  return z.string().trim().regex(/^[0-9]+$/).transform(Number)
+    .pipe(z.int32().positive()).optional().parse(value);
+}
 
 const unavailable: StateReader = {
   async observe() { return { kind: "inconclusive", reason: "unavailable" }; },
@@ -29,7 +36,7 @@ export class Worker {
   private injected?: { caseId: string; wrapped: ProviderAdapter; current: ProviderAdapter };
 
   constructor(private readonly db: Database, private readonly options: Options) {
-    this.store = new PostgresStore(db);
+    this.store = new PostgresStore(db, options.leaseSeconds);
     this.retry = options.retry ?? new Backoff();
   }
 
