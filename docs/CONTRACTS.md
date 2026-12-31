@@ -34,6 +34,7 @@ Simulated services keep each case's state in `simulator_worlds`, so a restarted 
 - IDs sent in `Target.params` are strings, including GitHub issue and key numbers.
 - `observe` and `apply` return outcomes. They do not throw for expected failures.
 - `checkConnection`, `findPerson` and `discover` throw `ProviderReadError` if they fail.
+- `ConnectionCheck.isAdmin` means the account can perform the required removals. For Asana it is true only for an active connected user who owns the configured project. Workspace admin status does not grant this capability.
 - Clerk has no user behind its key. It returns `connectedUserId: "instance"` and `isAdmin: true` after a successful read.
 - If the successor cannot receive an item, set its `blocker`. The planner adds the text to `warnings`, creates no step and still verifies the item.
 - GitHub matches the entered username. Clerk and Asana match the exact email.
@@ -50,6 +51,12 @@ Simulated services keep each case's state in `simulator_worlds`, so a restarted 
 | Other permanent 4xx | `inconclusive` | `rejected` |
 
 GH4 adds the successor before removing the leaver. If only the first call worked, return `uncertain`.
+
+## AS1 project membership
+
+AS1 takes `{ projectGid, userGid }`. Remove only that user from the configured private project. Workspace membership and access as a task collaborator are outside the check.
+
+Use `asana.project.get` (GET `/projects/{project_gid}`) to read the project ID, name, privacy setting, owner ID and all member IDs. Only a trusted read of the same project with `privacy_setting === "private"` and the user absent from the complete member list is `at_target`. A private project with the user present is `not_at_target`. A non-private project can never be closed. Failed, missing, mismatched or incomplete evidence gives no proof of removal, including a project 404. A successful removal response alone is never proof.
 
 ## Case behaviour
 

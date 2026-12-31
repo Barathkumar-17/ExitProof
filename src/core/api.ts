@@ -70,7 +70,7 @@ export type ReportView = z.infer<typeof reportSchema>;
 export type Verdict = (typeof verdicts)[number];
 export type CaseStatus = (typeof caseStatuses)[number];
 
-export const SCOPE_NOTE = "Checks cover one GitHub organization and repository, one Clerk instance and one Asana workspace. Outside-collaborator access and copied data are not checked.";
+export const SCOPE_NOTE = "Checks cover one GitHub organization and repository, one Clerk instance and one private Asana project. Asana workspace membership and access as a task collaborator are not checked. GitHub outside-collaborator access and copied data are not checked.";
 
 export const errorStatus = {
   INVALID_INPUT: 400, UNAUTHENTICATED: 401, FORBIDDEN: 403, NOT_FOUND: 404,

@@ -10,7 +10,7 @@ export const targetSchema = z.discriminatedUnion("actionId", [
   z.object({ actionId: z.literal("GH3"), params: z.object({ owner: id, repo: id, keyId: id }) }),
   z.object({ actionId: z.literal("GH4"), params: z.object({ owner: id, repo: id, issueNumber: id, leaver: id, successor: id }) }),
   z.object({ actionId: z.literal("CL1"), params: z.object({ userId: id }) }),
-  z.object({ actionId: z.literal("AS1"), params: z.object({ workspaceGid: id, userGid: id }) }),
+  z.object({ actionId: z.literal("AS1"), params: z.object({ projectGid: id, userGid: id }) }),
   z.object({ actionId: z.literal("AS2"), params: z.object({ taskGid: id, successorGid: id }) }),
 ]);
 /** One resource and the state we want. Stored as JSON in steps.target_state. */
@@ -47,6 +47,7 @@ export type Person = { name: string; email: string; githubUsername?: string };
 export type ConnectionCheck = {
   connectedUserId: string;
   connectedLabel: string;
+  /** Can perform the required removals. Asana requires an active user who owns the project. */
   isAdmin: boolean;
 };
 export type IdentityMatch = {
@@ -72,6 +73,7 @@ export type DiscoveredItem = {
 export type DiscoveryInput = { leaverId: string; successorId: string | null };
 
 /**
+ * AS1 is at_target only after a trusted read of the private project excludes the leaver.
  * One per service. Expected failures are returned as outcomes, never thrown.
  * checkConnection, findPerson and discover throw ProviderReadError instead,
  * because discovery has no partial result.

@@ -14,7 +14,7 @@ const targets: Partial<Record<ActionId, Target>> = {
   GH1: { actionId: "GH1", params: { org: "demo-org", username: "leaver-gh" } },
   GH3: { actionId: "GH3", params: { owner: "demo-org", repo: "demo-repo", keyId: "101" } },
   CL1: { actionId: "CL1", params: { userId: "user-leaver" } },
-  AS1: { actionId: "AS1", params: { workspaceGid: "900", userGid: "as-leaver" } },
+  AS1: { actionId: "AS1", params: { projectGid: "900", userGid: "as-leaver" } },
 };
 class Crash extends Error {}
 async function run(name: FaultName, actionId: ActionId) {

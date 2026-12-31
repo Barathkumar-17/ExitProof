@@ -68,7 +68,7 @@ export function createSimulatedAdapters(world: World = createWorld(), save: (wor
     clerk: async ({ leaverId }) => [base({ kind: "account", externalId: leaverId, label: "Internal app account", target: { actionId: "CL1", params: { userId: leaverId } } })],
     asana: async ({ leaverId, successorId }) => {
       const items: DiscoveredItem[] = [];
-      if (world.asanaMember) items.push(base({ kind: "membership", externalId: `900:${leaverId}`, label: "Asana workspace", target: { actionId: "AS1", params: { workspaceGid: "900", userGid: leaverId } } }));
+      if (world.asanaMember) items.push(base({ kind: "membership", externalId: `900:${leaverId}`, label: "Private Asana project", target: { actionId: "AS1", params: { projectGid: "900", userGid: leaverId } } }));
       if (successorId) for (const [taskGid, task] of Object.entries(world.tasks))
         if (task.assignee === leaverId) items.push(base({ kind: "task", externalId: taskGid, label: task.title, originalOwner: leaverId, target: { actionId: "AS2", params: { taskGid, successorGid: successorId } } }));
       return items;

@@ -18,7 +18,7 @@ export function sampleCase(id = "case-1"): CaseView {
       item("i3", "github", "GH3", "deploy_key", "Deploy key: legacy-server", { ownership: "unknown", warnings: ["GitHub does not say who added this key."] }),
       item("i4", "github", "GH4", "issue", "Fix login"),
       item("i5", "clerk", "CL1", "account", "Internal app account"),
-      item("i6", "asana", "AS1", "membership", "Asana workspace"),
+      item("i6", "asana", "AS1", "membership", "Private Asana project"),
       item("i7", "asana", "AS2", "task", "Launch list"),
     ],
     blockers: [], plan: null, steps: [], createdAt: at, updatedAt: at,

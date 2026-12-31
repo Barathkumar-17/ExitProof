@@ -22,7 +22,7 @@ function input(): PlanInput {
       item("legacy", "deploy_key", { actionId: "GH3", params: { ...repo, keyId: "102" } }, null),
       item("org", "membership", { actionId: "GH1", params: { org: "demo", username: "leaver" } }),
       item("app", "account", { actionId: "CL1", params: { userId: "leaver" } }),
-      item("workspace", "membership", { actionId: "AS1", params: { workspaceGid: "3", userGid: "leaver" } }),
+      item("project", "membership", { actionId: "AS1", params: { projectGid: "3", userGid: "leaver" } }),
     ],
   };
   for (const provider of providers) {
@@ -38,8 +38,8 @@ function input(): PlanInput {
 test("each handover follows only its own service's access steps", () => {
   const { steps, blockers } = buildPlan(input());
   assert.deepEqual(blockers, []);
-  assert.deepEqual(steps.map(s => s.itemId).sort(), ["app", "issue", "known", "org", "task", "workspace"]);
-  const deps: Record<string, string[]> = { issue: ["known", "org"], task: ["workspace"] };
+  assert.deepEqual(steps.map(s => s.itemId).sort(), ["app", "issue", "known", "org", "project", "task"]);
+  const deps: Record<string, string[]> = { issue: ["known", "org"], task: ["project"] };
   for (const [index, step] of steps.entries()) {
     assert.deepEqual([...step.dependsOn].sort(), deps[step.itemId] ?? []);
     for (const id of step.dependsOn) {
