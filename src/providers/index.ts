@@ -10,21 +10,21 @@ export { createGitHubAdapter, type GitHubAdapterConfig } from "./github";
 
 export type LiveAdaptersEnv = Readonly<Record<string, string | undefined>>;
 
-export function createAvailableLiveAdapters(
-  env: LiveAdaptersEnv = process.env,
-  routerOverride?: RouterClient,
-): Partial<AdapterRegistry> {
-  const apiKey = env.PRODUCK_API_KEY?.trim() ?? "";
-  if (!routerOverride && !apiKey) {
-    throw new Error("Set PRODUCK_API_KEY in ../exitproof-live.env before using live mode.");
+export function validateProduckMcpUrl(rawUrl: string): string {
+  const parsed = new URL(rawUrl);
+  const isLocalHttp =
+    parsed.protocol === "http:" &&
+    (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1" || parsed.hostname === "[::1]");
+  if (parsed.protocol !== "https:" && !isLocalHttp) {
+    throw new Error("PRODUCK_MCP_URL must use https:// (or http:// on localhost for tests).");
   }
-  const router =
-    routerOverride ??
-    createRouterClient(
-      createProduckMcpTransport({ apiKey, ...(env.PRODUCK_MCP_URL ? { url: env.PRODUCK_MCP_URL } : {}) }),
-      { secrets: [apiKey] },
-    );
+  return parsed.toString();
+}
 
+export function createAdaptersFromRouter(
+  router: RouterClient,
+  env: LiveAdaptersEnv = process.env,
+): Partial<AdapterRegistry> {
   const adapters: Partial<AdapterRegistry> = {};
   const owner = env.GITHUB_OWNER?.trim();
   const repo = env.GITHUB_REPO?.trim();
@@ -37,6 +37,24 @@ export function createAvailableLiveAdapters(
     adapters.asana = createAsanaAdapter(router, { workspaceGid });
   }
   return adapters;
+}
+
+export function createAvailableLiveAdapters(
+  env: LiveAdaptersEnv = process.env,
+  routerOverride?: RouterClient,
+): Partial<AdapterRegistry> {
+  if (routerOverride) return createAdaptersFromRouter(routerOverride, env);
+  const apiKey = env.PRODUCK_API_KEY?.trim() ?? "";
+  if (!apiKey) {
+    throw new Error("Set PRODUCK_API_KEY in ../exitproof-live.env before using live mode.");
+  }
+  const mcpUrl = env.PRODUCK_MCP_URL?.trim();
+  const validatedUrl = mcpUrl ? validateProduckMcpUrl(mcpUrl) : undefined;
+  const router = createRouterClient(
+    createProduckMcpTransport({ apiKey, ...(validatedUrl ? { url: validatedUrl } : {}) }),
+    { secrets: [apiKey] },
+  );
+  return createAdaptersFromRouter(router, env);
 }
 
 export function createLiveAdapters(): AdapterRegistry {

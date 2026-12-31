@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createAsanaAdapter } from "../../src/providers/asana";
-import { createAvailableLiveAdapters } from "../../src/providers";
+import { createAvailableLiveAdapters, validateProduckMcpUrl } from "../../src/providers";
 import type { RouterClient, RouterRequest, RouterResponse } from "../../src/router";
 import { adapterContract } from "../core/adapter-contract";
 
@@ -177,4 +177,11 @@ test("asana rejects empty workspaceGid and fails closed on pagination cap or tru
     }),
     { kind: "inconclusive", reason: "response_truncated" },
   );
+});
+
+test("validateProduckMcpUrl allows https and local http only", () => {
+  assert.equal(validateProduckMcpUrl("https://agentic.tryproduck.com/mcp"), "https://agentic.tryproduck.com/mcp");
+  assert.equal(validateProduckMcpUrl("http://127.0.0.1:4000/mcp"), "http://127.0.0.1:4000/mcp");
+  assert.throws(() => validateProduckMcpUrl("http://agentic.tryproduck.com/mcp"));
+  assert.throws(() => validateProduckMcpUrl("file:///etc/passwd"));
 });
