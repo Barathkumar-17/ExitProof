@@ -4,8 +4,8 @@ Bowsi owns this file. Do not paste keys, emails or full responses.
 
 | Check | Result | Notes |
 | --- | --- | --- |
-| Produck key works | Partial (improved after fix) | REST `/api/v1/search`, `GET /api/v1/routes/{id}`, MCP `listTools` and MCP `search` succeed. REST `/api/v1/call` now succeeds (`200`) for GitHub (`member.get`, `key.list`) and Asana (`workspace.members`, `task.get`). |
-| GitHub reads | Passing (live MCP + REST) | `scripts/live-check.ts` passed end-to-end through Produck MCP `execute`: `OK github connected=<admin> admin=true`, listing the test leaver's org membership. REST `member.get` and `key.list` pass `200` (wrapped in `{ membership }` and `{ deploy_keys }`). `github:get:/repos/{owner}/{repo}` returned `404` on the private repo, now handled via authenticated `key.list` fallback. |
+| Produck key works | Working | New rotated `pk_live_` key accepted across REST `/api/v1/search`, `/api/v1/call`, and MCP `/mcp`. `23/23` routes resolve cleanly. |
+| GitHub reads | Passing (REST + MCP, 3/3) | REST `/api/v1/call`: `repo.get` (`200`, private repo now authenticated!), `member.get` (`200`, wrapped in `{ membership }`), and `key.list` (`200`, wrapped in `{ deploy_keys }`, `added_by` returned as login string) all pass. MCP `execute` (`scripts/live-check.ts`) passes `OK github admin=true`. |
 | GitHub writes | Not tested | Waiting on throwaway deploy key ID (`GITHUB_TEST_KEY_ID`) and explicit write confirmation. |
 | Clerk reads | Blocked (`401`) | Both `clerk.user.list` and `clerk.user.get` return `401` (`unauthenticated_access`) on REST and MCP `execute`. Clerk was added as a Custom Service rather than an Indexed Service. |
 | Clerk writes | Not tested | Waiting on Clerk reads passing. |
