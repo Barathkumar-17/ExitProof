@@ -63,6 +63,49 @@ function extractAssigneeLogins(issue: z.infer<typeof issueSchema>): string[] {
   return [...logins];
 }
 
+function unwrapRecord(data: unknown, wrapperKey?: string): unknown {
+  if (data && typeof data === "object" && !Array.isArray(data)) {
+    const rec = data as Record<string, unknown>;
+    if (wrapperKey && rec[wrapperKey] && typeof rec[wrapperKey] === "object") {
+      return rec[wrapperKey];
+    }
+    if (rec.data && typeof rec.data === "object" && !Array.isArray(rec.data)) {
+      return rec.data;
+    }
+  }
+  return data;
+}
+
+function parseUser(data: unknown): z.infer<typeof userSchema> | null {
+  const direct = userSchema.safeParse(data);
+  if (direct.success) return direct.data;
+  const wrapped = userSchema.safeParse(unwrapRecord(data, "user"));
+  return wrapped.success ? wrapped.data : null;
+}
+
+function parseMembership(data: unknown): z.infer<typeof membershipSchema> | null {
+  const direct = membershipSchema.safeParse(data);
+  if (direct.success) return direct.data;
+  const wrapped = membershipSchema.safeParse(unwrapRecord(data, "membership"));
+  return wrapped.success ? wrapped.data : null;
+}
+
+function parseList<T>(data: unknown, schema: z.ZodType<T>, wrapperKey: string): T[] | null {
+  if (Array.isArray(data)) {
+    const parsed = z.array(schema).safeParse(data);
+    return parsed.success ? parsed.data : null;
+  }
+  if (data && typeof data === "object") {
+    const rec = data as Record<string, unknown>;
+    const candidate = rec[wrapperKey] ?? rec.data;
+    if (Array.isArray(candidate)) {
+      const parsed = z.array(schema).safeParse(candidate);
+      return parsed.success ? parsed.data : null;
+    }
+  }
+  return null;
+}
+
 export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterConfig): ProviderAdapter {
   const org = config.org.trim();
   const repo = config.repo.trim();
@@ -106,12 +149,13 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
       if (res.truncated) {
         throw new ProviderReadError("github", "unavailable");
       }
-      const parsed = z.array(schema).safeParse(res.data);
-      if (!parsed.success) {
+      const wrapperKey = route === "github.key.list" ? "deploy_keys" : "issues";
+      const parsed = parseList(res.data, schema, wrapperKey);
+      if (!parsed) {
         throw new ProviderReadError("github", "unavailable");
       }
-      items.push(...parsed.data);
-      if (parsed.data.length < pageSize) return items;
+      items.push(...parsed);
+      if (parsed.length < pageSize) return items;
     }
     throw new ProviderReadError("github", "unavailable");
   }
@@ -124,27 +168,27 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
       if (meRes.status < 200 || meRes.status >= 300) {
         throw mapReadFailureToProviderError("github", meRes);
       }
-      const me = userSchema.safeParse(meRes.data);
-      if (!me.success) throw new ProviderReadError("github", "unavailable");
+      const me = parseUser(meRes.data);
+      if (!me) throw new ProviderReadError("github", "unavailable");
 
       const memRes = await router.call({
         route: "github.member.get",
-        pathParams: { org: config.org, username: me.data.login },
+        pathParams: { org: config.org, username: me.login },
       });
       if (memRes.status === 404) {
         const readable = await isRepoReadable(config.org, config.repo);
         if (!readable) throw mapReadFailureToProviderError("github", memRes);
-        return { connectedUserId: me.data.login, connectedLabel: me.data.login, isAdmin: false };
+        return { connectedUserId: me.login, connectedLabel: me.login, isAdmin: false };
       }
       if (memRes.status < 200 || memRes.status >= 300) {
         throw mapReadFailureToProviderError("github", memRes);
       }
-      const membership = membershipSchema.safeParse(memRes.data);
-      if (!membership.success) throw new ProviderReadError("github", "unavailable");
+      const membership = parseMembership(memRes.data);
+      if (!membership) throw new ProviderReadError("github", "unavailable");
       return {
-        connectedUserId: me.data.login,
-        connectedLabel: me.data.login,
-        isAdmin: membership.data.state === "active" && membership.data.role === "admin",
+        connectedUserId: me.login,
+        connectedLabel: me.login,
+        isAdmin: membership.state === "active" && membership.role === "admin",
       };
     },
 
@@ -163,9 +207,9 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
       if (res.status < 200 || res.status >= 300) {
         throw mapReadFailureToProviderError("github", res);
       }
-      const parsed = membershipSchema.safeParse(res.data);
-      if (!parsed.success) throw new ProviderReadError("github", "unavailable");
-      const login = parsed.data.user?.login ?? username;
+      const parsed = parseMembership(res.data);
+      if (!parsed) throw new ProviderReadError("github", "unavailable");
+      const login = parsed.user?.login ?? username;
       return [{
         providerUserId: login,
         label: login,
@@ -182,9 +226,9 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
         pathParams: { org: config.org, username: input.leaverId },
       });
       if (memberRes.status >= 200 && memberRes.status < 300) {
-        const parsed = membershipSchema.safeParse(memberRes.data);
-        if (!parsed.success) throw new ProviderReadError("github", "unavailable");
-        if (parsed.data.state === "active") {
+        const parsed = parseMembership(memberRes.data);
+        if (!parsed) throw new ProviderReadError("github", "unavailable");
+        if (parsed.state === "active") {
           items.push({
             kind: "membership",
             externalId: `${config.org}:${input.leaverId}`,
@@ -286,11 +330,11 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
           }
           if (res.status >= 200 && res.status < 300) {
             if (res.truncated) return { kind: "inconclusive", reason: "response_truncated" };
-            const parsed = membershipSchema.safeParse(res.data);
-            if (!parsed.success) return { kind: "inconclusive", reason: "invalid_membership_response" };
-            return parsed.data.state === "active"
-              ? { kind: "not_at_target", evidence: `Membership state is ${parsed.data.state}.` }
-              : { kind: "at_target", evidence: `Membership state is ${parsed.data.state}.` };
+            const parsed = parseMembership(res.data);
+            if (!parsed) return { kind: "inconclusive", reason: "invalid_membership_response" };
+            return parsed.state === "active"
+              ? { kind: "not_at_target", evidence: `Membership state is ${parsed.state}.` }
+              : { kind: "at_target", evidence: `Membership state is ${parsed.state}.` };
           }
           return mapReadOutcome(res);
         }

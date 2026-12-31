@@ -207,3 +207,39 @@ test("github rejects empty config, self-handover, and fails closed on truncated 
     "inconclusive",
   );
 });
+
+test("github unwraps Produck/Composio membership and deploy_keys envelopes", async () => {
+  const wrappedRouter: RouterClient = {
+    async call<T = unknown>(req: RouterRequest): Promise<RouterResponse<T>> {
+      switch (req.route) {
+        case "github.me":
+          return { status: 200, data: { user: { login: "admin-gh" } } as T };
+        case "github.member.get":
+          return {
+            status: 200,
+            data: {
+              membership: {
+                state: "active",
+                role: req.pathParams?.username === "admin-gh" ? "admin" : "member",
+                user: { login: req.pathParams?.username },
+                direct_membership: true,
+              },
+            } as T,
+          };
+        case "github.key.list":
+          return {
+            status: 200,
+            data: { deploy_keys: [{ id: 77, title: "wrapped-key", added_by: "leaver-gh" }] } as T,
+          };
+        default:
+          return { status: 200, data: [] as T };
+      }
+    },
+  };
+  const adapter = createGitHubAdapter(wrappedRouter, { org: "acme", repo: "app" });
+  const conn = await adapter.checkConnection();
+  assert.deepEqual(conn, { connectedUserId: "admin-gh", connectedLabel: "admin-gh", isAdmin: true });
+  const items = await adapter.discover({ leaverId: "leaver-gh", successorId: null });
+  assert.ok(items.some((i) => i.kind === "membership"));
+  assert.ok(items.some((i) => i.kind === "deploy_key" && i.externalId === "77"));
+});
