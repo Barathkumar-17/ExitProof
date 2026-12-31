@@ -5,11 +5,11 @@ Bowsi owns this file. Do not paste keys, emails or full responses.
 | Check | Result | Notes |
 | --- | --- | --- |
 | Produck key works | Partial (improved after fix) | REST `/api/v1/search`, `GET /api/v1/routes/{id}`, MCP `listTools` and MCP `search` succeed. REST `/api/v1/call` now succeeds (`200`) for GitHub (`member.get`, `key.list`) and Asana (`workspace.members`, `task.get`). |
-| GitHub reads | Mostly passing | REST `/api/v1/call`: `member.get` (`200`, wrapped in `{ membership }`) and `key.list` (`200`, wrapped in `{ deploy_keys }`) PASS. `github:get:/repos/{owner}/{repo}` returned `provider=404` on the private repo (likely executed unauthenticated because it is listed as a public route in Produck's catalog). |
+| GitHub reads | Passing (live MCP + REST) | `scripts/live-check.ts` passed end-to-end through Produck MCP `execute`: `OK github connected=<admin> admin=true`, listing the test leaver's org membership. REST `member.get` and `key.list` pass `200` (wrapped in `{ membership }` and `{ deploy_keys }`). `github:get:/repos/{owner}/{repo}` returned `404` on the private repo, now handled via authenticated `key.list` fallback. |
 | GitHub writes | Not tested | Waiting on throwaway deploy key ID (`GITHUB_TEST_KEY_ID`) and explicit write confirmation. |
-| Clerk reads | Blocked (`401`) | `clerk:get:/users/{user_id}` still returns REST `router=401` (`unauthenticated_access`). `scripts/live-check.ts` (MCP `execute`) also returns `reconnect` (`401`). Clerk was added as a Custom Service rather than an Indexed Service. |
+| Clerk reads | Blocked (`401`) | Both `clerk.user.list` and `clerk.user.get` return `401` (`unauthenticated_access`) on REST and MCP `execute`. Clerk was added as a Custom Service rather than an Indexed Service. |
 | Clerk writes | Not tested | Waiting on Clerk reads passing. |
-| Asana reads | Passing on REST / `401` on MCP | REST `/api/v1/call`: `workspace.members` (`200`, `{ data }`) and `task.get` (`200`, `{ data }`) PASS. `scripts/live-check.ts` (MCP `execute`) returned `reconnect` (`401`) on `asana:get:/users/me` or MCP `execute`. |
+| Asana reads | Mostly passing (MCP + REST) | Both `asana.workspace.members` (`200`, `{ data, next_page }`) and `asana.task.get` (`200`, `{ data }`) PASS on **both** REST and MCP `execute`. Only `asana:get:/users/{user_gid}` (`user_gid: "me"`) returned `401` on MCP `execute`; explicit `ASANA_ADMIN_GID` fallback added (still strictly verifies `is_admin` from workspace memberships). |
 | Asana writes | Not tested | Waiting on explicit throwaway write confirmation (`probe:write`). |
 | Asana workspace removal | Not tested | Route `asana:post:/workspaces/{workspace_gid}/removeUser` resolved; pending live P2 test. |
 | Deploy key clones before removal | Not tested | Waiting for Navin's test deploy key and P2. |
