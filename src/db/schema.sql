@@ -122,3 +122,8 @@ CREATE TABLE idempotency_keys (
   created_at   timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (actor, key)
 );
+-- Simulated services only: lets a restarted worker see earlier changes.
+CREATE TABLE simulator_worlds (
+  case_id uuid PRIMARY KEY REFERENCES cases(id),
+  world   jsonb NOT NULL
+);

@@ -1,254 +1,148 @@
 # ExitProof master guide
 
-For Barath, Navin and Bowsi. Read this first. It tells you what to do, when to do it and what to hand over.
+**For Barath, Navin and Bowsi. Updated December 31 at 2:00 PM IST.** Read this first, then your own guide.
 
-**Deadline:** January 1, 8:00 PM IST, according to the kickoff slides. Aim to submit by 6:30 PM. All times below are IST.
+| Person | Your job | Your guide |
+| --- | --- | --- |
+| Barath | Core engine, reliability tests and team lead | `guides/BARATH.md` |
+| Navin | Web app, video, submission and test leaver | `guides/NAVIN.md` |
+| Bowsi | Produck, live services and test admin | `guides/BOWSI.md` |
+
+## Where we are
+
+- **Done:** the project plan, shared interfaces, simulated services, sample data and repository.
+- **Repository:** https://github.com/Barathkumar-17/ExitProof
+- **Not proven yet:** Produck login, live writes, Asana removal and the old deploy key test.
+- **Next:** finish setup by 14:30, then start autopilot.
 
 ## What we are building
 
-When someone leaves a company, removing their account does not always remove their access. A GitHub deploy key they created can keep working.
+Removing an employee's account does not always remove their access. For example, a GitHub deploy key they created can keep working.
 
-ExitProof finds a leaver's access in GitHub, Clerk and Asana. It removes that access after approval, hands over their work and checks that each path is closed. It recovers safely if something fails halfway.
+ExitProof finds a leaver's access in GitHub, Clerk and Asana. After approval, it removes access, hands over their work and checks that each path is closed. It also recovers safely if it stops halfway.
 
-**The moment judges should remember:** a removed person's old key still copies private code. After ExitProof runs, the same key fails.
+**The demo:** Navin is removed from GitHub, but an old key still copies private code. ExitProof finds and removes that key. We stop the worker halfway, restart it and show that it finishes correctly. The old key then fails.
 
-## Who does what
+Judges look for a working product, several real services used through Produck, and clean handling of errors.
 
-| Person | Owns | Task file | Test role |
-| --- | --- | --- | --- |
-| Barath | Database, planner, worker, verifier, merging | `tasks/BARATH.md`, B1 to B8 | None |
-| Navin | Screens, API routes, sign-in, AI text, Docker, README, video | `tasks/NAVIN.md`, W1 to W10 | Leaver |
-| Bowsi | Produck, GitHub, Clerk, Asana, demo reset | `tasks/BOWSI.md`, P1 to P10 | Admin and successor |
+## Deadline
 
-## Start here
+**January 1 at 8:00 PM IST. This is confirmed.** We aim to submit by 6:00 PM.
 
-### 1. Barath publishes the repository
+## How we work
 
-Create an empty public GitHub repository. Then run this inside the `exitproof` folder, using your repository address:
+Each person runs an AI agent on autopilot. For each coding task it:
 
-```bash
-git init -b main
-git add -A
-git commit -m "B1: add team foundation"
-git remote add origin https://github.com/OWNER/REPOSITORY.git
-git push -u origin main
-```
+1. builds the task and its tests;
+2. fixes any failed check;
+3. starts a second agent to review the work;
+4. merges it into `main` after every check passes;
+5. starts the next ready task.
 
-Add Navin and Bowsi as collaborators, then send them the link.
+If it needs a teammate's work, it waits and continues by itself. People handle accounts, live tests, decisions, recording and submission.
 
-### 2. Everyone sets up
+Setup and fixes are in `docs/AUTOPILOT.md`.
 
-Install Node.js 22 or later and Git. Barath and Bowsi also need Docker before the worker is used. Navin needs it by W6.
+## Folders and local database
 
-```bash
-git clone https://github.com/OWNER/REPOSITORY.git
-cd REPOSITORY
-npm ci
-cp .env.example .env
-npm run check
-```
+Everyone uses two separate copies of the project, in different parent folders:
 
-You should see 34 passing tests and `Owners OK`. If not, tell Barath before starting.
+| Folder | Use |
+| --- | --- |
+| `exitproof-auto/ExitProof` | Autopilot only. Do not edit it by hand. |
+| Your normal or live copy | Trying the app and doing work by hand |
 
-### 3. Start your AI agent
-
-Open the project folder in Claude Code, Codex or a similar tool. Paste the starting prompt from your section below.
-
-## How to work with your agent
-
-1. Give it one task ID at a time.
-2. Read its plan before it edits files.
-3. Let it finish the task's "Done when" list.
-4. Try the result yourself. Do not rely only on its summary.
-5. Merge, then start a new chat for the next task.
-
-**To continue with the next task:**
-
-> I am NAME. Read AGENTS.md, docs/SPEC.md, docs/CONTRACTS.md and my task file. Start TASK ID. Stop when its Done when list passes and show me how to check it.
-
-**When something fails:**
-
-> TASK ID is failing. Here is the exact error with private values removed. Find the cause before editing. Fix only files I own, add a test and run npm run check.
-
-**When you need another person's file changed:**
-
-> Do not edit that file. Write a short message to its owner with the file, exact change and reason.
-
-## Barath's path
-
-**Start with:**
-
-> I am Barath. Read AGENTS.md, docs/SPEC.md, docs/CONTRACTS.md, docs/SCHEDULE.md and tasks/BARATH.md. Start B1. Stop when its Done when list passes and show me the result.
-
-| Time | Do | Hand over |
-| --- | --- | --- |
-| 13:15 to 13:30 | B1: publish the repository | Repository link to both |
-| 13:30 to 15:45 | B2: database store | None |
-| 15:45 to 17:00 | B3: planner | None |
-| 17:00 to 18:30 | B4: worker and verifier | None |
-| 18:30 to 20:00 | B5: real case service | Tell Navin to use `DATA_MODE=database` |
-| 20:00 to 02:00 | B6: connect Bowsi's services | Working live build for P7 |
-| 07:00 to 14:00 | B7: 24 full-system fault runs | `docs/RELIABILITY.md` to Navin |
-| 14:00 to 17:00 | B8: fix blockers and test a clean copy | Approval of README and video claims |
-
-You have the most work before 20:00. At 17:00, ask Bowsi to review the worker if B4 has not started.
-
-You also lead every checkpoint and are the only person who edits shared contracts.
-
-## Navin's path
-
-**Start with:**
-
-> I am Navin. Read AGENTS.md, docs/SPEC.md, docs/CONTRACTS.md, docs/SCHEDULE.md and tasks/NAVIN.md. Start W1. Stop when its Done when list passes and show me the result.
-
-| Time | Do | Hand over |
-| --- | --- | --- |
-| 13:30 to 14:15 | W1: ask organisers, join test accounts, add deploy key | Tell Bowsi the leaver is ready |
-| 14:15 to 17:00 | W2: app shell, sign-in and API routes; join Bowsi at 14:30 for P2 | None |
-| 17:00 to 20:00 | W3: four working screens | Screens to Barath for C2 |
-| 20:00 to 22:30 | W4: status, pause and recovery screens | None |
-| 22:30 to 00:30 | W5: AI explanations | None |
-| 00:30 to 02:00 | W6: Docker demo; join P7 | One-command demo to Barath |
-| 07:00 to 11:00 | W7: finish design and accessibility | None |
-| 11:00 to 14:00 | W8: browser test and README | README to both for review |
-| 14:00 to 17:00 | W9: video | Final video to both for approval |
-| 17:00 to 18:30 | W10: submit | Submission proof to both |
-
-Build with the included sample data. You do not need to wait for Barath or Bowsi until C2.
-
-Keep the test SSH private key on your computer. Do not send it to anyone or paste it into an AI chat.
-
-## Bowsi's path
-
-**Start with:**
-
-> I am Bowsi. Read AGENTS.md, docs/SPEC.md, docs/CONTRACTS.md, docs/SCHEDULE.md and tasks/BOWSI.md. Help me with P1. Ask before any live write. Never open or print .env.
-
-| Time | Do | Hand over |
-| --- | --- | --- |
-| 13:30 to 14:30 | P1: accounts, Produck and route test | Invitations to Navin |
-| 14:30 to 15:00 | P2: test removal and the old key | Pass or fail result to both |
-| 15:00 to 17:00 | P3: Produck router client | None |
-| 17:00 to 20:00 | P4: GitHub adapter | GitHub code to Barath |
-| 20:00 to 22:00 | P5: Clerk adapter | Clerk code to Barath |
-| 22:00 to 00:30 | P6: Asana adapter | Asana code to Barath |
-| 00:30 to 02:00 | P7: first live case with everyone | Live result to both |
-| 07:00 to 11:00 | P8: demo reset and rehearsal | Repeatable demo |
-| 11:00 to 14:00 | P9: final live run | Confirmed demo steps |
-| 14:00 to 17:00 | P10: record the app | Clean clips to Navin |
-
-P1 and P2 matter most today. They decide whether this project can continue.
-
-Only your computer uses live services. Use throwaway items for `npm run probe:write`; it changes real test data.
-
-## The seven checkpoints
-
-Stop your own work and join the others at each time.
-
-| Time | Checkpoint | Check together |
-| --- | --- | --- |
-| Dec 31, 13:30 | C0 | The project passes on all three computers |
-| 15:00 | C1 | Produck, all services and the deploy key test work |
-| 20:00 | C2 | A simulated case works from screen to report, even after a restart |
-| Jan 1, 02:00 | C3 | One live case works through the screens |
-| 11:00 | C4 | The live report is correct and the demo can be repeated |
-| 14:00 | C5 | All 24 full-system fault runs pass; no new features after this |
-| 17:00 | C6 | README, write-up and video are ready |
-
-Submission itself is C7, at 18:30. Sleep from 02:00 to 07:00.
-
-At C1, use the go/no-go table in `docs/SCHEDULE.md`. If GitHub writes fail through Produck and organisers do not allow another method, stop this project.
-
-## Settings for each computer
-
-| Setting | Barath | Navin | Bowsi |
-| --- | --- | --- | --- |
-| `DATA_MODE` | `database` after B5 | `fixture`, then `database` after B5 | `database` from P7 |
-| `PROVIDER_MODE` | `simulated` | `simulated` | `live` from P7 |
-| `AUTH_MODE` | `dev` | `dev`, then test `clerk` | `dev` |
-
-Before Navin's Docker setup is ready, start a local database with:
-
-```bash
-docker run --name exitproof-db -e POSTGRES_USER=exitproof \
-  -e POSTGRES_PASSWORD=exitproof -e POSTGRES_DB=exitproof \
-  -p 5432:5432 -d postgres:17
-```
-
-This matches `DATABASE_URL` in `.env.example`. After Barath merges B2, run `npm run db:migrate`. Stop this container before starting Docker Compose on the same port.
-
-## Save and merge your work
-
-Start each task from the latest `main`. This example is for Navin's W2:
+Before trying new work in the second copy, run:
 
 ```bash
 git switch main
-git pull
-git switch -c navin/w2
+git pull --ff-only
+npm ci
 ```
 
-When the task is done:
+Install Docker Desktop before C2. Start the local database once:
 
 ```bash
-npm run check
-git add -A
-git commit -m "W2: add app shell and API"
-git fetch origin
-git merge origin/main
-npm run check
-git push -u origin navin/w2
+docker run --name exitproof-db -e POSTGRES_USER=exitproof -e POSTGRES_PASSWORD=exitproof -e POSTGRES_DB=exitproof -p 5432:5432 -d postgres:17
 ```
 
-Open a pull request on GitHub and merge it when the check passes. Navin also runs `npm run build` after changing the app.
+Later, use `docker start exitproof-db`. Stop it with `docker stop exitproof-db` before starting the Docker demo. After B2 reaches `main`, prepare the tables with `npm run db:migrate`.
 
-If Git reports a conflict in a file you do not own, stop and ask its owner. If a check says you changed someone else's file, undo that change and send them a message.
+## Today and tomorrow
 
-## Messages to use
+Agent times are estimates. Human meeting times are fixed unless we agree to move them.
 
-**Task finished:**
+| Time | Barath | Navin | Bowsi |
+| --- | --- | --- | --- |
+| 14:00 to 14:30 | Push update; set up autopilot | Send Produck questions; set up autopilot | Set up autopilot; start Produck login |
+| 14:30 to 16:30 | Agent: B2, B3 | You: W1. Agent: W2, W3 | You: P1, P2 |
+| **16:30** | **C1: choose live scope** | **C1** | **C1** |
+| 16:45 to 20:15 | Agent: B4, B5, B7 | Agent: W3 to W6 | Agent: P3 to P6 |
+| **20:15** | **C2: test simulated flow** | **C2** | **C2** |
+| 20:30 to 21:30 | Agent: B6 | Agent: W7, W8 | Agent: P8; prepare live run |
+| 21:30 to 00:00 | Join P7 | Join P7 | Lead P7: first live case |
+| **Midnight** | **C3: live case recorded** | **C3** | **C3** |
+| By 02:00 | Sleep | Sleep | Sleep |
+| Jan 1, 09:00 to 11:00 | Fix issues | Join P9 | Lead P9: second live case |
+| 11:00 to 13:00 | Fix issues | Join P10 and record key test | Lead P10: final recording |
+| 13:00 to 16:30 | B8: final test | W9: video | Review claims and video |
+| **16:30** | **C6: everything ready** | **C6** | **C6** |
+| 17:00 to 18:00 | Review | W10: submit | Review |
 
-> TASK ID is merged. It now does RESULT. Check it by STEPS. Still open: NOTHING or ISSUE.
+New features stop at 14:00 on January 1. The last two hours before 20:00 are only for problems.
 
-**Blocked for 20 minutes:**
+## Who waits for whom
 
-> I am blocked on TASK ID. Expected: RESULT. Actual: ERROR. I tried: STEPS. I need: PERSON to DO THIS.
+| Person | Needs | From |
+| --- | --- | --- |
+| Navin | Invitations and test Clerk link, about 15:15 | Bowsi, P1 |
+| Bowsi | Leaver accounts and test key by 15:45 | Navin, W1 |
+| Navin's Docker task | Real case service, about 19:00 | Barath, B5 |
+| Barath's live integration | Three live adapters, about 20:15 | Bowsi, P6 |
+| Everyone's live run | B6, W4 and P6, by 21:30 | All |
+| Navin's README | Reliability results, about 20:15 | Barath, B7 |
+| Navin's video | Live clips by 13:00 | Bowsi, P10 |
 
-**Contract change:**
+## Rules
 
-> I need a change in FILE. Exact change: CHANGE. Reason: REASON. It affects: PEOPLE.
+1. Edit only your own files. The ownership check enforces this.
+2. Never share or commit keys, passwords or `.env` files. Bowsi's live keys stay outside the project.
+3. Never paste keys or private data into an AI chat.
+4. Use only our test accounts and dummy data.
+5. Do not mark a task done early. Other agents will build on it.
+6. Do not edit the autopilot folder while it runs. Use a second clone to try the app.
+7. A shared contract changes only after all three agree.
+8. Say "closed" only after a fresh check proves it.
+9. If you are stuck for 20 minutes, message the team.
 
-## Rules for all three
+## Message formats
 
-1. Never share or commit `.env`, tokens, passwords or private keys.
-2. Use only our agreed test accounts and dummy data.
-3. Do not edit another person's files.
-4. Do not call something "closed" until a fresh read proves it.
-5. Do not add features after 14:00 on January 1.
-6. Put only measured results in the README and video.
-7. Ask for help after 20 minutes, not two hours.
+**Done:** `TASK is done. Result: ___. Still open: ___.`
 
-## Final submission check
+**Stuck:** `Stuck on TASK. Expected: ___. Got: ___. I need PERSON to ___.`
 
-- [ ] Public repository opens while signed out
+Remove keys, emails and private data before sending an error.
+
+## Ready to submit
+
+- [ ] The public repository opens while signed out
 - [ ] A clean copy runs by following the README
-- [ ] Video is under three minutes and has no private data
-- [ ] Write-up explains how we use Produck `search` and `execute`
-- [ ] Reliability numbers match `docs/RELIABILITY.md`
-- [ ] Known limits are listed
+- [ ] The simulated demo needs no account
+- [ ] Live and simulated results are labelled
+- [ ] The video is under three minutes and shows no private data
+- [ ] The write-up explains `search` and `execute` through Produck
 - [ ] `produck check` is included if organisers require it
-- [ ] Barath, Navin and Bowsi have approved the final version
-- [ ] Submission confirmation is saved
-- [ ] Bowsi has revoked the test tokens after confirmation
+- [ ] A secret scan finds no keys in Git history
+- [ ] All three people approve the final version
+- [ ] Navin saves the submission confirmation
+- [ ] Bowsi then revokes the test tokens
 
-## Which file to open
+## Other files
 
 | Need | File |
 | --- | --- |
-| Your detailed steps | Your file in `tasks/` |
+| Checkpoints, late-work choices and smaller scope | `docs/SCHEDULE.md` |
+| Autopilot setup and errors | `docs/AUTOPILOT.md` |
 | Exact product rules | `docs/SPEC.md` |
-| How the three parts connect | `docs/CONTRACTS.md` |
-| Checkpoints and fallback choices | `docs/SCHEDULE.md` |
-| Why we made a choice | `docs/DECISIONS.md` |
-| Rules for AI agents | `AGENTS.md` |
-
-This guide is the overview. If it differs from a more detailed file, follow the detailed file and tell Barath.
+| How code connects | `docs/CONTRACTS.md` |
+| Detailed work for agents | `tasks/` |

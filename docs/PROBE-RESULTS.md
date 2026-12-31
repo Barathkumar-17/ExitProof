@@ -20,6 +20,6 @@ Bowsi owns this file. Do not paste keys, emails or full responses.
 | Status and `Retry-After` are visible | Not tested | |
 | Credits used per search and call | Not tested | |
 
-## Decision at 15:00
+## Decision at C1, 16:30
 
 Not decided.

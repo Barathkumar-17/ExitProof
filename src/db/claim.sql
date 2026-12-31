@@ -8,7 +8,7 @@ WITH next_step AS (
         SELECT 1 FROM step_dependencies d
         JOIN steps previous ON previous.id = d.depends_on_step_id
         WHERE d.step_id = s.id AND previous.state NOT IN ('done','failed'))))
-  ORDER BY s.next_run_at, s.id
+  ORDER BY s.next_run_at, s.position, s.id
   FOR UPDATE OF s SKIP LOCKED LIMIT 1
 )
 UPDATE steps s

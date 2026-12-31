@@ -49,6 +49,13 @@ for (const name of faultNames) for (const actionId of ["GH1", "GH3", "CL1", "AS1
     assert.equal(result.state, "done"); assert.equal(result.writes, 1); assert.equal(result.second, "at_target");
     if (name === "stale_read") assert.equal(result.first, "not_at_target");
   });
+test("simulated changes survive a restart when saved", async () => {
+  let saved = "";
+  const target = targets.GH3!;
+  await createSimulatedAdapters(createWorld(), async (w) => { saved = JSON.stringify(w); }).github.apply(target);
+  const restarted = createSimulatedAdapters(JSON.parse(saved));
+  assert.equal((await restarted.github.observe(target)).kind, "at_target");
+});
 test("FAULT values are checked", () => {
   assert.deepEqual(parseFault("crash_after_write:GH3"), { name: "crash_after_write", actionId: "GH3" });
   assert.equal(parseFault(""), null); assert.throws(() => parseFault("crash:GH3"));

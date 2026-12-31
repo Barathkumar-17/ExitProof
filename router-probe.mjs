@@ -1,8 +1,8 @@
 // ExitProof router probe. Needs Node 20.6+ and no packages.
-//   node --env-file=.env router-probe.mjs            routes + reads (safe)
-//   node --env-file=.env router-probe.mjs --write    also changes TEST data
+//   npm run probe          routes + reads (safe)
+//   npm run probe:write    also changes TEST data
 //
-// .env (test accounts only):
+// ../exitproof-live.env (test accounts only):
 //   PRODUCK_API_KEY=
 //   GITHUB_OWNER=  GITHUB_REPO=  GITHUB_LEAVER=  GITHUB_TEST_KEY_ID=
 //   CLERK_TEST_USER_ID=
@@ -12,14 +12,17 @@
 //
 // --write deletes GITHUB_TEST_KEY_ID, bans then unbans CLERK_TEST_USER_ID,
 // and renames ASANA_TEST_TASK_GID. Use disposable items.
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { parseEnv } from "node:util";
 
-const env = process.env;
+// Live values stay outside the repository so coding agents never work beside them.
+const liveFile = "../exitproof-live.env";
+const env = { ...process.env, ...(existsSync(liveFile) ? parseEnv(readFileSync(liveFile, "utf8")) : {}) };
 const BASE = env.PRODUCK_BASE || "https://agentic.tryproduck.com/api/v1";
 const BODY = env.PRODUCK_BODY_FIELD || "body";
 const WRITE = process.argv.includes("--write");
 if (!env.PRODUCK_API_KEY) {
-  console.error("Set PRODUCK_API_KEY in .env first.");
+  console.error("Set PRODUCK_API_KEY in ../exitproof-live.env first.");
   process.exit(2);
 }
 
@@ -77,7 +80,7 @@ async function http(method, path, body) {
 async function call(label, name, params, body) {
   const route = found[name];
   if (!route || Object.values(params).some((v) => !v)) {
-    console.log(`SKIP  ${label}  (${route ? "missing .env value" : "route not found"})`);
+    console.log(`SKIP  ${label}  (${route ? "missing value in ../exitproof-live.env" : "route not found"})`);
     report.calls.push({ label, skipped: true });
     failures++;
     return;

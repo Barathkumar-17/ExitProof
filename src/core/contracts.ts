@@ -65,6 +65,8 @@ export type DiscoveredItem = {
   originalOwner: string | null;
   lastUsedAt: string | null;
   warnings: string[];
+  /** Why no step can be made, such as a successor who cannot be assigned. */
+  blocker: string | null;
   target: Target;
 };
 export type DiscoveryInput = { leaverId: string; successorId: string | null };

@@ -24,8 +24,20 @@ export function sampleCase(id = "case-1"): CaseView {
     blockers: [], plan: null, steps: [], createdAt: at, updatedAt: at,
   };
 }
+/** Fixed examples for states the normal sample flow does not reach. */
+export function stateExamples(): CaseView[] {
+  const steps = (c: CaseView, states: CaseView["steps"][number]["state"][]): CaseView["steps"] =>
+    c.items.slice(0, states.length).map((i, n) => ({ id: `${c.id}-step-${n + 1}`, itemId: i.id, provider: i.provider, actionId: i.actionId, label: i.label, order: n + 1,
+      state: states[n]!, reason: states[n] === "paused" ? "reconnect" : states[n] === "failed" ? "retry_limit" : null, attempts: 2, nextRunAt: states[n] === "retry_wait" ? "2026-12-31T08:05:00.000Z" : null, updatedAt: at }));
+  const plan = (id: string): CaseView["plan"] => ({ id: `${id}-plan-1`, version: 1, hash: "sample-hash-1", selectedKeyIds: ["i2"], warnings: [], approvedAt: at, approvedBy: "admin@example.com" });
+  const paused = sampleCase("example-paused"); paused.status = "paused"; paused.plan = plan(paused.id); paused.steps = steps(paused, ["done", "paused"]);
+  const mixed = sampleCase("example-mixed"); mixed.status = "running"; mixed.plan = plan(mixed.id); mixed.steps = steps(mixed, ["done", "retry_wait", "needs_check", "failed", "running", "pending"]);
+  const uncertain = sampleCase("example-uncertain"); uncertain.blockers = ["Confirm the Asana account before planning."];
+  uncertain.identities = uncertain.identities.map((i) => i.id === "leaver-asana" ? { ...i, id: "uncertain-asana", confidence: "uncertain", confirmed: false } : { ...i, id: `uncertain-${i.id}` });
+  return [paused, mixed, uncertain];
+}
 export class FixtureCaseService implements CaseService {
-  private readonly cases = new Map<string, CaseView>([["case-1", sampleCase()]]);
+  private readonly cases = new Map<string, CaseView>([sampleCase(), ...stateExamples()].map((c) => [c.id, c]));
   private next = 2;
   private find(id: string): CaseView {
     const found = this.cases.get(id);
@@ -46,6 +58,7 @@ export class FixtureCaseService implements CaseService {
     c.status = c.items.every((i) => i.result?.verdict === "closed") ? "complete" : "complete_with_gaps";
   }
   private advance(c: CaseView): void {
+    if (c.id.startsWith("example-")) return; // examples keep their state
     if (c.status === "discovering") c.status = "awaiting_approval";
     else if (c.status === "running") {
       const step = c.steps.find((s) => s.state === "running") ?? c.steps.find((s) => s.state === "pending");
@@ -74,11 +87,12 @@ export class FixtureCaseService implements CaseService {
     const c: CaseView = { ...sampleCase(`case-${this.next++}`), ...input, status: "draft", createdAt: new Date().toISOString() };
     this.cases.set(c.id, c); return structuredClone(c);
   }
-  async discover(id: string) { const c = this.find(id); if (c.status !== "draft") throw new AppError("INVALID_STATE", "Discovery already started."); c.status = "discovering"; return structuredClone(c); }
-  async confirmIdentity(id: string) { const c = this.by((x) => x.identities.some((i) => i.id === id)); c.identities.find((i) => i.id === id)!.confirmed = true; return structuredClone(c); }
+  async discover(id: string) { const c = this.find(id); if (!["draft", "awaiting_approval"].includes(c.status)) throw new AppError("INVALID_STATE", "Access can be read only before approval."); c.plan = null; c.steps = []; c.status = "discovering"; return structuredClone(c); }
+  async confirmIdentity(id: string) { const c = this.by((x) => x.identities.some((i) => i.id === id)); c.identities.find((i) => i.id === id)!.confirmed = true; c.blockers = []; return structuredClone(c); }
   async createPlan(id: string, selectedKeyIds: string[]) {
     const c = this.find(id);
     if (c.status !== "awaiting_approval") throw new AppError("INVALID_STATE", "This case is not ready to plan.");
+    if (c.blockers.length) throw new AppError("PLAN_BLOCKED", c.blockers.join(" "));
     const keys = c.items.filter((i) => i.kind === "deploy_key").map((i) => i.id);
     if (selectedKeyIds.some((k) => !keys.includes(k))) throw new AppError("INVALID_INPUT", "Unknown deploy key.");
     const version = (c.plan?.version ?? 0) + 1;

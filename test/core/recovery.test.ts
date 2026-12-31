@@ -15,7 +15,7 @@ async function go(name:string,want:string,w:any){const db=new PGlite();
   if(!r){const st:any=(await db.query("select state from steps")).rows[0];if(st.state==="paused"&&w.resume&&!resumes){resumes++;await db.exec("update steps set state='needs_check',reason=null,attempts=0,check_failures=0");continue}break}
   try{await ex.handle({id:r.id,target:{},state:r.state,attempts:r.attempts,checkFailures:r.check_failures,leaseVersion:r.lease_version,reason:r.reason??undefined})}catch(e){await db.exec("update steps set lease_until=now()-interval '1s'")}}
  const st:any=(await db.query("select state,reason from steps")).rows[0];
- console.log(name.padEnd(34),`final=${st.state}/${st.reason} ticks=${ticks} reads=${o} writes=${a}`);assert.equal(st.state,want);assert(ticks<200)}
+ console.log(name.padEnd(34),`final=${st.state}/${st.reason} ticks=${ticks} reads=${o} writes=${a}`);await db.close();assert.equal(st.state,want);assert(ticks<200)}
 const no={kind:"not_at_target",evidence:""},yes={kind:"at_target",evidence:""},inc={kind:"inconclusive",reason:"429"},ok={kind:"accepted"};
 test("10 recovery scenarios",async()=>{
  await go("A unapproved","pending",{unapproved:1,observe:()=>no,apply:()=>ok});

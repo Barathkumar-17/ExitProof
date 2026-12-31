@@ -42,9 +42,13 @@ function change(w: World, t: Target): void {
   }
 }
 
-export function createSimulatedAdapters(world: World = createWorld()): AdapterRegistry {
+/**
+ * `save` runs after every write, before the outcome is returned. The worker loads
+ * a case's world, passes it here and saves it, so changes survive a restart.
+ */
+export function createSimulatedAdapters(world: World = createWorld(), save: (world: World) => Promise<void> = async () => {}): AdapterRegistry {
   const base = (over: Pick<DiscoveredItem, "kind" | "externalId" | "label" | "target"> & Partial<DiscoveredItem>): DiscoveredItem =>
-    ({ ownership: "leaver", originalOwner: null, lastUsedAt: null, warnings: [], ...over });
+    ({ ownership: "leaver", originalOwner: null, lastUsedAt: null, warnings: [], blocker: null, ...over });
   const discover: Record<Provider, ProviderAdapter["discover"]> = {
     github: async ({ leaverId, successorId }) => {
       const repo = { owner: "demo-org", repo: "demo-repo" };
@@ -85,7 +89,7 @@ export function createSimulatedAdapters(world: World = createWorld()): AdapterRe
     observe: async (target): Promise<Observation> => reached(world, target)
       ? { kind: "at_target", evidence: "Simulator shows the target state." }
       : { kind: "not_at_target", evidence: "Simulator shows the original state." },
-    apply: async (target): Promise<WriteOutcome> => { change(world, target); return { kind: "accepted" }; },
+    apply: async (target): Promise<WriteOutcome> => { change(world, target); await save(world); return { kind: "accepted" }; },
   });
   return { github: make("github"), clerk: make("clerk"), asana: make("asana") };
 }

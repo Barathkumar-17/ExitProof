@@ -10,7 +10,7 @@ Requires Node.js 22 or later.
 
 ```bash
 npm ci
-cp .env.example .env
+cp .env.example .env   # Windows Command Prompt: copy .env.example .env
 npm run check
 npm run dev
 ```
@@ -23,8 +23,8 @@ New here? Read `MASTER-GUIDE.md` first.
 
 | Person | Work | Start here |
 | --- | --- | --- |
-| Barath | Core engine and integration | `tasks/BARATH.md` |
-| Navin | Web app, AI text and submission | `tasks/NAVIN.md` |
-| Bowsi | Produck and live services | `tasks/BOWSI.md` |
+| Barath | Core engine and integration | `guides/BARATH.md` |
+| Navin | Web app, AI text and submission | `guides/NAVIN.md` |
+| Bowsi | Produck and live services | `guides/BOWSI.md` |
 
 Everyone reads `docs/SPEC.md`, `docs/CONTRACTS.md` and `docs/SCHEDULE.md`. AI agents also follow `AGENTS.md`.

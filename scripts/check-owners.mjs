@@ -18,7 +18,7 @@ const person = branch.split("/")[0];
 if (owners[person]) {
   let base = "main";
   try { git("rev-parse", "--verify", "origin/main"); base = "origin/main"; } catch { /* no remote yet */ }
-  const changed = [...new Set([...git("diff", "--name-only", `${base}...HEAD`), ...git("diff", "--name-only", "HEAD"), ...git("ls-files", "--others", "--exclude-standard")])];
+  const changed = [...new Set([...git("diff", "--no-renames", "--name-only", `${base}...HEAD`), ...git("diff", "--no-renames", "--name-only", "HEAD"), ...git("ls-files", "--others", "--exclude-standard")])];
   const wrong = changed.filter((f) => ownerOf(f) !== person);
   if (wrong.length) {
     console.error(`${branch} changed files owned by someone else:\n${wrong.map((f) => `  ${f} (${ownerOf(f)})`).join("\n")}`);

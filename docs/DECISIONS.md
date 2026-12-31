@@ -9,8 +9,10 @@
 | Fault wrapper sits around the provider adapter | The same faults work with simulated and live services |
 | One worker, one step at a time | Easy to explain and avoids provider overload |
 | Live mode runs only on Bowsi's computer | Provider and Produck keys never need sharing |
-| Docker Compose is the public simulated demo | Hosting cannot block submission |
-| The live demo uses `npm run dev` and `npm run worker` on Bowsi's computer | No sign-in keys need sharing |
+| Docker Compose is a local simulated demo with no sign-in keys | A judge can run it from a clean clone |
+| The live demo runs outside Docker on Bowsi's computer | No sign-in keys need sharing |
 | Bowsi is admin and successor; Navin is leaver | Fits the two-person Asana project limit |
+| Autopilot merges only after local checks and a fresh review | Work continues without prompts, but a broken task cannot reach `main` |
+| Live keys stay outside the repository folder | Unattended agents do not need them |
 
 Add new decisions here in one row. Barath owns this file.

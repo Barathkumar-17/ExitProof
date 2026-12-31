@@ -24,6 +24,8 @@ Bowsi: live adapters    ->  Produck  ->  GitHub, Clerk and Asana
 | `AUTH_MODE` | `dev`, `clerk` | Local test admin or Clerk sign-in |
 | `FAULT` | Empty or `<fault>:<action>` | One test fault, used by the worker |
 
+Simulated services keep each case's state in `simulator_worlds`, so a restarted worker sees earlier changes.
+
 `AUTH_MODE=dev` must refuse to run when `NODE_ENV=production`. Fault names are in `src/simulator/faults.ts`.
 
 ## Provider adapter behaviour
@@ -33,6 +35,7 @@ Bowsi: live adapters    ->  Produck  ->  GitHub, Clerk and Asana
 - `observe` and `apply` return outcomes. They do not throw for expected failures.
 - `checkConnection`, `findPerson` and `discover` throw `ProviderReadError` if they fail.
 - Clerk has no user behind its key. It returns `connectedUserId: "instance"` and `isAdmin: true` after a successful read.
+- If the successor cannot receive an item, set its `blocker`. The planner adds the text to `warnings`, creates no step and still verifies the item.
 - GitHub matches the entered username. Clerk and Asana match the exact email.
 
 | Service response | Read returns | Write returns |
@@ -53,14 +56,17 @@ GH4 adds the successor before removing the leaver. If only the first call worked
 | Method | Allowed status | Next status |
 | --- | --- | --- |
 | `create` | None | `draft` |
-| `discover` | `draft` | `discovering`, then `awaiting_approval` |
-| `confirmIdentity` | `awaiting_approval` | Unchanged; runs discovery again if needed |
+| `discover` | `draft` or `awaiting_approval` | `discovering`, then `awaiting_approval` |
+| `confirmIdentity` | `awaiting_approval` | `discovering`, then `awaiting_approval` |
 | `createPlan` | `awaiting_approval` | Unchanged; replaces the current plan |
 | `approvePlan` | `awaiting_approval` | `running` |
 | `resume` | `running` or `paused` | `running` |
 | `skip` | `running` or `paused` | `running`, or `verifying` if no steps remain |
 | `verify` | `complete` or `complete_with_gaps` | `verifying` |
 
+- Starting discovery clears the current unapproved plan. If discovery fails, the case returns to `awaiting_approval` with a clear entry in `blockers`.
+- `createPlan` returns `PLAN_BLOCKED` while `blockers` is not empty.
+- `selectedKeyIds` contains `items[].id` values for deploy keys, not GitHub key IDs.
 - `paused` means at least one step is paused and no other step can continue.
 - `resume` clears `reason`, `attempts` and `check_failures`, then uses `needs_check`.
 - `skip` changes a paused step to `failed` with reason `skipped`.

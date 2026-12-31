@@ -1,45 +1,49 @@
 # Schedule and handoffs
 
-All times are IST. Submission closes on **January 1 at 8:00 PM** according to the kickoff slides. Navin confirms this in W1.
+Updated December 31 at 2:00 PM IST. Times are targets. Autopilot starts the next task as soon as its inputs are ready.
+
+**Confirmed deadline:** January 1 at 8:00 PM IST.
 
 | Checkpoint | Barath | Navin | Bowsi | Pass when |
 | --- | --- | --- | --- | --- |
-| C0, Dec 31 13:30 | B1 | Clone repo | Clone repo | `npm run check` passes on all three computers |
-| C1, 15:00 | B2 in progress | W1; W2 in progress | P1, P2 | Go/no-go rules below pass |
-| C2, 20:00 | B2 to B5 | W2, W3 | P3, P4 | A simulated case runs from screen to report and survives a worker restart |
-| C3, Jan 1 02:00 | B6 | W4, W5, W6 | P5, P6, P7 | One live case finishes through the screens |
-| C4, 11:00 | B7 in progress | W7 | P8 | Live report is correct and the demo reset has been rehearsed |
-| C5, 14:00 | B7 | W8 | P9 | 24 full-system fault runs pass; features freeze |
-| C6, 17:00 | B8 | W9 | P10 | README, write-up and video are ready |
-| C7, 18:30 | Test links | W10 | Test links | Submission is complete |
+| C0, 14:30 | Update pushed | Setup done | Setup done | Tests pass on all computers and each agent test passes |
+| C1, 16:30 | B2, B3 | W1, W2 | P1, P2 | The team records what works and chooses the live scope |
+| C2, 20:15 | B4, B5, B7 | W3 to W6 | P3 to P6 | A simulated case works from screen to report and survives a restart |
+| C3, midnight | B6 | W7, W8 | P7, P8 | One live case works through the screens and is recorded |
+| C4, Jan 1 11:00 | Support | Join P9 | P9 | A reset and second live run work |
+| C5, 14:00 | Support | Join P10 | P10 | Final live clips are ready; features freeze |
+| C6, 16:30 | B8 | W9 | Review | Final tests, README, write-up and video are ready |
+| C7, 18:00 | Review | W10 | Review | Submission is confirmed |
 
-Rest from 02:00 to 07:00. Use 18:30 to 20:00 only for submission problems.
+Stop live work by 02:00 at the latest. Sleep until 08:00. Agents may finish ready tasks while you sleep.
 
-## Go/no-go at 15:00
+## C1 decision at 16:30
 
-| Result | Decision |
+This is a scope decision. Do not discard working code.
+
+| Result | Continue with |
 | --- | --- |
-| All services pass | Build all six actions |
-| Asana workspace removal fails | Use project removal. Barath updates AS1 before 16:00 and every claim says "project access" |
-| One service fails completely | Continue with the other two and remove its claims |
-| Produck cannot make GitHub writes | Ask organisers if direct calls are allowed. Without a yes, stop |
-| The deploy key clone fails | Fix or replace the main demo before building adapters |
-| Two services fail | Stop and choose another project |
-| Produck login is blocked at 14:00 | Navin contacts organisers. Reassess at 15:00 |
+| All services work | All six actions |
+| Asana workspace removal fails | Ask Barath to change AS1 to project removal; call it "project access" everywhere |
+| One service fails | The two working services; remove the failed service's claims |
+| Produck cannot make GitHub writes | Ask organisers about another method; meanwhile use GitHub reads with Clerk and Asana writes |
+| Only one service works | That service plus the simulated full flow, with the limit stated clearly |
+| The old key does not clone | Lead with crash recovery and proof of closure; remove the key claim |
 
-Work before C1 is limited to pieces that do not depend on the result.
+If P2 cannot pass, Bowsi still saves the results, agrees the reduced scope with the team and then marks it done.
 
-## At each checkpoint
+## If work is late
 
-1. Everyone merges finished work into `main`.
-2. Barath runs `npm run check` and `npm run build`.
-3. The team tries the pass condition together.
-4. Record failures as short GitHub issues with one owner. Fix blockers first.
+| By | If this is missing | Do this |
+| --- | --- | --- |
+| 14:45 | Produck login | Navin contacts organisers; Bowsi creates the other accounts |
+| 18:00 | B4 merged | Bowsi reviews B4 with Barath after P3; Navin's W5 can use fixed text only |
+| 20:15 | C2 | Keep the sample interface working and fix the database flow before adding anything |
+| 21:00 | A live adapter | Leave out Asana first, then GitHub handover |
+| 02:00 | C3 | Stop. Use the simulated flow and one proven live action |
+| 13:00 | Final live recording | Use the recording from C3 |
+| 16:30 | Finished video | Use one clear captioned take |
 
-## If someone falls behind
+At every checkpoint, keep `main` working. It must always contain something we can submit.
 
-- **Before C2:** Navin keeps using fixtures. Bowsi helps Barath review B4; ownership stays the same.
-- **At C3:** cut AI text, AS2, then GH4. Update the README, screens and pitch to match.
-- **After C5:** fix bugs only.
-
-Never cut approval, saved ownership, crash recovery, verification or the deploy key check.
+Never cut approval, saved ownership, crash recovery, verification or honest limits.

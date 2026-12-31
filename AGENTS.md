@@ -34,9 +34,9 @@ Contract files are `src/core/contracts.ts`, `src/core/api.ts` and `src/db/schema
 
 ## Safety
 
-- Never read, print, commit or ask for the contents of `.env`. Never put a key in chat, code, tests or logs.
+- Never read, print, commit or ask for the contents of `.env` or `../exitproof-live.env`. Never put a key in chat, code, tests or logs.
 - Only Bowsi runs live mode. Everyone else uses `PROVIDER_MODE=simulated`.
-- Do not run `npm run probe:write`, live removal or the demo reset until Bowsi approves that exact run.
+- Do not run `npm run probe:write`, live removal or the demo reset without Bowsi. An unattended agent never runs them.
 - Use only the agreed test accounts and dummy data.
 - People do sign-ups, logins, invitations and key creation themselves.
 
@@ -48,6 +48,19 @@ Contract files are `src/core/contracts.ts`, `src/core/api.ts` and `src/db/schema
 - Prefer clear code over extra layers. Do not add features outside your task.
 - Add a test for each rule or bug you handle. Never weaken a test to make it pass.
 
+## Autopilot
+
+When a prompt says you are working unattended:
+
+- Work on the named task only. Do not ask questions.
+- Do not commit, merge, push, install packages or use the network. The script handles delivery.
+- Make reasonable choices inside your files. Put important ones in the task result summary.
+- Do not mark a live, visual or team check as passed. List it in `humanChecks`.
+- Write the requested result file under `progress/`.
+- If a needed package is missing, use what is installed or report `blocked`.
+
+These rules replace the "Finish a task" steps below during autopilot.
+
 ## Finish a task
 
 1. Run `npm run check`. If you changed the web app, also run `npm run build`.
@@ -55,3 +68,4 @@ Contract files are `src/core/contracts.ts`, `src/core/api.ts` and `src/db/schema
 3. Merge the latest `main` into your branch and run the check again.
 4. Open a pull request. Say what works, what you tested and what is still open.
 5. Merge only when checks pass. Never force-push `main`.
+6. Mark the task done with `node scripts/autopilot.mjs <name> --done <task>`.

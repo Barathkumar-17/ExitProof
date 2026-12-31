@@ -6,11 +6,12 @@
     "test": "test"
   },
   "scripts": {
-    "test": "tsx --test \"test/**/*.test.ts\"",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "worker": "tsx --env-file-if-exists=.env worker/index.ts",
+    "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate.ts",
+    "test": "tsx --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "check:owners": "node scripts/check-owners.mjs",
     "check": "npm run typecheck && npm test && npm run check:owners",

@@ -32,7 +32,7 @@ This file and `docs/CONTRACTS.md` are the source of truth for the build. If the 
 - Create no step for an unselected deploy key. Still verify and report it.
 - Block planning if a required leaver match is missing or unconfirmed.
 - Block planning if the connected account is not an admin or is the leaver.
-- Block handover planning if the successor cannot receive the work.
+- If the successor cannot receive one item, create no step for it. Show the reason and still verify it.
 - Ignore keys added by a known person who is not the leaver. Show keys with no known creator as `ownership: "unknown"`.
 
 The connected account must be an admin other than the leaver, so removing the leaver cannot remove the last admin.
@@ -69,6 +69,7 @@ Bulk offboarding, HR triggers, outside-collaborator removal, other services, rea
 
 ## Test people
 
-- **Admin and successor:** Bowsi, using their own existing accounts.
-- **Leaver:** Navin, using their own existing accounts, with their agreement.
+- **Admin and successor:** Bowsi.
+- **Leaver:** Navin, with their agreement.
+- Both use their existing GitHub accounts. Clerk and Asana sign-ups are for this test.
 - **Simulator:** `leaver@example.com` and `successor@example.com`.
