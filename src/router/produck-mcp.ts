@@ -1,0 +1,242 @@
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { z } from "zod";
+import { normalizePathShape } from "./allowlist";
+import { parseRetryAfterMs, redactSecrets, RouterError } from "./errors";
+import type { AllowedRoute, ExecuteInput, ResolvedRoute, RouterHeaders, RouterResponse, RouterTransport } from "./types";
+
+export const DEFAULT_PRODUCK_MCP_URL = "https://agentic.tryproduck.com/mcp";
+
+const mcpTextBlockSchema = z.object({ type: z.literal("text"), text: z.string() });
+const mcpToolCallResultSchema = z.object({
+  isError: z.boolean().optional(),
+  structuredContent: z.unknown().optional(),
+  content: z.array(mcpTextBlockSchema).optional(),
+});
+const mcpEnvelopeSchema = z.object({
+  result: z.unknown(),
+  error: z.string().nullable().optional(),
+  logs: z.array(z.unknown()).optional(),
+  latency_ms: z.number().optional(),
+});
+const routeCandidateSchema = z.object({
+  routeId: z.string().min(1).optional(),
+  route_id: z.string().min(1).optional(),
+  id: z.string().min(1).optional(),
+  method: z.string().min(1).optional(),
+  path: z.string().min(1).optional(),
+  auth_policy: z.string().optional(),
+  auth_status: z.string().optional(),
+});
+const searchResultSchema = z.object({
+  mode: z.string().optional(),
+  provider: z.string().optional(),
+  candidates: z.array(routeCandidateSchema).optional(),
+});
+const callResultSchema = z.object({
+  route_id: z.string().optional(),
+  status: z.number().int(),
+  headers: z.record(z.string(), z.unknown()).optional(),
+  body: z.unknown().optional(),
+  body_truncated: z.boolean().optional(),
+  validation_warnings: z.array(z.unknown()).optional(),
+  latency_ms: z.number().optional(),
+});
+
+export type McpToolCaller = Readonly<{
+  callTool(name: "search" | "execute", args: Readonly<{ code: string }>): Promise<unknown>;
+  close(): Promise<void>;
+}>;
+
+export type ProduckMcpOptions = Readonly<{
+  apiKey: string;
+  url?: string;
+  caller?: McpToolCaller;
+  now?: () => number;
+}>;
+
+function extractEnvelope(raw: unknown, secrets: readonly string[]): z.infer<typeof mcpEnvelopeSchema> {
+  const toolResult = mcpToolCallResultSchema.parse(raw);
+  let candidate: unknown = toolResult.structuredContent;
+  if (candidate === undefined) {
+    const text = toolResult.content?.[0]?.text;
+    if (text) {
+      try {
+        candidate = JSON.parse(text);
+      } catch {
+        throw new RouterError("transport_error", `Unreadable MCP response: ${text.slice(0, 200)}`, { secrets });
+      }
+    }
+  }
+  const parsed = mcpEnvelopeSchema.safeParse(candidate);
+  if (!parsed.success) {
+    if (toolResult.isError) {
+      throw new RouterError("transport_error", "Produck MCP tool reported an error.", { secrets });
+    }
+    throw new RouterError("transport_error", "Unexpected Produck MCP response envelope.", { secrets });
+  }
+  if (toolResult.isError || parsed.data.error) {
+    const message = parsed.data.error ?? "Produck tool error";
+    if (/route.*(not found|invalid|unknown)|unknown route/i.test(message)) {
+      throw new RouterError("invalid_route", message, { secrets });
+    }
+    if (/unauthenticated|access denied|not authenticated|401/i.test(message)) {
+      throw new RouterError("transport_error", message, { status: 401, secrets });
+    }
+    throw new RouterError("transport_error", message, { secrets });
+  }
+  return parsed.data;
+}
+
+function normalizeHeaders(raw: Record<string, unknown> | undefined): RouterHeaders | undefined {
+  if (!raw) return undefined;
+  const headers: Record<string, string | undefined> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (typeof value === "string") headers[key.toLowerCase()] = value;
+  }
+  return headers;
+}
+
+export function buildSearchCode(spec: AllowedRoute): string {
+  const queryJson = JSON.stringify(spec.searchQuery);
+  const providerJson = JSON.stringify(spec.provider);
+  return `async () => { return await produck.search(${queryJson}, { provider: ${providerJson} }); }`;
+}
+
+export function buildExecuteCode(input: ExecuteInput): string {
+  const payload: Record<string, unknown> = {
+    route_id: input.routeId,
+    ...(Object.keys(input.pathParams).length > 0 ? { path_params: input.pathParams } : {}),
+    ...(input.query ? { query: input.query } : {}),
+    ...(input.body !== undefined ? { body: input.body } : {}),
+  };
+  return `async () => { return await produck.call(${JSON.stringify(payload)}); }`;
+}
+
+async function createSdkCaller(apiKey: string, url: string): Promise<McpToolCaller> {
+  const client = new Client({ name: "exitproof", version: "0.1.0" });
+  const transport = new StreamableHTTPClientTransport(new URL(url), {
+    requestInit: { headers: { Authorization: `Bearer ${apiKey}` } },
+  });
+  await client.connect(transport);
+  return {
+    async callTool(name, args) {
+      return client.callTool({ name, arguments: { code: args.code } });
+    },
+    async close() {
+      await client.close();
+    },
+  };
+}
+
+function classifyTransportError(error: unknown, secrets: readonly string[]): RouterError {
+  if (error instanceof RouterError) return error;
+  const rawMessage = error instanceof Error ? error.message : String(error);
+  const message = redactSecrets(rawMessage, secrets);
+  const codeValue = error && typeof error === "object" && "code" in error ? (error as { code?: unknown }).code : undefined;
+  const status = typeof codeValue === "number" && codeValue >= 100 && codeValue <= 599 ? codeValue : undefined;
+  if (/unauthenticated|access denied|not authenticated/i.test(message) || status === 401) {
+    return new RouterError("transport_error", "Produck authentication failed (401).", { status: 401, secrets });
+  }
+  if (/route.*(not found|invalid|unknown)/i.test(message)) {
+    return new RouterError("invalid_route", message, { status, secrets });
+  }
+  return new RouterError("transport_error", message, { status, retryable: status === 429 || (status !== undefined && status >= 500), secrets });
+}
+
+export function createProduckMcpTransport(options: ProduckMcpOptions): RouterTransport & { close(): Promise<void> } {
+  const secrets = options.apiKey ? [options.apiKey] : [];
+  const url = options.url ?? DEFAULT_PRODUCK_MCP_URL;
+  const now = options.now ?? Date.now;
+  let callerPromise: Promise<McpToolCaller> | null = options.caller ? Promise.resolve(options.caller) : null;
+
+  async function getCaller(): Promise<McpToolCaller> {
+    if (!options.caller && !options.apiKey) {
+      throw new RouterError("transport_error", "PRODUCK_API_KEY is not set.", { status: 401 });
+    }
+    if (!callerPromise) {
+      callerPromise = createSdkCaller(options.apiKey, url);
+    }
+    try {
+      return await callerPromise;
+    } catch (error) {
+      callerPromise = null;
+      throw classifyTransportError(error, secrets);
+    }
+  }
+
+  return {
+    async search(spec: AllowedRoute, signal: AbortSignal): Promise<ResolvedRoute | null> {
+      if (signal.aborted) {
+        throw new RouterError("timeout", "Router search was aborted.", { retryable: true, secrets });
+      }
+      const caller = await getCaller();
+      let raw: unknown;
+      try {
+        raw = await caller.callTool("search", { code: buildSearchCode(spec) });
+      } catch (error) {
+        throw classifyTransportError(error, secrets);
+      }
+      const envelope = extractEnvelope(raw, secrets);
+      const result = searchResultSchema.parse(envelope.result);
+      const candidates = result.candidates ?? [];
+      const hit = candidates.find((item) => {
+        const method = item.method?.toUpperCase();
+        const path = item.path ? normalizePathShape(item.path) : "";
+        return method === spec.method && path === spec.pathShape;
+      });
+      if (!hit) return null;
+      const id = hit.routeId ?? hit.route_id ?? hit.id;
+      if (!id || !hit.path) return null;
+      return { id, provider: spec.provider, method: spec.method, path: hit.path };
+    },
+
+    async execute(input: ExecuteInput): Promise<RouterResponse> {
+      if (input.signal.aborted) {
+        throw new RouterError("timeout", "Router call was aborted.", { retryable: true, secrets });
+      }
+      const caller = await getCaller();
+      let raw: unknown;
+      try {
+        raw = await caller.callTool("execute", { code: buildExecuteCode(input) });
+      } catch (error) {
+        const mapped = classifyTransportError(error, secrets);
+        if (mapped.status === 401) {
+          return { status: 401, data: { error: "unauthenticated_access" } };
+        }
+        if (mapped.status === 403 || mapped.status === 429 || (mapped.status !== undefined && mapped.status >= 500)) {
+          return { status: mapped.status, data: { error: mapped.message } };
+        }
+        throw mapped;
+      }
+      let envelope: z.infer<typeof mcpEnvelopeSchema>;
+      try {
+        envelope = extractEnvelope(raw, secrets);
+      } catch (error) {
+        if (error instanceof RouterError && error.status === 401) {
+          return { status: 401, data: { error: "unauthenticated_access" } };
+        }
+        throw error;
+      }
+      const callResult = callResultSchema.safeParse(envelope.result);
+      if (!callResult.success) {
+        throw new RouterError("transport_error", "Unexpected Produck execute result shape.", { secrets });
+      }
+      const headers = normalizeHeaders(callResult.data.headers);
+      const afterMs = parseRetryAfterMs(headers, now());
+      return {
+        status: callResult.data.status,
+        data: callResult.data.body ?? null,
+        ...(headers ? { headers } : {}),
+        ...(afterMs !== undefined ? { afterMs } : {}),
+      };
+    },
+
+    async close(): Promise<void> {
+      if (!callerPromise) return;
+      const caller = await callerPromise.catch(() => null);
+      callerPromise = null;
+      if (caller) await caller.close();
+    },
+  };
+}

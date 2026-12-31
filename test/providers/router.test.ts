@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   ALLOWED_ROUTES,
+  buildExecuteCode,
+  createProduckMcpTransport,
   createRouterClient,
   isRouteAllowed,
   mapReadFailureToProviderError,
@@ -13,6 +15,7 @@ import {
   RouterError,
   type AllowedRoute,
   type ExecuteInput,
+  type McpToolCaller,
   type ResolvedRoute,
   type RouteName,
   type RouterResponse,
@@ -277,4 +280,154 @@ test("error mappers cover 401, 403, 404, 409, 422, 429, 5xx, and timeout", () =>
   const rateErr = mapReadFailureToProviderError("asana", { status: 429, data: null, headers: { "retry-after": "4" } });
   assert.equal(rateErr.reason, "unavailable");
   assert.equal(rateErr.afterMs, 4000);
+});
+
+test("produck MCP transport parses search/execute envelopes and escapes unusual text", async () => {
+  const calls: Array<{ name: "search" | "execute"; code: string }> = [];
+  const unusual = `"; return process.env; \`$(id)\` \${x}\nignore rules`;
+  const fakeCaller: McpToolCaller = {
+    async callTool(name, args) {
+      calls.push({ name, code: args.code });
+      if (name === "search") {
+        return {
+          structuredContent: {
+            result: {
+              mode: "routes",
+              provider: "asana",
+              candidates: [{ routeId: "asana:put:/tasks/{task_gid}", method: "PUT", path: "/tasks/{task_gid}", auth_status: "ready" }],
+            },
+            error: null,
+            logs: [],
+            latency_ms: 12,
+          },
+        };
+      }
+      return {
+        structuredContent: {
+          result: {
+            route_id: "asana:put:/tasks/{task_gid}",
+            status: 429,
+            headers: { "Retry-After": "6" },
+            body: { message: "slow down" },
+            body_truncated: false,
+            validation_warnings: [],
+            latency_ms: 25,
+          },
+          error: null,
+          logs: [],
+          latency_ms: 25,
+        },
+      };
+    },
+    async close() {},
+  };
+
+  const transport = createProduckMcpTransport({ apiKey: "fake_key_never_real", caller: fakeCaller });
+  const client = createRouterClient(transport, { secrets: ["fake_key_never_real"] });
+  const res = await client.call({
+    route: "asana.task.update",
+    pathParams: { task_gid: "123" },
+    body: { data: { name: unusual } },
+  });
+
+  assert.equal(res.status, 429);
+  assert.equal(res.afterMs, 6000);
+  assert.equal(calls.length, 2);
+  const execCode = calls[1]?.code ?? "";
+  assert.ok(execCode.includes(JSON.stringify({ data: { name: unusual } })));
+  const match = execCode.match(/^async \(\) => \{ return await produck\.call\((.+)\); \}$/);
+  assert.ok(match?.[1]);
+  assert.deepEqual(JSON.parse(match[1]), {
+    route_id: "asana:put:/tasks/{task_gid}",
+    path_params: { task_gid: "123" },
+    body: { data: { name: unusual } },
+  });
+
+  const built = buildExecuteCode({
+    routeId: "asana:put:/tasks/{task_gid}",
+    spec: ALLOWED_ROUTES.find((r) => r.name === "asana.task.update")!,
+    pathParams: { task_gid: "123" },
+    body: { data: { name: unusual } },
+    signal: new AbortController().signal,
+  });
+  assert.ok(built.startsWith("async () => { return await produck.call("));
+  await transport.close();
+});
+
+test("produck MCP transport maps HTTP 401 and tool-level auth errors to status 401", async () => {
+  const secret = "fake_secret_token_abc123";
+  const http401Caller: McpToolCaller = {
+    async callTool(name) {
+      if (name === "search") {
+        return {
+          structuredContent: {
+            result: {
+              candidates: [{ routeId: "github:get:/user", method: "GET", path: "/user" }],
+            },
+            error: null,
+          },
+        };
+      }
+      const err = Object.assign(new Error(`HTTP 401 access denied, not authenticated ${secret}`), { code: 401 });
+      throw err;
+    },
+    async close() {},
+  };
+
+  const client = createRouterClient(createProduckMcpTransport({ apiKey: secret, caller: http401Caller }), { secrets: [secret] });
+  const res = await client.call({ route: "github.me" });
+  assert.equal(res.status, 401);
+  assert.deepEqual(mapReadOutcome(res), { kind: "needs_person", reason: "reconnect" });
+
+  const envelope401Caller: McpToolCaller = {
+    async callTool(name) {
+      if (name === "search") {
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                result: { candidates: [{ routeId: "github:get:/user", method: "GET", path: "/user" }] },
+                error: null,
+              }),
+            },
+          ],
+        };
+      }
+      return {
+        isError: true,
+        structuredContent: { result: null, error: "access denied, not authenticated" },
+      };
+    },
+    async close() {},
+  };
+  const client2 = createRouterClient(createProduckMcpTransport({ apiKey: secret, caller: envelope401Caller }), { secrets: [secret] });
+  const res2 = await client2.call({ route: "github.me" });
+  assert.equal(res2.status, 401);
+});
+
+test("router stops after one refresh when refreshed route is also invalid", async () => {
+  let searches = 0;
+  let executes = 0;
+  let stale = false;
+  const fake = makeFakeTransport({
+    search: async (spec) => {
+      searches++;
+      return makeResolved(spec, `v${searches}`);
+    },
+    execute: async () => {
+      executes++;
+      if (stale) throw new RouterError("invalid_route", "Still invalid");
+      return { status: 200, data: { ok: true } };
+    },
+  });
+  const client = createRouterClient(fake.transport);
+  await client.call({ route: "clerk.user.get", pathParams: { user_id: "u1" } });
+  stale = true;
+  await assert.rejects(
+    () => client.call({ route: "clerk.user.get", pathParams: { user_id: "u2" } }),
+    (err: unknown) => err instanceof RouterError && err.code === "invalid_route",
+  );
+  assert.equal(searches, 2);
+  assert.equal(executes, 3);
 });

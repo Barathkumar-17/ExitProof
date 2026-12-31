@@ -28,6 +28,7 @@ export type RouteName =
   | "github.issue.get"
   | "github.issue.assign"
   | "github.issue.unassign"
+  | "github.assignee.check"
   | "clerk.user.list"
   | "clerk.user.get"
   | "clerk.session.list"

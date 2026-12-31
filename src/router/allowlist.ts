@@ -14,6 +14,7 @@ const ROUTES: readonly AllowedRoute[] = [
   { name: "github.issue.get", provider: "github", method: "GET", pathShape: "/repos/{}/{}/issues/{}", pathTemplate: "/repos/{owner}/{repo}/issues/{issue_number}", searchQuery: "issues get", write: false },
   { name: "github.issue.assign", provider: "github", method: "POST", pathShape: "/repos/{}/{}/issues/{}/assignees", pathTemplate: "/repos/{owner}/{repo}/issues/{issue_number}/assignees", searchQuery: "issues add assignees", write: true },
   { name: "github.issue.unassign", provider: "github", method: "DELETE", pathShape: "/repos/{}/{}/issues/{}/assignees", pathTemplate: "/repos/{owner}/{repo}/issues/{issue_number}/assignees", searchQuery: "issues remove assignees", write: true },
+  { name: "github.assignee.check", provider: "github", method: "GET", pathShape: "/repos/{}/{}/assignees/{}", pathTemplate: "/repos/{owner}/{repo}/assignees/{assignee}", searchQuery: "issues check user can be assigned", write: false },
   // Clerk (target instance only)
   { name: "clerk.user.list", provider: "clerk", method: "GET", pathShape: "/users", pathTemplate: "/users", searchQuery: "list users", write: false },
   { name: "clerk.user.get", provider: "clerk", method: "GET", pathShape: "/users/{}", pathTemplate: "/users/{user_id}", searchQuery: "get user", write: false },

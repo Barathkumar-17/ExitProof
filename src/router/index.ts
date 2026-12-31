@@ -18,6 +18,14 @@ export {
   validatePathParam,
   type RouterErrorCode,
 } from "./errors";
+export {
+  buildExecuteCode,
+  buildSearchCode,
+  createProduckMcpTransport,
+  DEFAULT_PRODUCK_MCP_URL,
+  type McpToolCaller,
+  type ProduckMcpOptions,
+} from "./produck-mcp";
 export type {
   AllowedRoute,
   ExecuteInput,
