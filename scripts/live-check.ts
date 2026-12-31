@@ -2,7 +2,8 @@
 //   node --env-file=../exitproof-live.env --import tsx scripts/live-check.ts
 import { fileURLToPath } from "node:url";
 import { ProviderReadError, providers, type AdapterRegistry, type Provider } from "../src/core/contracts";
-import { createAvailableLiveAdapters } from "../src/providers";
+import { createAdaptersFromRouter, validateProduckMcpUrl } from "../src/providers";
+import { createProduckMcpTransport, createRouterClient, type RouterClient, type RouterRequest } from "../src/router";
 
 export type LiveCheckResult = Readonly<{
   ok: boolean;
@@ -61,22 +62,76 @@ export async function runLiveCheck(
   return { ok: failed === 0, checked, failed, skipped, warnings };
 }
 
+export async function diagnoseReadRoutes(
+  router: RouterClient,
+  env: Readonly<Record<string, string | undefined>>,
+  log: (line: string) => void = (line) => console.log(line),
+): Promise<void> {
+  const owner = env.GITHUB_OWNER?.trim();
+  const repo = env.GITHUB_REPO?.trim();
+  const leaver = env.GITHUB_LEAVER?.trim();
+  const clerkUserId = env.CLERK_TEST_USER_ID?.trim();
+  const workspaceGid = env.ASANA_WORKSPACE_GID?.trim();
+  const taskGid = env.ASANA_TEST_TASK_GID?.trim();
+
+  const checks: RouterRequest[] = [
+    { route: "github.me" },
+    ...(owner && repo ? [{ route: "github.repo.get" as const, pathParams: { owner, repo } }] : []),
+    ...(owner && leaver ? [{ route: "github.member.get" as const, pathParams: { org: owner, username: leaver } }] : []),
+    ...(owner && repo ? [{ route: "github.key.list" as const, pathParams: { owner, repo }, query: { per_page: 1 } }] : []),
+    { route: "clerk.user.list", query: { limit: 1 } },
+    ...(clerkUserId ? [{ route: "clerk.user.get" as const, pathParams: { user_id: clerkUserId } }] : []),
+    { route: "asana.user.get", pathParams: { user_gid: "me" } },
+    ...(workspaceGid ? [{ route: "asana.workspace.members" as const, pathParams: { workspace_gid: workspaceGid }, query: { limit: 1 } }] : []),
+    ...(taskGid ? [{ route: "asana.task.get" as const, pathParams: { task_gid: taskGid } }] : []),
+  ];
+
+  log("MCP execute read-route diagnostics (read-only, no secrets or values printed):");
+  for (const req of checks) {
+    try {
+      const res = await router.call(req);
+      const shape = Array.isArray(res.data)
+        ? `array:${res.data.length}`
+        : res.data && typeof res.data === "object"
+          ? `keys:${Object.keys(res.data as Record<string, unknown>).slice(0, 6).join(",")}`
+          : typeof res.data;
+      log(`  ${res.status >= 200 && res.status < 300 ? "PASS" : "FAIL"}  ${req.route}  status=${res.status}${res.truncated ? " TRUNCATED" : ""}  ${shape}`);
+    } catch {
+      log(`  FAIL  ${req.route}  status=router_error`);
+    }
+  }
+}
+
 async function main(): Promise<void> {
-  let available: Partial<AdapterRegistry>;
-  try {
-    available = createAvailableLiveAdapters(process.env);
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
+  const apiKey = process.env.PRODUCK_API_KEY?.trim() ?? "";
+  if (!apiKey) {
+    console.error("Set PRODUCK_API_KEY in ../exitproof-live.env before using live mode.");
     process.exitCode = 1;
     return;
   }
+  const mcpUrl = process.env.PRODUCK_MCP_URL?.trim();
+  const validatedUrl = mcpUrl ? validateProduckMcpUrl(mcpUrl) : undefined;
+  const transport = createProduckMcpTransport({ apiKey, ...(validatedUrl ? { url: validatedUrl } : {}) });
+  const router = createRouterClient(transport, { secrets: [apiKey] });
 
-  const result = await runLiveCheck(available, {
-    github: process.env.GITHUB_LEAVER?.trim() || undefined,
-    clerk: process.env.CLERK_TEST_USER_ID?.trim() || undefined,
-    asana: process.env.ASANA_TEST_USER_GID?.trim() || undefined,
-  });
-  if (!result.ok) process.exitCode = 1;
+  try {
+    if (process.argv.includes("--diagnose")) {
+      await diagnoseReadRoutes(router, process.env);
+      return;
+    }
+    const available = createAdaptersFromRouter(router, process.env);
+    const result = await runLiveCheck(available, {
+      github: process.env.GITHUB_LEAVER?.trim() || undefined,
+      clerk: process.env.CLERK_TEST_USER_ID?.trim() || undefined,
+      asana: process.env.ASANA_TEST_USER_GID?.trim() || undefined,
+    });
+    if (!result.ok) {
+      console.log("\nTip: run with --diagnose to see exact per-route MCP execute statuses.");
+      process.exitCode = 1;
+    }
+  } finally {
+    await transport.close();
+  }
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
