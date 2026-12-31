@@ -1,12 +1,16 @@
 import type { ReportView } from "../../core/api";
 import { actionLabels, providerNames, verdictStyles } from "../labels";
-import { formatTime } from "../view";
+import { formatTime, sortByVerdict } from "../view";
 import { StatusBadge } from "./status-badge";
 import { panel, rows } from "./styles";
 
 export function ReportBody({ report }: { report: ReportView }) {
+  const gaps = report.counts.still_open + report.counts.unknown;
   return (
     <>
+      <p className="text-lg font-semibold">
+        {gaps === 0 ? "Every item is closed." : `${gaps} ${gaps === 1 ? "item is" : "items are"} not proven closed.`}
+      </p>
       <dl className="grid grid-cols-3 gap-2 sm:max-w-xl">
         {(["still_open", "unknown", "closed"] as const).map((verdict) => (
           <div key={verdict} className={`${panel} p-4`}>
@@ -19,7 +23,7 @@ export function ReportBody({ report }: { report: ReportView }) {
         {report.approvedBy ? `Approved by ${report.approvedBy} on ${formatTime(report.approvedAt)}.` : "No plan approval is recorded."}
       </p>
       <ul className={`${panel} ${rows}`}>
-        {report.items.map((item) => (
+        {sortByVerdict(report.items).map((item) => (
           <li key={item.id} className="grid gap-2 px-4 py-4 sm:grid-cols-[1fr_1fr_8rem] sm:items-start">
             <div>
               <p className="font-medium">{item.label}</p>

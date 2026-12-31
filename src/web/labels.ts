@@ -26,6 +26,25 @@ export const stepStateStyles: Record<StepState, StatusStyle> = {
   done: style("Done, check pending", "info", "check"),
   failed: style("Not completed", "open", "cross"),
 };
+export const caseStatusHelp: Record<CaseStatus, string> = {
+  draft: "Nothing has been read yet.",
+  discovering: "Reading accounts, access and open work. Nothing is changing.",
+  awaiting_approval: "Nothing changes until you approve a plan.",
+  running: "Approved changes are being made. None counts as closed until it is read again.",
+  paused: "A step needs your help before anything else can continue.",
+  verifying: "Changes have ended. Each service is being read again.",
+  complete: "Every item was read again and is closed.",
+  complete_with_gaps: "At least one item is not proven closed. Those rows come first.",
+};
+export const stepStateHelp: Record<StepState, string> = {
+  pending: "Starts when the steps before it have ended.",
+  running: "The change is being made.",
+  retry_wait: "The service asked us to wait, or could not be read.",
+  needs_check: "The result is unclear, so ExitProof reads before trying again.",
+  paused: "Stopped until you resume or skip it.",
+  done: "The change went through. The final check still has to prove it.",
+  failed: "This change was not made. The item is still checked at the end.",
+};
 export const verdictStyles: Record<Verdict, StatusStyle> = {
   still_open: style("Still open", "open", "cross"),
   unknown: style("Unknown", "unknown", "question"),

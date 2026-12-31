@@ -1,6 +1,6 @@
 "use client";
 import type { CaseView } from "../../core/api";
-import { caseStatusStyles } from "../labels";
+import { caseStatusHelp, caseStatusStyles } from "../labels";
 import { screenFor } from "../view";
 import { PlanReview } from "./plan-review";
 import { ReportScreen } from "./report-screen";
@@ -24,11 +24,12 @@ export function CaseScreen({ initial }: { initial: CaseView }) {
         <p className="mt-1 text-muted">
           {view.leaver.email} is leaving. {view.successor.name} takes over their work.
         </p>
+        <p className="mt-2">{caseStatusHelp[view.status]}</p>
       </div>
       {error && <p role="alert" className="rounded-md bg-open-soft px-4 py-3 text-open">{error}</p>}
       {stale && <p role="status" className="rounded-md bg-unknown-soft px-4 py-3 text-unknown">Could not refresh. This is the last known state. Trying again.</p>}
       {screen === "review" && <PlanReview actions={actions} />}
-      {screen === "run" && <RunView view={view} />}
+      {screen === "run" && <RunView actions={actions} />}
       {screen === "report" && <ReportScreen view={view} busy={actions.busy} onVerify={() => actions.run(() => client.verify(view.id))} />}
     </div>
   );
