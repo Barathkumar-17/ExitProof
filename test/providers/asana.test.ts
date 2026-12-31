@@ -7,30 +7,47 @@ import { adapterContract } from "../core/adapter-contract";
 
 type FakeMember = { gid: string; is_active: boolean; is_admin: boolean; user: { gid: string; name: string; email: string } };
 type FakeTask = { gid: string; name: string; completed: boolean; assignee: string | null };
+type FakeProject = {
+  gid: string;
+  name: string;
+  privacy_setting?: string;
+  owner?: { gid: string } | null;
+  members?: Array<{ gid: string }>;
+};
 
 function makeFakeAsanaRouter(over: {
   members?: FakeMember[];
   tasks?: FakeTask[];
+  project?: FakeProject;
   ignoreTaskUpdate?: boolean;
-  failMembershipReadStatus?: number;
+  failProjectReadStatus?: number;
+  truncatedProject?: boolean;
 } = {}) {
   const members: FakeMember[] = over.members ?? [
-    { gid: "m1", is_active: true, is_admin: true, user: { gid: "u_admin", name: "Admin", email: "admin@example.com" } },
+    { gid: "m1", is_active: true, is_admin: false, user: { gid: "u_admin", name: "Admin", email: "admin@example.com" } },
     { gid: "m2", is_active: true, is_admin: false, user: { gid: "u_leaver", name: "Leaver", email: "leaver@example.com" } },
   ];
   const tasks: FakeTask[] = over.tasks ?? [
     { gid: "t1", name: "Launch list", completed: false, assignee: "u_leaver" },
     { gid: "t2", name: "Vendor call", completed: false, assignee: "u_leaver" },
   ];
+  const project: FakeProject = over.project ?? {
+    gid: "p_1",
+    name: "ExitProof Private",
+    privacy_setting: "private",
+    owner: { gid: "u_admin" },
+    members: [{ gid: "u_admin" }, { gid: "u_leaver" }],
+  };
+  const calls: RouterRequest[] = [];
 
   const router: RouterClient = {
     async call<T = unknown>(req: RouterRequest): Promise<RouterResponse<T>> {
+      calls.push(req);
       const p = req.pathParams ?? {};
       switch (req.route) {
         case "asana.user.get":
           return { status: 200, data: { data: { gid: "u_admin", name: "Admin", email: "admin@example.com" } } as T };
         case "asana.workspace.members": {
-          if (over.failMembershipReadStatus) return { status: over.failMembershipReadStatus, data: null as T };
           const limit = Number(req.query?.limit ?? 100);
           const start = Number(req.query?.offset ?? 0);
           const slice = members.slice(start, start + limit);
@@ -39,6 +56,17 @@ function makeFakeAsanaRouter(over: {
             status: 200,
             data: { data: slice, next_page: nextOffset ? { offset: nextOffset } : null } as T,
           };
+        }
+        case "asana.project.get": {
+          if (over.failProjectReadStatus) return { status: over.failProjectReadStatus, data: null as T };
+          if (over.truncatedProject) return { status: 200, data: { data: project } as T, truncated: true };
+          return { status: 200, data: { data: project } as T };
+        }
+        case "asana.project.remove": {
+          const body = req.body as { data?: { members?: string } } | undefined;
+          const memberGids = (body?.data?.members ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+          project.members = (project.members ?? []).filter((m) => !memberGids.includes(m.gid));
+          return { status: 200, data: { data: project } as T };
         }
         case "asana.task.list": {
           const assignee = String(req.query?.assignee ?? "");
@@ -71,112 +99,106 @@ function makeFakeAsanaRouter(over: {
           }
           return { status: 200, data: { data: t } as T };
         }
-        case "asana.workspace.remove": {
-          const body = req.body as { data?: { user?: string } } | undefined;
-          const idx = members.findIndex((m) => m.user.gid === body?.data?.user);
-          if (idx >= 0) members.splice(idx, 1);
-          return { status: 200, data: { data: {} } as T };
-        }
         default:
           throw new Error(`Unexpected route: ${req.route}`);
       }
     },
   };
-  return { router, members, tasks };
+  return { router, members, tasks, project, calls };
 }
 
 adapterContract(
   "Asana adapter",
-  () => createAsanaAdapter(makeFakeAsanaRouter().router, { workspaceGid: "ws_1" }),
+  () => createAsanaAdapter(makeFakeAsanaRouter().router, { workspaceGid: "ws_1", projectGid: "p_1" }),
   { leaverId: "u_leaver", successorId: "u_admin" },
 );
 
-test("asana checkConnection reports isAdmin accurately", async () => {
-  const adminRouter = makeFakeAsanaRouter();
-  assert.equal((await createAsanaAdapter(adminRouter.router, { workspaceGid: "ws_1" }).checkConnection()).isAdmin, true);
+test("asana checkConnection grants isAdmin only to active project owner", async () => {
+  const owner = makeFakeAsanaRouter();
+  assert.equal((await createAsanaAdapter(owner.router, { workspaceGid: "ws_1", projectGid: "p_1" }).checkConnection()).isAdmin, true);
 
-  const nonAdminRouter = makeFakeAsanaRouter({
-    members: [{ gid: "m1", is_active: true, is_admin: false, user: { gid: "u_admin", name: "Admin", email: "admin@example.com" } }],
+  const nonOwnerWorkspaceAdmin = makeFakeAsanaRouter({
+    members: [{ gid: "m1", is_active: true, is_admin: true, user: { gid: "u_admin", name: "Admin", email: "admin@example.com" } }],
+    project: { gid: "p_1", name: "Proj", privacy_setting: "private", owner: { gid: "u_leaver" }, members: [{ gid: "u_leaver" }] },
   });
-  assert.equal((await createAsanaAdapter(nonAdminRouter.router, { workspaceGid: "ws_1" }).checkConnection()).isAdmin, false);
+  assert.equal((await createAsanaAdapter(nonOwnerWorkspaceAdmin.router, { workspaceGid: "ws_1", projectGid: "p_1" }).checkConnection()).isAdmin, false);
+
+  const inactiveOwner = makeFakeAsanaRouter({
+    members: [{ gid: "m1", is_active: false, is_admin: true, user: { gid: "u_admin", name: "Admin", email: "admin@example.com" } }],
+  });
+  assert.equal((await createAsanaAdapter(inactiveOwner.router, { workspaceGid: "ws_1", projectGid: "p_1" }).checkConnection()).isAdmin, false);
 });
 
-test("asana paginates memberships and tasks and matches exact email", async () => {
-  const { router } = makeFakeAsanaRouter();
-  const adapter = createAsanaAdapter(router, { workspaceGid: "ws_1", pageSize: 1 });
-  const matches = await adapter.findPerson({ name: "Leaver", email: "LEAVER@example.com" });
-  assert.deepEqual(matches, [{ providerUserId: "u_leaver", label: "leaver@example.com", confidence: "exact", method: "email" }]);
+test("asana discover lists AS1 only for project members and blocks non-private projects", async () => {
+  const notMember = makeFakeAsanaRouter({
+    project: { gid: "p_1", name: "Private", privacy_setting: "private", owner: { gid: "u_admin" }, members: [{ gid: "u_admin" }] },
+  });
+  const items1 = await createAsanaAdapter(notMember.router, { workspaceGid: "ws_1", projectGid: "p_1" }).discover({
+    leaverId: "u_leaver",
+    successorId: "u_admin",
+  });
+  assert.equal(items1.some((i) => i.target.actionId === "AS1"), false);
 
-  const items = await adapter.discover({ leaverId: "u_leaver", successorId: "u_admin" });
-  assert.equal(items.filter((i) => i.kind === "membership").length, 1);
-  assert.equal(items.filter((i) => i.kind === "task").length, 2);
+  const notPrivate = makeFakeAsanaRouter({
+    project: { gid: "p_1", name: "Shared", privacy_setting: "public_to_workspace", owner: { gid: "u_admin" }, members: [{ gid: "u_admin" }, { gid: "u_leaver" }] },
+  });
+  const items2 = await createAsanaAdapter(notPrivate.router, { workspaceGid: "ws_1", projectGid: "p_1" }).discover({
+    leaverId: "u_leaver",
+    successorId: "u_admin",
+  });
+  const as1 = items2.find((i) => i.target.actionId === "AS1");
+  assert.ok(as1);
+  assert.ok(as1.blocker?.includes("private"));
 });
 
-test("asana treats inactive membership as removed only on trusted read, and returns uncertain if AS2 read-back mismatches", async () => {
-  const inactive = makeFakeAsanaRouter({
-    members: [{ gid: "m2", is_active: false, is_admin: false, user: { gid: "u_leaver", name: "Leaver", email: "leaver@example.com" } }],
-  });
-  assert.equal(
-    (await createAsanaAdapter(inactive.router, { workspaceGid: "ws_1" }).observe({ actionId: "AS1", params: { workspaceGid: "ws_1", userGid: "u_leaver" } })).kind,
-    "at_target",
-  );
+test("asana observe AS1 fails closed on non-private, missing fields, 404, mismatch, and truncation", async () => {
+  const target = { actionId: "AS1" as const, params: { projectGid: "p_1", userGid: "u_leaver" } };
 
-  const failedRead = makeFakeAsanaRouter({ failMembershipReadStatus: 503 });
-  assert.equal(
-    (await createAsanaAdapter(failedRead.router, { workspaceGid: "ws_1" }).observe({ actionId: "AS1", params: { workspaceGid: "ws_1", userGid: "u_leaver" } })).kind,
-    "inconclusive",
-  );
+  const publicProj = makeFakeAsanaRouter({
+    project: { gid: "p_1", name: "Shared", privacy_setting: "private_to_team", owner: { gid: "u_admin" }, members: [{ gid: "u_admin" }] },
+  });
+  assert.equal((await createAsanaAdapter(publicProj.router, { workspaceGid: "ws_1", projectGid: "p_1" }).observe(target)).kind, "inconclusive");
+
+  const missingMembers = makeFakeAsanaRouter({
+    project: { gid: "p_1", name: "Proj", privacy_setting: "private", owner: { gid: "u_admin" } },
+  });
+  assert.equal((await createAsanaAdapter(missingMembers.router, { workspaceGid: "ws_1", projectGid: "p_1" }).observe(target)).kind, "inconclusive");
+
+  const notFound = makeFakeAsanaRouter({ failProjectReadStatus: 404 });
+  assert.equal((await createAsanaAdapter(notFound.router, { workspaceGid: "ws_1", projectGid: "p_1" }).observe(target)).kind, "inconclusive");
+
+  const truncated = makeFakeAsanaRouter({ truncatedProject: true });
+  assert.equal((await createAsanaAdapter(truncated.router, { workspaceGid: "ws_1", projectGid: "p_1" }).observe(target)).kind, "inconclusive");
+
+  const wrongGid = makeFakeAsanaRouter({
+    project: { gid: "p_other", name: "Other", privacy_setting: "private", owner: { gid: "u_admin" }, members: [] },
+  });
+  assert.equal((await createAsanaAdapter(wrongGid.router, { workspaceGid: "ws_1", projectGid: "p_1" }).observe(target)).kind, "inconclusive");
+});
+
+test("asana apply AS1 sends data.members as string per live OpenAPI schema and AS2 verifies read-back", async () => {
+  const fake = makeFakeAsanaRouter();
+  const adapter = createAsanaAdapter(fake.router, { workspaceGid: "ws_1", projectGid: "p_1" });
+  assert.deepEqual(await adapter.apply({ actionId: "AS1", params: { projectGid: "p_1", userGid: "u_leaver" } }), { kind: "accepted" });
+  const removeCall = fake.calls.find((c) => c.route === "asana.project.remove");
+  assert.deepEqual(removeCall?.body, { data: { members: "u_leaver" } });
+  assert.equal((await adapter.observe({ actionId: "AS1", params: { projectGid: "p_1", userGid: "u_leaver" } })).kind, "at_target");
 
   const ignoredUpdate = makeFakeAsanaRouter({ ignoreTaskUpdate: true });
   assert.deepEqual(
-    await createAsanaAdapter(ignoredUpdate.router, { workspaceGid: "ws_1" }).apply({ actionId: "AS2", params: { taskGid: "t1", successorGid: "u_admin" } }),
+    await createAsanaAdapter(ignoredUpdate.router, { workspaceGid: "ws_1", projectGid: "p_1" }).apply({
+      actionId: "AS2",
+      params: { taskGid: "t1", successorGid: "u_admin" },
+    }),
     { kind: "uncertain" },
   );
 });
 
-test("createAvailableLiveAdapters returns all three adapters when configured", () => {
+test("asana registry requires both ASANA_WORKSPACE_GID and ASANA_PROJECT_GID", () => {
+  assert.throws(() => createAsanaAdapter(makeFakeAsanaRouter().router, { workspaceGid: "ws_1", projectGid: "  " }));
   const dummyRouter: RouterClient = { async call<T = unknown>(): Promise<RouterResponse<T>> { return { status: 200, data: null as T }; } };
-  const adapters = createAvailableLiveAdapters(
-    { GITHUB_OWNER: "acme", GITHUB_REPO: "app", ASANA_WORKSPACE_GID: "ws_1" },
-    dummyRouter,
-  );
-  assert.ok(adapters.github);
-  assert.ok(adapters.clerk);
-  assert.ok(adapters.asana);
-});
-
-test("asana rejects empty workspaceGid and fails closed on pagination cap or truncation", async () => {
-  assert.throws(() => createAsanaAdapter(makeFakeAsanaRouter().router, { workspaceGid: "  " }));
-
-  const endlessRouter: RouterClient = {
-    async call<T = unknown>(req: RouterRequest): Promise<RouterResponse<T>> {
-      const next = String(Number(req.query?.offset ?? 0) + 1);
-      return {
-        status: 200,
-        data: { data: [], next_page: { offset: next } } as T,
-      };
-    },
-  };
-  assert.deepEqual(
-    await createAsanaAdapter(endlessRouter, { workspaceGid: "ws_1" }).observe({
-      actionId: "AS1",
-      params: { workspaceGid: "ws_1", userGid: "u_leaver" },
-    }),
-    { kind: "inconclusive", reason: "pagination_limit_reached" },
-  );
-
-  const truncRouter: RouterClient = {
-    async call<T = unknown>(): Promise<RouterResponse<T>> {
-      return { status: 200, data: { data: [] } as T, truncated: true };
-    },
-  };
-  assert.deepEqual(
-    await createAsanaAdapter(truncRouter, { workspaceGid: "ws_1" }).observe({
-      actionId: "AS1",
-      params: { workspaceGid: "ws_1", userGid: "u_leaver" },
-    }),
-    { kind: "inconclusive", reason: "response_truncated" },
-  );
+  assert.equal(createAvailableLiveAdapters({ ASANA_WORKSPACE_GID: "ws_1" }, dummyRouter).asana, undefined);
+  assert.ok(createAvailableLiveAdapters({ ASANA_WORKSPACE_GID: "ws_1", ASANA_PROJECT_GID: "p_1" }, dummyRouter).asana);
 });
 
 test("validateProduckMcpUrl allows https and local http only", () => {
@@ -186,31 +208,21 @@ test("validateProduckMcpUrl allows https and local http only", () => {
   assert.throws(() => validateProduckMcpUrl("file:///etc/passwd"));
 });
 
-test("asana skips users/me when explicit adminUserGid is configured and still enforces is_admin", async () => {
+test("asana skips users/me when explicit adminUserGid is configured", async () => {
   let calledMe = 0;
-  const meBlockedRouter: RouterClient = {
+  const fake = makeFakeAsanaRouter();
+  const wrapped: RouterClient = {
     async call<T = unknown>(req: RouterRequest): Promise<RouterResponse<T>> {
       if (req.route === "asana.user.get") {
         calledMe++;
         return { status: 401, data: null as T };
       }
-      return {
-        status: 200,
-        data: {
-          data: [
-            { gid: "m1", is_active: true, is_admin: true, user: { gid: "u_admin", name: "Admin", email: "admin@example.com" } },
-            { gid: "m2", is_active: true, is_admin: false, user: { gid: "u_member", name: "Member", email: "member@example.com" } },
-          ],
-          next_page: null,
-        } as T,
-      };
+      return fake.router.call<T>(req);
     },
   };
-  await assert.rejects(() => createAsanaAdapter(meBlockedRouter, { workspaceGid: "ws_1" }).checkConnection());
+  await assert.rejects(() => createAsanaAdapter(wrapped, { workspaceGid: "ws_1", projectGid: "p_1" }).checkConnection());
   assert.equal(calledMe, 1);
-  const ok = await createAsanaAdapter(meBlockedRouter, { workspaceGid: "ws_1", adminUserGid: "u_admin" }).checkConnection();
+  const ok = await createAsanaAdapter(wrapped, { workspaceGid: "ws_1", projectGid: "p_1", adminUserGid: "u_admin" }).checkConnection();
   assert.deepEqual(ok, { connectedUserId: "u_admin", connectedLabel: "Admin", isAdmin: true });
   assert.equal(calledMe, 1);
-  const nonAdmin = await createAsanaAdapter(meBlockedRouter, { workspaceGid: "ws_1", adminUserGid: "u_member" }).checkConnection();
-  assert.equal(nonAdmin.isAdmin, false);
 });

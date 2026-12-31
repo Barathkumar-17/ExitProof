@@ -56,6 +56,7 @@ test("allowlist accepts known routes and rejects unknown providers, methods, and
   assert.equal(isRouteAllowed("github", "POST", "/repos/{owner}/{repo}"), false);
   assert.equal(isRouteAllowed("clerk", "GET", "/repos/{owner}/{repo}"), false);
   assert.equal(isRouteAllowed("asana", "DELETE", "/users/{user_gid}"), false);
+  assert.equal(isRouteAllowed("asana", "GET", "/projects/{project_gid}"), true);
   assert.equal(isRouteAllowed("asana", "PUT", "/api/1.0/tasks/:task_gid"), true);
   assert.equal(normalizePathShape("https://api.github.com/repos/{owner}/{repo}/"), "/repos/{}/{}");
 });

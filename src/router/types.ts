@@ -40,6 +40,7 @@ export type RouteName =
   | "asana.task.get"
   | "asana.task.update"
   | "asana.workspace.remove"
+  | "asana.project.get"
   | "asana.project.remove";
 
 export type ResolvedRoute = Readonly<{

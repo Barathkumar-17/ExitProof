@@ -150,7 +150,7 @@ export function manualSteps(config: ResetConfig): string[] {
     `GitHub: Re-invite ${config.githubLeaver} to org "${config.githubOwner}" if removed.`,
     `GitHub: Restore Admin role on "${config.githubOwner}/${config.githubRepo}" (not org Owner).`,
     `GitHub: Have ${config.githubLeaver} add a fresh test deploy key if deleted.`,
-    `Asana: Re-invite the test leaver to the test workspace and shared project if removed.`,
+    `Asana: Re-add the test leaver to the private Asana project if removed.`,
   ];
 }
 

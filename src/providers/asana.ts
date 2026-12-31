@@ -15,12 +15,14 @@ import { mapReadFailureToProviderError, mapReadOutcome, mapWriteOutcome, type Ro
 
 export type AsanaAdapterConfig = Readonly<{
   workspaceGid: string;
-  /** Optional explicit admin user GID used only when GET /users/me is blocked by the router. */
+  projectGid: string;
+  /** Optional explicit connected user GID used only when GET /users/me is blocked by the router. */
   adminUserGid?: string;
   pageSize?: number;
 }>;
 
 const MAX_PAGES = 50;
+const PROJECT_OPT_FIELDS = "gid,name,privacy_setting,owner.gid,members.gid";
 
 const asanaUserSchema = z.object({
   gid: z.string().min(1),
@@ -32,6 +34,13 @@ const membershipSchema = z.object({
   is_active: z.boolean().optional(),
   is_admin: z.boolean().optional(),
   user: asanaUserSchema,
+});
+const projectSchema = z.object({
+  gid: z.string().min(1),
+  name: z.string().optional(),
+  privacy_setting: z.string().min(1),
+  owner: z.object({ gid: z.string().min(1) }).nullable().optional(),
+  members: z.array(z.object({ gid: z.string().min(1) })),
 });
 const taskSchema = z.object({
   gid: z.string().min(1),
@@ -54,8 +63,12 @@ function dataEnvelope<T>(itemSchema: z.ZodType<T>) {
 
 export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterConfig): ProviderAdapter {
   const workspaceGid = config.workspaceGid.trim();
+  const projectGid = config.projectGid.trim();
   if (!workspaceGid) {
     throw new Error("Asana adapter requires a non-empty workspaceGid.");
+  }
+  if (!projectGid) {
+    throw new Error("Asana adapter requires a non-empty projectGid.");
   }
   const pageSize = config.pageSize ?? 100;
 
@@ -84,6 +97,23 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
       if (!offset) return out;
     }
     throw new ProviderReadError("asana", "unavailable");
+  }
+
+  async function readProject(targetProjectGid: string): Promise<z.infer<typeof projectSchema>> {
+    const res = await router.call({
+      route: "asana.project.get",
+      pathParams: { project_gid: targetProjectGid },
+      query: { opt_fields: PROJECT_OPT_FIELDS },
+    });
+    if (res.status < 200 || res.status >= 300) {
+      throw mapReadFailureToProviderError("asana", res);
+    }
+    if (res.truncated) throw new ProviderReadError("asana", "unavailable");
+    const parsed = dataEnvelope(projectSchema).safeParse(res.data);
+    if (!parsed.success || parsed.data.data.gid !== targetProjectGid) {
+      throw new ProviderReadError("asana", "unavailable");
+    }
+    return parsed.data.data;
   }
 
   async function listAllTasks(assigneeGid: string): Promise<Array<z.infer<typeof taskSchema>>> {
@@ -140,12 +170,14 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
       const memberships = await listAllMemberships();
       const mine = memberships.find((m) => m.user.gid === connectedGid);
       const isActive = mine ? mine.is_active !== false : false;
-      const isAdmin = Boolean(mine && isActive && mine.is_admin === true);
+      const project = await readProject(projectGid);
+      // Per docs/CONTRACTS.md, AS1 requires an active connected user who owns the configured project.
+      const isOwner = project.owner?.gid === connectedGid;
 
       return {
         connectedUserId: connectedGid,
         connectedLabel: mine?.user.name || mine?.user.email || connectedLabel,
-        isAdmin,
+        isAdmin: isActive && isOwner,
       };
     },
 
@@ -174,18 +206,23 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
     async discover(input: DiscoveryInput): Promise<DiscoveredItem[]> {
       const items: DiscoveredItem[] = [];
       const memberships = await listAllMemberships();
-      const leaverMembership = memberships.find((m) => m.user.gid === input.leaverId && m.is_active !== false);
-      if (leaverMembership) {
+      const project = await readProject(projectGid);
+      const isLeaverMember = project.members.some((m) => m.gid === input.leaverId);
+      if (isLeaverMember) {
+        const privacyBlocker =
+          project.privacy_setting === "private"
+            ? null
+            : `Asana project "${project.name || project.gid}" must be private before removing access (current: ${project.privacy_setting}).`;
         items.push({
           kind: "membership",
-          externalId: `${config.workspaceGid}:${input.leaverId}`,
-          label: `Asana workspace (${config.workspaceGid})`,
+          externalId: `${project.gid}:${input.leaverId}`,
+          label: `Asana project (${project.name || project.gid})`,
           ownership: "leaver",
           originalOwner: input.leaverId,
           lastUsedAt: null,
           warnings: [],
-          blocker: null,
-          target: { actionId: "AS1", params: { workspaceGid: config.workspaceGid, userGid: input.leaverId } },
+          blocker: privacyBlocker,
+          target: { actionId: "AS1", params: { projectGid: project.gid, userGid: input.leaverId } },
         });
       }
 
@@ -218,42 +255,29 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
     async observe(target: Target): Promise<Observation> {
       try {
         if (target.actionId === "AS1") {
-          const schema = pageEnvelope(membershipSchema);
-          let offset: string | undefined;
-          let complete = false;
-          for (let page = 0; page < MAX_PAGES; page++) {
-            const res = await router.call({
-              route: "asana.workspace.members",
-              pathParams: { workspace_gid: target.params.workspaceGid },
-              query: {
-                limit: pageSize,
-                opt_fields: "gid,is_active,is_admin,user.gid",
-                ...(offset ? { offset } : {}),
-              },
-            });
-            if (res.status < 200 || res.status >= 300) {
-              return mapReadOutcome(res);
-            }
-            if (res.truncated) return { kind: "inconclusive", reason: "response_truncated" };
-            const parsed = schema.safeParse(res.data);
-            if (!parsed.success) return { kind: "inconclusive", reason: "invalid_membership_response" };
-            const hit = parsed.data.data.find((m) => m.user.gid === target.params.userGid);
-            if (hit) {
-              return hit.is_active === false
-                ? { kind: "at_target", evidence: "Workspace membership is inactive." }
-                : { kind: "not_at_target", evidence: "Workspace membership is still active." };
-            }
-            offset = parsed.data.next_page?.offset;
-            if (!offset) {
-              complete = true;
-              break;
-            }
+          const res = await router.call({
+            route: "asana.project.get",
+            pathParams: { project_gid: target.params.projectGid },
+            query: { opt_fields: PROJECT_OPT_FIELDS },
+          });
+          if (res.status < 200 || res.status >= 300) {
+            // Project 404 is never trusted as removed.
+            return mapReadOutcome(res);
           }
-          if (!complete) {
-            return { kind: "inconclusive", reason: "pagination_limit_reached" };
+          if (res.truncated) return { kind: "inconclusive", reason: "response_truncated" };
+          const parsed = dataEnvelope(projectSchema).safeParse(res.data);
+          if (!parsed.success) return { kind: "inconclusive", reason: "invalid_project_response" };
+          const project = parsed.data.data;
+          if (project.gid !== target.params.projectGid) {
+            return { kind: "inconclusive", reason: "project_id_mismatch" };
           }
-          // Every page of the workspace membership list was read cleanly and the user was absent.
-          return { kind: "at_target", evidence: "User is absent from a trusted workspace membership read." };
+          if (project.privacy_setting !== "private") {
+            return { kind: "inconclusive", reason: "project_not_private" };
+          }
+          const stillMember = project.members.some((m) => m.gid === target.params.userGid);
+          return stillMember
+            ? { kind: "not_at_target", evidence: `User is still a member of private project ${project.gid}.` }
+            : { kind: "at_target", evidence: `User is absent from private project ${project.gid} members.` };
         }
 
         if (target.actionId === "AS2") {
@@ -287,10 +311,11 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
     async apply(target: Target): Promise<WriteOutcome> {
       try {
         if (target.actionId === "AS1") {
+          // Confirmed from live Asana OpenAPI schema in Produck: data.members is a comma-separated string.
           const res = await router.call({
-            route: "asana.workspace.remove",
-            pathParams: { workspace_gid: target.params.workspaceGid },
-            body: { data: { user: target.params.userGid } },
+            route: "asana.project.remove",
+            pathParams: { project_gid: target.params.projectGid },
+            body: { data: { members: target.params.userGid } },
           });
           return mapWriteOutcome(res);
         }

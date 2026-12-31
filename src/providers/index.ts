@@ -33,10 +33,12 @@ export function createAdaptersFromRouter(
   }
   adapters.clerk = createClerkAdapter(router);
   const workspaceGid = env.ASANA_WORKSPACE_GID?.trim();
+  const projectGid = env.ASANA_PROJECT_GID?.trim();
   const adminUserGid = env.ASANA_ADMIN_GID?.trim();
-  if (workspaceGid) {
+  if (workspaceGid && projectGid) {
     adapters.asana = createAsanaAdapter(router, {
       workspaceGid,
+      projectGid,
       ...(adminUserGid ? { adminUserGid } : {}),
     });
   }

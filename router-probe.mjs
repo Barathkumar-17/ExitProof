@@ -49,8 +49,9 @@ const ROUTES = [
   ["task.list", "asana", "get multiple tasks", "GET", "/tasks", true],
   ["task.get", "asana", "get task", "GET", "/tasks/{}", true],
   ["task.update", "asana", "update task", "PUT", "/tasks/{}", true],
-  ["workspace.remove", "asana", "remove user from workspace", "POST", "/workspaces/{}/removeUser", true],
-  ["project.remove", "asana", "remove members from project", "POST", "/projects/{}/removeMembers", false],
+  ["workspace.remove", "asana", "remove user from workspace", "POST", "/workspaces/{}/removeUser", false],
+  ["project.get", "asana", "get a project", "GET", "/projects/{}", true],
+  ["project.remove", "asana", "remove members from project", "POST", "/projects/{}/removeMembers", true],
 ];
 
 const report = { startedAt: new Date().toISOString(), base: BASE, wrote: WRITE, routes: [], calls: [] };
@@ -126,6 +127,7 @@ await call("GitHub leaver membership", "member.get", { org: env.GITHUB_OWNER, us
 await call("GitHub deploy keys", "key.list", repo);
 await call("Clerk user", "user.get", clerk);
 await call("Asana workspace members", "workspace.members", { workspace: env.ASANA_WORKSPACE_GID });
+await call("Asana project", "project.get", { project: env.ASANA_PROJECT_GID });
 await call("Asana task", "task.get", task);
 
 if (WRITE) {

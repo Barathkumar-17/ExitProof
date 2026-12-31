@@ -35,7 +35,8 @@ export async function runLiveCheck(
       const conn = await adapter.checkConnection();
       log(`OK    ${provider}  connected=${conn.connectedLabel} admin=${conn.isAdmin}`);
       if (!conn.isAdmin) {
-        log(`WARN  ${provider}  connected account is not an admin (planning will be blocked)`);
+        const reason = provider === "asana" ? "connected account is not an active project owner" : "connected account is not an admin";
+        log(`WARN  ${provider}  ${reason} (planning will be blocked)`);
         warnings++;
       }
       const leaverId = leaverIds[provider];
@@ -78,6 +79,7 @@ export async function diagnoseReadRoutes(
   const leaver = env.GITHUB_LEAVER?.trim();
   const clerkUserId = env.CLERK_TEST_USER_ID?.trim();
   const workspaceGid = env.ASANA_WORKSPACE_GID?.trim();
+  const projectGid = env.ASANA_PROJECT_GID?.trim();
   const taskGid = env.ASANA_TEST_TASK_GID?.trim();
 
   const checks: RouterRequest[] = [
@@ -93,6 +95,13 @@ export async function diagnoseReadRoutes(
           route: "asana.workspace.members" as const,
           pathParams: { workspace_gid: workspaceGid },
           query: { limit: 100, opt_fields: "gid,is_active,is_admin,user.gid,user.name,user.email" },
+        }]
+      : []),
+    ...(projectGid
+      ? [{
+          route: "asana.project.get" as const,
+          pathParams: { project_gid: projectGid },
+          query: { opt_fields: "gid,name,privacy_setting,owner.gid,members.gid" },
         }]
       : []),
     ...(taskGid ? [{ route: "asana.task.get" as const, pathParams: { task_gid: taskGid } }] : []),

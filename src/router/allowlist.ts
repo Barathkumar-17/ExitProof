@@ -28,6 +28,7 @@ const ROUTES: readonly AllowedRoute[] = [
   { name: "asana.task.get", provider: "asana", method: "GET", pathShape: "/tasks/{}", pathTemplate: "/tasks/{task_gid}", searchQuery: "get task", write: false },
   { name: "asana.task.update", provider: "asana", method: "PUT", pathShape: "/tasks/{}", pathTemplate: "/tasks/{task_gid}", searchQuery: "update task", write: true },
   { name: "asana.workspace.remove", provider: "asana", method: "POST", pathShape: "/workspaces/{}/removeUser", pathTemplate: "/workspaces/{workspace_gid}/removeUser", searchQuery: "remove user from workspace", write: true },
+  { name: "asana.project.get", provider: "asana", method: "GET", pathShape: "/projects/{}", pathTemplate: "/projects/{project_gid}", searchQuery: "get a project", write: false },
   { name: "asana.project.remove", provider: "asana", method: "POST", pathShape: "/projects/{}/removeMembers", pathTemplate: "/projects/{project_gid}/removeMembers", searchQuery: "remove members from project", write: true },
 ];
 
