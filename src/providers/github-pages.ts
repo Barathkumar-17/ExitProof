@@ -3,11 +3,13 @@ import { ProviderReadError } from "../core/contracts";
 import { mapReadFailureToProviderError, type RouterClient, type RouterRequest } from "../router";
 
 type ListRequest = Pick<RouterRequest, "pathParams" | "query"> & {
-  route: "github.member.list" | "github.invitation.list" | "github.key.list" | "github.issue.list";
+  route: "github.member.list" | "github.invitation.list" | "github.key.list" | "github.issue.list"
+    | "github.repo.list" | "github.outside.list";
 };
 const wrappers = {
   "github.member.list": "members", "github.invitation.list": "invitations",
   "github.key.list": "deploy_keys", "github.issue.list": "issues",
+  "github.repo.list": "repositories", "github.outside.list": "outside_collaborators",
 };
 const envelope = z.looseObject({
   truncated: z.literal(false).optional(), body_truncated: z.literal(false).optional(),
