@@ -11,7 +11,7 @@ import { previewRoster } from "./roster";
 type Mode = Scan["mode"];
 const sample = [{ name: "Sample Successor", github: "successor-gh", clerk: "user-successor", asana: "as-successor" }];
 type History = { roster: PersonRow[]; scans: ScanSummary[] };
-type Memory = History & { reports: Map<string, Scan> };
+type Memory = History & { people?: Map<string, PersonRow[]>; reports: Map<string, Scan> };
 const memory = globalThis as typeof globalThis & { exitproofScans?: Memory };
 
 export class Scans {
@@ -43,6 +43,15 @@ export class Scans {
       : this.fixture.reports.get(id);
     if (!value) throw new AppError("NOT_FOUND", "Scan not found.");
     return scanSchema.parse(value);
+  }
+
+  async snapshotRoster(id: string): Promise<PersonRow[]> {
+    if (!scanSchema.shape.id.safeParse(id).success) throw new AppError("NOT_FOUND", "Scan not found.");
+    const value = this.db ? await transaction(this.db, async tx =>
+      (await tx.query("SELECT people FROM access_scans WHERE id=$1 AND scope=$2", [id, this.scope])).rows[0]?.people)
+      : this.fixture.people?.get(id);
+    if (!value) throw new AppError("NOT_FOUND", "Scan not found.");
+    return personRowSchema.array().parse(value);
   }
 
   async preview(csv: string) { return previewRoster(csv, (await this.list()).roster); }
@@ -80,6 +89,7 @@ export class Scans {
       else {
         this.fixture.scans.unshift(summary);
         this.fixture.reports.set(scan.id, scan);
+        (this.fixture.people ??= new Map()).set(scan.id, structuredClone(current.roster));
       }
       return scan;
     };

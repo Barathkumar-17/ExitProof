@@ -31,6 +31,7 @@ export const identitySchema = z.object({
 });
 export const itemSchema = z.object({
   id: z.string(), provider, actionId,
+  capturedAt: z.iso.datetime().nullable().optional(),
   kind: z.enum(["membership", "account", "deploy_key", "issue", "task"]),
   label: z.string(), ownership: z.enum(["leaver", "unknown"]),
   lastUsedAt: time.nullable(), warnings: z.array(z.string()),
