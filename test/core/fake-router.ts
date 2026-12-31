@@ -4,7 +4,7 @@ import { createRouterClient, type RouteName } from "../../src/router";
 
 // Exercise the normal route allowlist and parameter mapping, replacing only
 // the transport. Changes are visible to later reads through all three adapters.
-export function createFakeRouter() {
+export function createFakeRouter({ asanaAdmin = true } = {}) {
   const env: LiveAdaptersEnv = {
     GITHUB_OWNER: "demo", GITHUB_REPO: "app", ASANA_WORKSPACE_GID: "ws_1",
   };
@@ -19,7 +19,7 @@ export function createFakeRouter() {
     id: "user_" + name, banned: false, email_addresses: [{ email_address: name + "@example.com" }],
   }));
   const memberships = ["leaver", "successor"].map(name => ({
-    gid: "m_" + name, is_active: true, is_admin: name === "successor",
+    gid: "m_" + name, is_active: true, is_admin: asanaAdmin && name === "successor",
     user: { gid: "u_" + name, name, email: name + "@example.com" },
   }));
   const task = { gid: "t1", name: "Launch list", completed: false, assignee: { gid: "u_leaver" } };
@@ -73,7 +73,7 @@ export function createFakeRouter() {
         case "clerk.session.list":
           return ok(users.some(user => user.id === query?.user_id && !user.banned)
             ? [{ id: "session_1", status: "active" }] : []);
-        case "asana.user.get": return ok({ data: memberships.find(m => m.is_admin)?.user });
+        case "asana.user.get": return ok({ data: memberships.find(m => m.user.gid === "u_successor")?.user });
         case "asana.workspace.members": return ok({ data: memberships, next_page: null });
         case "asana.workspace.remove": {
           const { data } = z.object({ data: z.object({ user: z.string() }) }).parse(body);

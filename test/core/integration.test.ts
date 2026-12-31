@@ -22,8 +22,7 @@ const request = (planHash: string) => new Request("http://localhost/approve", {
   method: "POST", headers: { "Idempotency-Key": randomUUID() }, body: JSON.stringify({ planHash }),
 });
 
-async function setup() {
-  const fake = createFakeRouter();
+async function discover(fake = createFakeRouter()) {
   const service = new DatabaseCaseService(system.pool);
   const worker = new Worker(system.pool, {
     mode: "simulated", retry: { delayMs: () => 0 },
@@ -37,6 +36,22 @@ async function setup() {
   await service.discover(id, options);
   assert.ok(await worker.tick());
   const discovered = await service.get(id);
+  const writes = () => fake.calls.filter(route => getAllowedRoute(route)?.write);
+  return { fake, service, worker, id, discovered, writes };
+}
+
+test("a readable Asana workspace without administrator rights blocks the whole plan", async () => {
+  const { service, worker, id, discovered, writes } = await discover(createFakeRouter({ asanaAdmin: false }));
+  assert.equal(discovered.status, "awaiting_approval");
+  assert.match(discovered.blockers.join(" "), /asana: connect an administrator/i);
+  await assert.rejects(service.createPlan(id, [], options), { code: "PLAN_BLOCKED" });
+  assert.equal((await service.get(id)).plan, null);
+  assert.equal(await worker.tick(), false);
+  assert.deepEqual(writes(), []);
+});
+
+async function setup() {
+  const { fake, service, worker, id, discovered, writes } = await discover();
   assert.deepEqual(discovered.blockers, []);
   const keys = discovered.items.filter(item => item.kind === "deploy_key");
   assert.equal(keys.length, 1);
@@ -52,7 +67,6 @@ async function setup() {
   const api = createApi({ service: () => service, authenticate: async () => actor });
   assert.equal((await api.approve(request("stale"), plan.id)).status, 409);
   assert.equal(await worker.tick(), false);
-  const writes = () => fake.calls.filter(route => getAllowedRoute(route)?.write);
   assert.deepEqual(writes(), []);
   const approved = await api.approve(request(plan.hash), plan.id);
   assert.equal(approved.status, 202);
