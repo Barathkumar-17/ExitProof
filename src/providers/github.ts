@@ -117,7 +117,23 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
   async function isRepoReadable(owner: string, repoName: string): Promise<boolean> {
     try {
       const res = await router.call({ route: "github.repo.get", pathParams: { owner, repo: repoName } });
-      return res.status >= 200 && res.status < 300 && !res.truncated;
+      if (res.status >= 200 && res.status < 300 && !res.truncated) return true;
+      // Some routers treat GET /repos/{owner}/{repo} as a public route (404 on private repos).
+      // Fall back to authenticated GET /repos/{owner}/{repo}/keys to confirm repo readability.
+      if (res.status === 404) {
+        const keyRes = await router.call({
+          route: "github.key.list",
+          pathParams: { owner, repo: repoName },
+          query: { per_page: 1, page: 1 },
+        });
+        return (
+          keyRes.status >= 200 &&
+          keyRes.status < 300 &&
+          !keyRes.truncated &&
+          parseList(keyRes.data, deployKeySchema, "deploy_keys") !== null
+        );
+      }
+      return false;
     } catch {
       return false;
     }

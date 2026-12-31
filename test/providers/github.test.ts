@@ -243,3 +243,35 @@ test("github unwraps Produck/Composio membership and deploy_keys envelopes", asy
   assert.ok(items.some((i) => i.kind === "membership"));
   assert.ok(items.some((i) => i.kind === "deploy_key" && i.externalId === "77"));
 });
+
+test("github trusts private-repo 404 when authenticated key.list confirms repo is readable", async () => {
+  const privateFallbackRouter: RouterClient = {
+    async call<T = unknown>(req: RouterRequest): Promise<RouterResponse<T>> {
+      switch (req.route) {
+        case "github.repo.get":
+          return { status: 404, data: null as T };
+        case "github.key.get":
+          return { status: 404, data: null as T };
+        case "github.key.list":
+          return { status: 200, data: { deploy_keys: [] } as T };
+        default:
+          return { status: 404, data: null as T };
+      }
+    },
+  };
+  const adapter = createGitHubAdapter(privateFallbackRouter, { org: "acme", repo: "private-app" });
+  const obs = await adapter.observe({ actionId: "GH3", params: { owner: "acme", repo: "private-app", keyId: "99" } });
+  assert.equal(obs.kind, "at_target");
+
+  const unreadableRouter: RouterClient = {
+    async call<T = unknown>(req: RouterRequest): Promise<RouterResponse<T>> {
+      if (req.route === "github.key.list") return { status: 401, data: null as T };
+      return { status: 404, data: null as T };
+    },
+  };
+  const obs2 = await createGitHubAdapter(unreadableRouter, { org: "acme", repo: "private-app" }).observe({
+    actionId: "GH3",
+    params: { owner: "acme", repo: "private-app", keyId: "99" },
+  });
+  assert.equal(obs2.kind, "inconclusive");
+});
