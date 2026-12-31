@@ -503,20 +503,41 @@ test("produck MCP transport propagates body_truncated, compresses HTML errors, a
   );
 });
 
-test("produck MCP transport closes and resets caller after fetch failed error", async () => {
+test("produck MCP transport retries read-only call once after fetch failed and never retries writes", async () => {
   let closed = 0;
-  const flakyCaller: McpToolCaller = {
-    async callTool() {
-      throw new Error("TypeError: fetch failed");
-    },
-    async close() {
-      closed++;
-    },
-  };
-  const client = createRouterClient(createProduckMcpTransport({ apiKey: "fake_test_key_123", caller: flakyCaller }));
+  let searchCalls = 0;
+  let execCalls = 0;
+  const transport = createProduckMcpTransport({
+    apiKey: "fake_test_key_123",
+    createCaller: async () => ({
+      async callTool(name) {
+        if (name === "search") {
+          searchCalls++;
+          if (searchCalls === 1) throw new Error("TypeError: fetch failed");
+          return {
+            structuredContent: {
+              result: {
+                candidates: [{ routeId: "github:delete:/repos/{owner}/{repo}/keys/{key_id}", method: "DELETE", path: "/repos/{owner}/{repo}/keys/{key_id}" }],
+              },
+              error: null,
+            },
+          };
+        }
+        execCalls++;
+        throw new Error("TypeError: fetch failed");
+      },
+      async close() {
+        closed++;
+      },
+    }),
+  });
+  const client = createRouterClient(transport);
   await assert.rejects(
-    () => client.call({ route: "github.me" }),
+    () => client.call({ route: "github.key.delete", pathParams: { owner: "a", repo: "b", key_id: "1" } }),
     (err: unknown) => err instanceof RouterError && err.code === "transport_error",
   );
-  assert.equal(closed, 1);
+  // Search retried once after session reset; write execute did NOT retry.
+  assert.equal(searchCalls, 2);
+  assert.equal(execCalls, 1);
+  assert.equal(closed, 2);
 });

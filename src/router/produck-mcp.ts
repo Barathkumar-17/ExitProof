@@ -52,6 +52,7 @@ export type ProduckMcpOptions = Readonly<{
   apiKey: string;
   url?: string;
   caller?: McpToolCaller;
+  createCaller?: () => Promise<McpToolCaller>;
   now?: () => number;
 }>;
 
@@ -158,11 +159,15 @@ export function createProduckMcpTransport(options: ProduckMcpOptions): RouterTra
   let callerPromise: Promise<McpToolCaller> | null = options.caller ? Promise.resolve(options.caller) : null;
 
   async function getCaller(): Promise<McpToolCaller> {
-    if (!options.caller && !options.apiKey) {
+    if (!options.caller && !options.createCaller && !options.apiKey) {
       throw new RouterError("transport_error", "PRODUCK_API_KEY is not set.", { status: 401 });
     }
     if (!callerPromise) {
-      callerPromise = createSdkCaller(options.apiKey, url);
+      callerPromise = options.createCaller
+        ? options.createCaller()
+        : options.caller
+          ? Promise.resolve(options.caller)
+          : createSdkCaller(options.apiKey, url);
     }
     try {
       return await callerPromise;
@@ -182,7 +187,7 @@ export function createProduckMcpTransport(options: ProduckMcpOptions): RouterTra
   }
 
   function isSessionBreakError(error: unknown, mapped: RouterError): boolean {
-    if (mapped.status !== undefined && mapped.status >= 500) return true;
+    if (mapped.status === 401 || (mapped.status !== undefined && mapped.status >= 500)) return true;
     const text = error instanceof Error ? error.message : String(error);
     return /fetch failed|econnreset|etimedout|socket hang up|session.*(expired|not found|closed)/i.test(text);
   }
@@ -194,14 +199,22 @@ export function createProduckMcpTransport(options: ProduckMcpOptions): RouterTra
       }
       const onAbort = () => { void resetCaller(); };
       signal.addEventListener("abort", onAbort, { once: true });
-      const caller = await getCaller();
       let raw: unknown;
       try {
-        raw = await caller.callTool("search", { code: buildSearchCode(spec) });
-      } catch (error) {
-        const mapped = classifyTransportError(error, secrets);
-        if (isSessionBreakError(error, mapped)) await resetCaller();
-        throw mapped;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const caller = await getCaller();
+          try {
+            raw = await caller.callTool("search", { code: buildSearchCode(spec) });
+            break;
+          } catch (error) {
+            const mapped = classifyTransportError(error, secrets);
+            if (isSessionBreakError(error, mapped)) {
+              await resetCaller();
+              if (attempt === 0 && !signal.aborted && mapped.status !== 401) continue;
+            }
+            throw mapped;
+          }
+        }
       } finally {
         signal.removeEventListener("abort", onAbort);
       }
@@ -231,20 +244,30 @@ export function createProduckMcpTransport(options: ProduckMcpOptions): RouterTra
       }
       const onAbort = () => { void resetCaller(); };
       input.signal.addEventListener("abort", onAbort, { once: true });
-      const caller = await getCaller();
       let raw: unknown;
       try {
-        raw = await caller.callTool("execute", { code: buildExecuteCode(input) });
-      } catch (error) {
-        const mapped = classifyTransportError(error, secrets);
-        if (isSessionBreakError(error, mapped)) await resetCaller();
-        if (mapped.status === 401) {
-          return { status: 401, data: { error: "unauthenticated_access" } };
+        const maxAttempts = input.spec.write ? 1 : 2;
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+          const caller = await getCaller();
+          try {
+            raw = await caller.callTool("execute", { code: buildExecuteCode(input) });
+            break;
+          } catch (error) {
+            const mapped = classifyTransportError(error, secrets);
+            if (isSessionBreakError(error, mapped)) {
+              await resetCaller();
+              // Retry once on transient network/5xx errors for read-only routes only. Never retry writes.
+              if (attempt + 1 < maxAttempts && !input.signal.aborted && mapped.status !== 401) continue;
+            }
+            if (mapped.status === 401) {
+              return { status: 401, data: { error: "unauthenticated_access" } };
+            }
+            if (mapped.status === 403 || mapped.status === 429 || (mapped.status !== undefined && mapped.status >= 500)) {
+              return { status: mapped.status, data: { error: mapped.message } };
+            }
+            throw mapped;
+          }
         }
-        if (mapped.status === 403 || mapped.status === 429 || (mapped.status !== undefined && mapped.status >= 500)) {
-          return { status: mapped.status, data: { error: mapped.message } };
-        }
-        throw mapped;
       } finally {
         input.signal.removeEventListener("abort", onAbort);
       }
