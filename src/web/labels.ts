@@ -41,7 +41,7 @@ export const stepStateHelp: Record<StepState, string> = {
   running: "The change is being made.",
   retry_wait: "The service asked us to wait, or could not be read.",
   needs_check: "The result is unclear, so ExitProof reads before trying again.",
-  paused: "Stopped until you resume or skip it.",
+  paused: "Stopped until you continue or skip it.",
   done: "The change went through. The final check still has to prove it.",
   failed: "This change was not made. The item is still checked at the end.",
 };

@@ -26,20 +26,18 @@ export function CaseScreen({ initial }: { initial: CaseView }) {
     shown.current = screen;
   }, [screen, view.leaver.name]);
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <ProgressSteps current={screen} />
       <div>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 ref={heading} tabIndex={-1}>Offboarding {view.leaver.name}</h1>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h1 ref={heading} tabIndex={-1}>{view.leaver.name} is leaving</h1>
           <span role="status"><StatusBadge status={caseStatusStyles[view.status]} /></span>
         </div>
-        <p className="mt-1 text-muted">
-          {view.leaver.email} is leaving. {view.successor.name} takes over their work.
-        </p>
-        <p className="mt-2">{caseStatusHelp[view.status]}</p>
+        <p className="mt-1 text-muted"><span className="break-all">{view.leaver.email}</span>. Their work goes to {view.successor.name}.</p>
+        <p className="mt-3 max-w-prose text-lg">{caseStatusHelp[view.status]}</p>
       </div>
-      {error && <p role="alert" className="rounded-md bg-open-soft px-4 py-3 text-open">{error}</p>}
-      {stale && <p role="status" className="rounded-md bg-unknown-soft px-4 py-3 text-unknown">Could not refresh. This is the last known state. Trying again.</p>}
+      {error && <p role="alert" className="rounded-lg bg-open-soft px-4 py-3 text-open">{error}</p>}
+      {stale && <p role="status" className="rounded-lg bg-unknown-soft px-4 py-3 text-unknown">Could not refresh. This is the last known state. Trying again.</p>}
       {screen === "review" && <PlanReview actions={actions} />}
       {screen === "run" && <RunView actions={actions} />}
       {screen === "report" && <ReportScreen view={view} busy={actions.busy} onVerify={() => actions.run(() => client.verify(view.id))} />}

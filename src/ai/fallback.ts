@@ -3,11 +3,11 @@ import type { Facts, pauseReasons } from "./facts";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const help: Record<(typeof pauseReasons)[number], string> = {
-  reconnect: "Reconnect the service, then resume.",
-  permission: "Give the connected account the missing permission, then resume.",
-  conflict: "Check the item, because the service reported a conflict, then resume.",
-  cannot_verify: "The service could not be read. Resume to try again.",
-  other: "Read the reason on the step, then resume or skip it.",
+  reconnect: "Reconnect the service, then continue.",
+  permission: "Give the connected account the missing permission, then continue.",
+  conflict: "Check the item, because the service reported a conflict, then continue.",
+  cannot_verify: "The service could not be read. Continue to try again.",
+  other: "Read the reason on the step, then continue or skip it.",
 };
 
 export function fixedText(facts: Facts): string {

@@ -1,13 +1,18 @@
 import { SignOutButton } from "@clerk/nextjs";
+import { primaryButton } from "./styles";
 
 export function AccessDenied({ reason }: { reason: string }) {
+  const canSignOut = process.env.AUTH_MODE === "clerk";
   return (
-    <div className="max-w-xl rounded-lg border border-line bg-surface p-6">
+    <div className="max-w-xl">
       <h1>You cannot open this page</h1>
-      <p className="mt-2 text-muted">{reason}</p>
-      {process.env.AUTH_MODE === "clerk" && (
+      <p className="mt-3">{reason}</p>
+      <p className="mt-2 text-muted">{canSignOut
+        ? "Sign out, then sign in with an admin account. If you need access, ask the person who set up ExitProof to add you."
+        : "Ask the person who set up ExitProof to check the sign-in settings."}</p>
+      {canSignOut && (
         <SignOutButton>
-          <button type="button" className="mt-4 rounded border border-line px-4 py-2 font-medium">Sign out</button>
+          <button type="button" className={`${primaryButton} mt-6`}>Sign out</button>
         </SignOutButton>
       )}
     </div>

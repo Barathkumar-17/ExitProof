@@ -19,7 +19,7 @@ docker compose up --build
 Open `http://localhost:3000`, then:
 
 1. Choose **Offboard someone**, then **Fill in sample people**, then **Find their access**.
-2. Tick the `old-laptop` deploy key. Leave `legacy-server` unticked.
+2. Choose **Delete** for the `old-laptop` deploy key. Leave `legacy-server` on **Keep**.
 3. Choose **Show final list**, then **Approve and remove access**.
 4. Read the report: eight items `closed`, and `legacy-server` `unknown` because nobody knows who added it and it was not deleted.
 
