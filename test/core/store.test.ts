@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, beforeEach, test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
@@ -56,6 +56,19 @@ async function claim() {
   assert.ok(step);
   return step;
 }
+
+test("a claim cannot record work for another case or target", async () => {
+  const step = await claim();
+  for (const altered of [
+    { ...step, caseId: second },
+    { ...step, target: { actionId: "GH1" as const, params: { org: "other", username: "leaver" } } },
+  ]) {
+    await assert.rejects(store.beginAttempt(altered), StaleLease);
+    await assert.rejects(store.move(altered, "done"), StaleLease);
+  }
+  assert.deepEqual(await rows("SELECT state, attempts FROM steps"), [{ state: "running", attempts: 0 }]);
+  assert.deepEqual(await rows("SELECT type FROM events"), [{ type: "step.claimed" }]);
+});
 
 test("step claims and their events use the case linked by the plan", async () => {
   const planId = randomUUID();

@@ -105,7 +105,7 @@ export class PostgresStore implements StepStore {
         RETURNING p.case_id`,
       [step.target.actionId, step.id, step.leaseVersion, step.attempts, target]);
       const row = rows[0];
-      if (!row) throw new StaleLease();
+      if (!row || ("caseId" in step && step.caseId !== row.case_id)) throw new StaleLease();
       const attemptId = randomUUID();
       const hash = createHash("sha256").update(target).digest("hex");
       // The step row is locked. Resume resets its retry budget, never the audit sequence.
@@ -134,14 +134,17 @@ export class PostgresStore implements StepStore {
         FOR UPDATE OF c FOR SHARE OF p`, [step.id]);
       if (!rows[0]) throw new StaleLease();
       const caseId = z.uuid().parse(rows[0].id);
+      if ("caseId" in step && step.caseId !== caseId) throw new StaleLease();
       const saved = await tx.query(`
         UPDATE steps SET state = $1, reason = $2, check_failures = check_failures + $3,
           next_run_at = clock_timestamp() + $4::bigint * interval '1 millisecond',
           updated_at = clock_timestamp()
         WHERE id = $5 AND lease_version = $6 AND lease_until > clock_timestamp()
-          AND state = $7 AND attempts IN ($8::int, $8::int + 1) RETURNING attempts`,
+          AND state = $7 AND attempts IN ($8::int, $8::int + 1)
+          AND target_state = $9::jsonb AND action_id = $10 RETURNING attempts`,
       [to, detail.reason ?? null, detail.checkFailed ? 1 : 0, detail.delayMs ?? 0,
-        step.id, step.leaseVersion, step.state, step.attempts]);
+        step.id, step.leaseVersion, step.state, step.attempts,
+        JSON.stringify(targetSchema.parse(step.target)), step.target.actionId]);
       if (!saved.rows[0]) throw new StaleLease();
 
       // A reclaimed step can have an unfinished attempt from an earlier lease.
