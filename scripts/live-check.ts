@@ -3,7 +3,7 @@
 import { fileURLToPath } from "node:url";
 import { ProviderReadError, providers, type AdapterRegistry, type Provider } from "../src/core/contracts";
 import { createAdaptersFromRouter, validateProduckMcpUrl } from "../src/providers";
-import { createProduckMcpTransport, createRouterClient, type RouterClient, type RouterRequest } from "../src/router";
+import { createProduckMcpTransport, createRouterClient, redactSecrets, RouterError, type RouterClient, type RouterRequest } from "../src/router";
 
 export type LiveCheckResult = Readonly<{
   ok: boolean;
@@ -82,7 +82,13 @@ export async function diagnoseReadRoutes(
     { route: "clerk.user.list", query: { limit: 1 } },
     ...(clerkUserId ? [{ route: "clerk.user.get" as const, pathParams: { user_id: clerkUserId } }] : []),
     { route: "asana.user.get", pathParams: { user_gid: "me" } },
-    ...(workspaceGid ? [{ route: "asana.workspace.members" as const, pathParams: { workspace_gid: workspaceGid }, query: { limit: 1 } }] : []),
+    ...(workspaceGid
+      ? [{
+          route: "asana.workspace.members" as const,
+          pathParams: { workspace_gid: workspaceGid },
+          query: { limit: 100, opt_fields: "gid,is_active,is_admin,user.gid,user.name,user.email" },
+        }]
+      : []),
     ...(taskGid ? [{ route: "asana.task.get" as const, pathParams: { task_gid: taskGid } }] : []),
   ];
 
@@ -96,8 +102,12 @@ export async function diagnoseReadRoutes(
           ? `keys:${Object.keys(res.data as Record<string, unknown>).slice(0, 6).join(",")}`
           : typeof res.data;
       log(`  ${res.status >= 200 && res.status < 300 ? "PASS" : "FAIL"}  ${req.route}  status=${res.status}${res.truncated ? " TRUNCATED" : ""}  ${shape}`);
-    } catch {
-      log(`  FAIL  ${req.route}  status=router_error`);
+    } catch (error) {
+      const code = error instanceof RouterError ? error.code : "unknown";
+      const raw = error instanceof Error ? error.message : String(error);
+      const secrets = env.PRODUCK_API_KEY ? [env.PRODUCK_API_KEY] : [];
+      const safe = redactSecrets(raw, secrets).slice(0, 120);
+      log(`  FAIL  ${req.route}  status=router_error code=${code} detail=${safe}`);
     }
   }
 }
