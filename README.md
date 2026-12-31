@@ -1,10 +1,10 @@
 # ExitProof
 
-Someone is leaving. ExitProof removes their access across GitHub, Clerk and Asana, hands over their work, and checks that each access path is closed.
+ExitProof helps an admin offboard one person across GitHub, Clerk and Asana. Review the proposed changes, choose which deploy keys to delete and approve the plan. ExitProof hands over open work and reads each service again to show which access paths are closed, still open or unknown.
 
 Removing an account is not always enough. A deploy key that person added belongs to the repository, not to them, so it can keep working.
 
-**Today this runs with simulated services.** The live GitHub, Clerk and Asana connections are not built yet. See [Live and simulated](#live-and-simulated).
+**The Docker demo uses simulated services.** You can try the complete workflow and crash recovery without credentials. All three Produck adapters are implemented. [Live end-to-end verification is pending](#live-and-simulated).
 
 ## Run the demo
 
@@ -16,27 +16,33 @@ cd ExitProof
 docker compose up --build
 ```
 
-Open `http://localhost:3000`, then:
+Open [localhost:3000](http://localhost:3000) and follow these steps.
 
 1. Choose **Offboard someone**, then **Fill in sample people**, then **Find their access**.
 2. Choose **Delete** for the `old-laptop` deploy key. Leave `legacy-server` on **Keep**.
 3. Choose **Show final list**, then **Approve and remove access**.
-4. Read the report: eight items `closed`, and `legacy-server` `unknown` because nobody knows who added it and it was not deleted.
+4. Check the report. Expect eight items marked `closed` and one marked `unknown`. The retained `legacy-server` key has no known creator, so the case finishes as `complete_with_gaps`.
 
-Stop with `Ctrl+C`. Start again from an empty database with `docker compose down -v`.
+Stop with `Ctrl+C`. **`docker compose down -v` deletes all saved demo cases.** Use it before starting the crash demo or when replacing old cases that used Asana workspace removal.
 
-### Break it on purpose
+### Test crash recovery
 
-Crash the worker right after it deletes a key. It restarts, reads first, and does not delete twice.
+Run the following commands, then repeat the sample case above. The worker crashes immediately after deleting `old-laptop`. Once its claim expires, the restarted worker reads the key list and finishes without deleting the key twice. Expect the same eight closed items and one unknown.
 
 ```bash
 docker compose down -v
 DEMO_FAULT=crash_after_write:GH3 docker compose up --build
 ```
 
-In PowerShell: `$env:DEMO_FAULT="crash_after_write:GH3"; docker compose up --build`, then `Remove-Item Env:DEMO_FAULT` afterwards.
+In PowerShell, use the following commands instead.
 
-The case pauses at that step until the worker's claim on it runs out, then finishes. You can also stop and start the worker while the app stays up: `docker compose stop worker`, then `docker compose start worker`.
+```powershell
+docker compose down -v
+$env:DEMO_FAULT = "crash_after_write:GH3"
+docker compose up --build
+```
+
+After the test, press `Ctrl+C`. In PowerShell, run `Remove-Item Env:DEMO_FAULT`. Start normally with `docker compose up --build` to clear the fault from the worker.
 
 ## How it works
 
@@ -44,39 +50,43 @@ The case pauses at that step until the worker's claim on it runs out, then finis
 Web app and API  ->  Case service  ->  Postgres  <-  Worker and verifier
                                                         |
                                               Provider adapters
-                                        (simulated today; Produck planned)
+                                         (simulated or via Produck)
 ```
 
 - **Approval first.** No write runs without an approved, current plan. Changing a key choice makes a new plan.
 - **Access before handover**, within each service. One failing service does not stop another.
 - **Read before retry.** After an unclear write result, the worker reads before trying again.
-- **Proof, not hope.** A successful write is never called closed. Only a later read can do that. Missing evidence is `unknown`.
+- **Independent verification.** Only a later read can establish `closed`. Missing evidence means `unknown`.
 - **AI only explains.** It receives action names, statuses, counts and reason codes, never names, emails, titles or evidence. It cannot approve, run or choose anything. Without it, the app shows fixed text.
 
 The exact rules are in [docs/SPEC.md](docs/SPEC.md) and [docs/CONTRACTS.md](docs/CONTRACTS.md).
 
 ## Produck
 
-The design sends every live GitHub, Clerk and Asana call through Produck's MCP router, using `search` and `execute`, from one folder (`src/router/`). **This part is not built or tested yet.** [docs/PROBE-RESULTS.md](docs/PROBE-RESULTS.md) records what has been checked.
+The live adapters use Produck’s MCP `search` and `execute` tools through [the router](src/router/). The [integration tests](test/core/integration.test.ts) exercise the adapters with a fake transport. [Probe results](docs/PROBE-RESULTS.md) document individual live calls.
+
+| Service | What the plan can do |
+| --- | --- |
+| GitHub | Remove organization membership, delete selected deploy keys and reassign open issues or pull requests |
+| Clerk | Ban the user and revoke sessions |
+| Asana | Remove membership in one private project and reassign open tasks |
+
+For Asana, the connected user must be active and own the project. ExitProof marks project access `closed` only when a fresh, trusted read confirms that the project is private and the leaver is absent from its member list. A non-private project can never receive a `closed` verdict.
 
 ## Reliability
 
-From [docs/RELIABILITY.md](docs/RELIABILITY.md), measured on simulated services:
+On December 31, 2026, **24 of 24 full-system fault runs passed** on [`76b66e5`](https://github.com/Barathkumar-17/ExitProof/commit/76b66e54caec9f1e1d68fbf219328ade6d554bcf). Six faults were tested across four actions with simulated services. No run produced an extra write or a false closure.
 
-- Six faults across four actions: 24 of 24 runs passed on commit `03d422e`, in each of three consecutive runs.
-- No extra writes and no false closures in those runs.
-- A cross-check against PostgreSQL 17 in Docker passed 33 of 33 tests.
-
-These runs do not measure live provider behaviour, wall-clock delays or screen interactions. An earlier revision failed one test; the report explains it.
+Both clean-clone Docker runs produced eight closed items and one unknown. The crash run recorded one worker restart and one deploy-key deletion. These runs exercised the local API and database. See the [reliability report](docs/RELIABILITY.md) for the fault matrix, an earlier failure and test boundaries.
 
 ## Live and simulated
 
 | Part | State |
 | --- | --- |
 | Web app, approval, worker, recovery, verification | Works with simulated services |
-| Clerk sign-in for the admin | Built. Without a session the app refuses access; try a real sign-in with your own keys |
-| AI explanations | Optional. Tried with Groq; fixed text without it |
-| GitHub, Clerk and Asana through Produck | **Not built yet** |
+| Clerk sign-in for the admin | Clerk mode requires a signed-in admin. The local Docker demo uses development authentication. |
+| AI explanations | Optional. The app uses fixed text when AI is unavailable. |
+| GitHub, Clerk and Asana through Produck | All eight integration tests passed with a fake transport. A full live case is still pending. |
 
 The header of every page says whether you are seeing sample data, simulated services or live services.
 
@@ -101,10 +111,10 @@ Never commit `.env` or paste keys into a chat.
 
 ## Limits
 
-- One GitHub organization and repository, one Clerk instance and one Asana workspace.
-- Outside-collaborator access and copied data are not checked.
+- One GitHub organization and repository, one Clerk instance and one private Asana project.
+- Checks exclude Asana workspace membership, access as a task collaborator, GitHub outside-collaborator access and copied data.
 - No bulk offboarding, HR triggers or other services.
-- A local demo, not a hosted product. Use test accounts and dummy data only.
+- Run the demo locally with test accounts and dummy data only.
 
 ## Team
 
