@@ -2,7 +2,7 @@ import { reportFacts } from "../../ai/facts";
 import type { ReportView } from "../../core/api";
 import { explainFacts } from "../explain-action";
 import { actionLabels, providerNames, verdictStyles } from "../labels";
-import { formatTime, sortByVerdict } from "../view";
+import { checkReasonText, formatTime, sortByVerdict } from "../view";
 import { Explanation } from "./explanation";
 import { StatusBadge } from "./status-badge";
 import { panel, rows } from "./styles";
@@ -36,8 +36,8 @@ export function ReportBody({ report }: { report: ReportView }) {
             <div className="text-sm">
               {item.result ? (
                 <>
-                  <p>{item.result.reason}</p>
-                  <p className="text-muted">Evidence: {item.result.evidence}</p>
+                  <p>{checkReasonText(item.result.reason)}</p>
+                  <p className="text-muted">Evidence: {item.result.evidence || "none"}</p>
                   <p className="text-muted">Checked {formatTime(item.result.checkedAt)}</p>
                 </>
               ) : <p className="text-muted">Not checked yet.</p>}

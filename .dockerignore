@@ -1,0 +1,16 @@
+# Leave everything out, then list what the app needs.
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!next.config.mjs
+!postcss.config.mjs
+!proxy.ts
+!app
+!src
+!worker
+# Never, even inside a listed folder.
+**/.env*
+**/*.env
+**/*.pem
+**/demo_key*

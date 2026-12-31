@@ -2,13 +2,19 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { createCaseSchema } from "../../core/api";
-import { panel, primaryButton } from "./styles";
+import { panel, primaryButton, secondaryButton } from "./styles";
 import { client } from "./use-case";
 
 const people = [["leaver", "Person leaving"], ["successor", "Successor"]] as const;
 const fields = [["name", "Name", "text", "off"], ["email", "Email", "email", "off"], ["githubUsername", "GitHub username", "text", "off"]] as const;
 
-export function NewCaseForm() {
+/** The only people the simulated services know. */
+const samples: Record<string, string> = {
+  "leaver.name": "Sample Leaver", "leaver.email": "leaver@example.com", "leaver.githubUsername": "leaver-gh",
+  "successor.name": "Sample Successor", "successor.email": "successor@example.com", "successor.githubUsername": "successor-gh",
+};
+
+export function NewCaseForm({ simulated = false }: { simulated?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +50,16 @@ export function NewCaseForm() {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mt-6 max-w-3xl space-y-6">
+    <form onSubmit={submit} method="post" noValidate className="mt-6 max-w-3xl space-y-6">
+      {simulated && (
+        <div className={`${panel} flex flex-wrap items-center gap-3 px-4 py-3`}>
+          <p>Simulated services know only two sample people.</p>
+          <button type="button" className={secondaryButton} onClick={(event) => {
+            const form = event.currentTarget.form!;
+            for (const [name, value] of Object.entries(samples)) (form.elements.namedItem(name) as HTMLInputElement).value = value;
+          }}>Fill in sample people</button>
+        </div>
+      )}
       {error && <p role="alert" className="rounded-md bg-open-soft px-4 py-3 text-open">{error}</p>}
       <div className="grid gap-6 sm:grid-cols-2">
         {people.map(([role, title]) => (

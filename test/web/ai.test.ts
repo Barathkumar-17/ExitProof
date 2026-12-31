@@ -7,6 +7,7 @@ import { FixtureCaseService, sampleCase, stateExamples } from "../../src/service
 import { aiConfig, explain } from "../../src/ai/explain";
 import { factsSchema, pauseFacts, planFacts, reportFacts, type Facts } from "../../src/ai/facts";
 import { fixedText } from "../../src/ai/fallback";
+import { userMessage } from "../../src/ai/message";
 import { Explanation } from "../../src/web/ui/explanation";
 
 const env = { AI_BASE_URL: "https://ai.invalid/v1/", AI_API_KEY: "test-key", AI_MODEL: "test-model" };
@@ -72,7 +73,7 @@ test("a valid AI reply is used, and only the facts are sent", async () => {
   assert.deepEqual(result, { source: "ai", text: "The plan makes two changes." });
   assert.equal(url, "https://ai.invalid/v1/chat/completions");
   assert.equal(auth, "Bearer test-key");
-  assert.deepEqual(JSON.parse(JSON.parse(body).messages[1].content), facts);
+  assert.equal(JSON.parse(body).messages[1].content, userMessage(facts));
 });
 
 test("bad AI output, errors and slow replies all fall back to fixed text", async () => {
@@ -100,4 +101,12 @@ test("the screen shows fixed text at once and only labels AI text as AI", async 
   const html = renderToStaticMarkup(createElement(Explanation, { facts, request: async () => ({ source: "ai" as const, text: "x" }) }));
   assert.ok(html.includes("Summary"));
   assert.ok(!html.includes("AI explanation"));
+});
+
+test("the model gets action names, not codes, and nothing from the case", async () => {
+  for (const facts of await allFacts()) {
+    const sent = userMessage(facts);
+    assert.doesNotMatch(sent, /GH[134]|CL1|AS[12]|Sample|example\.com|Fix login|old-laptop|Launch list/);
+    assert.ok(sent.includes(fixedText(facts)));
+  }
 });

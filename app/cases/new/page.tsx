@@ -9,7 +9,7 @@ export default async function NewCasePage() {
     <>
       <h1>New case</h1>
       <p className="mt-1 max-w-prose text-muted">Enter who is leaving and who takes over. ExitProof then reads their access. Nothing changes until you approve a plan.</p>
-      <NewCaseForm />
+      <NewCaseForm simulated={process.env.PROVIDER_MODE !== "live"} />
     </>
   );
 }

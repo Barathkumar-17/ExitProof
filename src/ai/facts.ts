@@ -10,7 +10,7 @@ export const pauseReasons = ["reconnect", "permission", "conflict", "cannot_veri
 export const factsSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("plan"), steps: z.array(z.strictObject({ action, count })).max(6), keysKept: count, warningCount: count }),
   z.strictObject({ kind: z.literal("pause"), steps: z.array(z.strictObject({ action, provider: z.enum(providers), reason: z.enum(pauseReasons), attempts: count })).min(1).max(50) }),
-  z.strictObject({ kind: z.literal("report"), closed: count, stillOpen: count, unknown: count, open: z.array(z.strictObject({ action, verdict: z.enum(["still_open", "unknown"]), count })).max(12) }),
+  z.strictObject({ kind: z.literal("report"), closed: count, stillOpen: count, unknown: count, notClosed: z.array(z.strictObject({ action, verdict: z.enum(["still_open", "unknown"]), count })).max(12) }),
 ]);
 export type Facts = z.infer<typeof factsSchema>;
 
@@ -43,9 +43,9 @@ export function pauseFacts(view: CaseView): Extract<Facts, { kind: "pause" }> | 
 }
 
 export function reportFacts(report: ReportView): Extract<Facts, { kind: "report" }> {
-  const open = report.items.flatMap((i) => {
+  const notClosed = report.items.flatMap((i) => {
     const verdict = i.result?.verdict ?? "unknown";
     return verdict === "closed" ? [] : [{ action: i.actionId, verdict }];
   });
-  return { kind: "report", closed: report.counts.closed, stillOpen: report.counts.still_open, unknown: report.counts.unknown, open: tally(open) };
+  return { kind: "report", closed: report.counts.closed, stillOpen: report.counts.still_open, unknown: report.counts.unknown, notClosed: tally(notClosed) };
 }

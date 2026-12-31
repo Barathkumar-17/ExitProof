@@ -6,7 +6,7 @@ import { caseStatuses, type CaseView, type ReportView, verdicts } from "../../sr
 import { stepStates } from "../../src/core/contracts";
 import { FixtureCaseService, stateExamples } from "../../src/services/fixture-service";
 import { caseStatusHelp, stepStateHelp, verdictStyles } from "../../src/web/labels";
-import { pausedProviders, reasonText, sortByVerdict, waitText } from "../../src/web/view";
+import { checkReasonText, pausedProviders, reasonText, sortByVerdict, waitText } from "../../src/web/view";
 import { ReportBody } from "../../src/web/ui/report-body";
 import { RunView } from "../../src/web/ui/run-view";
 
@@ -66,4 +66,12 @@ test("a mixed run shows waits, checks and failures, with nothing to resume or sk
   const html = run(example("example-mixed"));
   for (const text of ["Waiting to retry", "Tries again", "Checking result", "Not completed", "retry limit"]) assert.ok(html.includes(text), text);
   assert.doesNotMatch(html, /Resume |Skip this step/);
+});
+
+test("the verifier's reason codes are shown as sentences", () => {
+  for (const code of ["at_target", "not_at_target", "unknown_owner", "reconnect", "permission", "read_error", "unavailable", "missing_evidence", "invalid_target", "rate_limit"]) {
+    assert.doesNotMatch(checkReasonText(code), /_/);
+    assert.notEqual(checkReasonText(code), code);
+  }
+  assert.equal(checkReasonText("Fresh read confirms closure."), "Fresh read confirms closure.");
 });

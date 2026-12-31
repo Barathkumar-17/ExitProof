@@ -49,3 +49,18 @@ export function waitText(nextRunAt: string, now: number | null): string {
   const seconds = Math.ceil((Date.parse(nextRunAt) - now) / 1000);
   return seconds > 0 ? `Tries again in ${seconds} ${seconds === 1 ? "second" : "seconds"}, at ${at}.` : "Next try is due now.";
 }
+
+const checkReasons: Record<string, string> = {
+  at_target: "A fresh read shows the access is gone or the work has moved.",
+  not_at_target: "A fresh read shows it is unchanged.",
+  unknown_owner: "The service does not say who added this, so it cannot be called closed.",
+  reconnect: "The service connection needs to be reconnected before this can be read.",
+  permission: "The connected account lacks permission to read this.",
+  read_error: "The service could not be read.",
+  unavailable: "The service was not available to read.",
+  missing_evidence: "The read returned no evidence.",
+  invalid_target: "The saved record does not match what was approved.",
+};
+/** The database service saves reason codes. The sample service writes sentences, which pass through. */
+export const checkReasonText = (reason: string) =>
+  checkReasons[reason] ?? (reason.includes("_") ? `Reason: ${reason.replaceAll("_", " ")}.` : reason);
