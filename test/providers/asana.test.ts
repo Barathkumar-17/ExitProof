@@ -144,3 +144,37 @@ test("createAvailableLiveAdapters returns all three adapters when configured", (
   assert.ok(adapters.clerk);
   assert.ok(adapters.asana);
 });
+
+test("asana rejects empty workspaceGid and fails closed on pagination cap or truncation", async () => {
+  assert.throws(() => createAsanaAdapter(makeFakeAsanaRouter().router, { workspaceGid: "  " }));
+
+  const endlessRouter: RouterClient = {
+    async call<T = unknown>(req: RouterRequest): Promise<RouterResponse<T>> {
+      const next = String(Number(req.query?.offset ?? 0) + 1);
+      return {
+        status: 200,
+        data: { data: [], next_page: { offset: next } } as T,
+      };
+    },
+  };
+  assert.deepEqual(
+    await createAsanaAdapter(endlessRouter, { workspaceGid: "ws_1" }).observe({
+      actionId: "AS1",
+      params: { workspaceGid: "ws_1", userGid: "u_leaver" },
+    }),
+    { kind: "inconclusive", reason: "pagination_limit_reached" },
+  );
+
+  const truncRouter: RouterClient = {
+    async call<T = unknown>(): Promise<RouterResponse<T>> {
+      return { status: 200, data: { data: [] } as T, truncated: true };
+    },
+  };
+  assert.deepEqual(
+    await createAsanaAdapter(truncRouter, { workspaceGid: "ws_1" }).observe({
+      actionId: "AS1",
+      params: { workspaceGid: "ws_1", userGid: "u_leaver" },
+    }),
+    { kind: "inconclusive", reason: "response_truncated" },
+  );
+});

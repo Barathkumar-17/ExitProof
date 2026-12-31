@@ -51,6 +51,10 @@ function dataEnvelope<T>(itemSchema: z.ZodType<T>) {
 }
 
 export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterConfig): ProviderAdapter {
+  const workspaceGid = config.workspaceGid.trim();
+  if (!workspaceGid) {
+    throw new Error("Asana adapter requires a non-empty workspaceGid.");
+  }
   const pageSize = config.pageSize ?? 100;
 
   async function listAllMemberships(): Promise<Array<z.infer<typeof membershipSchema>>> {
@@ -60,7 +64,7 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
     for (let page = 0; page < MAX_PAGES; page++) {
       const res = await router.call({
         route: "asana.workspace.members",
-        pathParams: { workspace_gid: config.workspaceGid },
+        pathParams: { workspace_gid: workspaceGid },
         query: {
           limit: pageSize,
           opt_fields: "gid,is_active,is_admin,user.gid,user.name,user.email",
@@ -70,13 +74,14 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
       if (res.status < 200 || res.status >= 300) {
         throw mapReadFailureToProviderError("asana", res);
       }
+      if (res.truncated) throw new ProviderReadError("asana", "unavailable");
       const parsed = schema.safeParse(res.data);
       if (!parsed.success) throw new ProviderReadError("asana", "unavailable");
       out.push(...parsed.data.data);
       offset = parsed.data.next_page?.offset;
-      if (!offset) break;
+      if (!offset) return out;
     }
-    return out;
+    throw new ProviderReadError("asana", "unavailable");
   }
 
   async function listAllTasks(assigneeGid: string): Promise<Array<z.infer<typeof taskSchema>>> {
@@ -87,7 +92,7 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
       const res = await router.call({
         route: "asana.task.list",
         query: {
-          workspace: config.workspaceGid,
+          workspace: workspaceGid,
           assignee: assigneeGid,
           completed_since: "now",
           limit: pageSize,
@@ -98,13 +103,14 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
       if (res.status < 200 || res.status >= 300) {
         throw mapReadFailureToProviderError("asana", res);
       }
+      if (res.truncated) throw new ProviderReadError("asana", "unavailable");
       const parsed = schema.safeParse(res.data);
       if (!parsed.success) throw new ProviderReadError("asana", "unavailable");
       out.push(...parsed.data.data);
       offset = parsed.data.next_page?.offset;
-      if (!offset) break;
+      if (!offset) return out;
     }
-    return out;
+    throw new ProviderReadError("asana", "unavailable");
   }
 
   return {
@@ -119,6 +125,7 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
       if (meRes.status < 200 || meRes.status >= 300) {
         throw mapReadFailureToProviderError("asana", meRes);
       }
+      if (meRes.truncated) throw new ProviderReadError("asana", "unavailable");
       const me = dataEnvelope(asanaUserSchema).safeParse(meRes.data);
       if (!me.success) throw new ProviderReadError("asana", "unavailable");
 
@@ -139,9 +146,12 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
       if (!targetEmail) return [];
       const memberships = await listAllMemberships();
       const matches: IdentityMatch[] = [];
+      const seen = new Set<string>();
       for (const m of memberships) {
+        if (seen.has(m.user.gid)) continue;
         const email = m.user.email?.trim();
         if (email && email.toLowerCase() === targetEmail) {
+          seen.add(m.user.gid);
           matches.push({
             providerUserId: m.user.gid,
             label: email,
@@ -202,6 +212,7 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
         if (target.actionId === "AS1") {
           const schema = pageEnvelope(membershipSchema);
           let offset: string | undefined;
+          let complete = false;
           for (let page = 0; page < MAX_PAGES; page++) {
             const res = await router.call({
               route: "asana.workspace.members",
@@ -215,6 +226,7 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
             if (res.status < 200 || res.status >= 300) {
               return mapReadOutcome(res);
             }
+            if (res.truncated) return { kind: "inconclusive", reason: "response_truncated" };
             const parsed = schema.safeParse(res.data);
             if (!parsed.success) return { kind: "inconclusive", reason: "invalid_membership_response" };
             const hit = parsed.data.data.find((m) => m.user.gid === target.params.userGid);
@@ -224,7 +236,13 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
                 : { kind: "not_at_target", evidence: "Workspace membership is still active." };
             }
             offset = parsed.data.next_page?.offset;
-            if (!offset) break;
+            if (!offset) {
+              complete = true;
+              break;
+            }
+          }
+          if (!complete) {
+            return { kind: "inconclusive", reason: "pagination_limit_reached" };
           }
           // Every page of the workspace membership list was read cleanly and the user was absent.
           return { kind: "at_target", evidence: "User is absent from a trusted workspace membership read." };
@@ -239,6 +257,7 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
           if (res.status < 200 || res.status >= 300) {
             return mapReadOutcome(res);
           }
+          if (res.truncated) return { kind: "inconclusive", reason: "response_truncated" };
           const parsed = dataEnvelope(taskSchema).safeParse(res.data);
           if (!parsed.success) return { kind: "inconclusive", reason: "invalid_task_response" };
           const currentAssignee = parsed.data.data.assignee?.gid ?? null;
@@ -283,7 +302,7 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
             pathParams: { task_gid: target.params.taskGid },
             query: { opt_fields: "gid,assignee.gid" },
           });
-          if (readRes.status < 200 || readRes.status >= 300) return { kind: "uncertain" };
+          if (readRes.status < 200 || readRes.status >= 300 || readRes.truncated) return { kind: "uncertain" };
           const parsed = dataEnvelope(taskSchema).safeParse(readRes.data);
           if (!parsed.success) return { kind: "uncertain" };
           if (parsed.data.data.assignee?.gid !== target.params.successorGid) {
