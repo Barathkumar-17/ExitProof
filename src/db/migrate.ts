@@ -8,6 +8,11 @@ export async function migrate(db: Database) {
     await tx.query("SELECT pg_advisory_xact_lock(hashtext('exitproof.schema'))");
     const { rows } = await tx.query("SELECT to_regclass('cases') IS NOT NULL AS installed");
     if (!rows[0]?.installed) await tx.query(schema);
+    await tx.query("CREATE TABLE IF NOT EXISTS schema_updates (version text PRIMARY KEY, installed_at timestamptz DEFAULT now())");
+    for (const version of ["001-scans"]) {
+      const result = await tx.query("INSERT INTO schema_updates(version) VALUES ($1) ON CONFLICT DO NOTHING RETURNING version", [version]);
+      if (result.rows.length) await tx.query(readFileSync(new URL(`./migrations/${version}.sql`, import.meta.url), "utf8"));
+    }
   });
 }
 

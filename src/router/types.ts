@@ -19,6 +19,8 @@ export type AllowedRoute = Readonly<{
 export type RouteName =
   | "github.me"
   | "github.repo.get"
+  | "github.repo.list"
+  | "github.outside.list"
   | "github.member.get"
   | "github.member.list"
   | "github.invitation.list"

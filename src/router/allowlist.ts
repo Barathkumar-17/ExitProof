@@ -3,6 +3,8 @@ import type { AllowedRoute, HttpMethod, RouteName } from "./types";
 
 const ROUTES: readonly AllowedRoute[] = [
   // GitHub
+  { name: "github.repo.list", provider: "github", method: "GET", pathShape: "/orgs/{}/repos", pathTemplate: "/orgs/{org}/repos", searchQuery: "list organization repositories", write: false },
+  { name: "github.outside.list", provider: "github", method: "GET", pathShape: "/orgs/{}/outside_collaborators", pathTemplate: "/orgs/{org}/outside_collaborators", searchQuery: "list outside collaborators for an organization", write: false },
   { name: "github.me", provider: "github", method: "GET", pathShape: "/user", pathTemplate: "/user", searchQuery: "users get authenticated", write: false },
   { name: "github.repo.get", provider: "github", method: "GET", pathShape: "/repos/{}/{}", pathTemplate: "/repos/{owner}/{repo}", searchQuery: "repos/get", write: false },
   { name: "github.member.list", provider: "github", method: "GET", pathShape: "/orgs/{}/members", pathTemplate: "/orgs/{org}/members", searchQuery: "list organization members", write: false },

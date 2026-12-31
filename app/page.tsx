@@ -4,7 +4,7 @@ import { pageAdmin } from "../src/web/page-guard";
 import { AccessDenied } from "../src/web/ui/access-denied";
 import { CasesList } from "../src/web/ui/cases-list";
 import { HowItWorks, KeyExample } from "../src/web/ui/how-it-works";
-import { primaryButton } from "../src/web/ui/styles";
+import { primaryButton, secondaryButton } from "../src/web/ui/styles";
 
 export const metadata = { title: "Offboardings" };
 
@@ -18,7 +18,10 @@ export default async function CasesPage() {
         <div>
           <h1>Someone leaving? Remove their access and prove it.</h1>
           <p className="mt-4 max-w-prose text-muted">Removing an account is not always enough. ExitProof finds the keys, accounts and work they still hold, removes what you approve, then checks again.</p>
-          <Link href="/cases/new" className={`${primaryButton} mt-6`}>Offboard someone</Link>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/cases/new" className={primaryButton}>Offboard someone</Link>
+            <Link href="/scans" className={secondaryButton}>Scan for ghost access</Link>
+          </div>
         </div>
         <KeyExample />
       </div>
