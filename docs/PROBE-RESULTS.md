@@ -16,7 +16,7 @@ Bowsi owns this file. Do not paste keys, emails or full responses.
 | Same key clones after member removal | Not tested | Waiting for P2. |
 | `added_by` remains after removal | Not tested | Waiting for P2. |
 | Assignees after removal | Not tested | Waiting for P2. |
-| MCP `execute` example works | Partial | `scripts/describe-router.mjs` succeeded and saved `docs/PRODUCK-TOOLS.md`. `scripts/live-check.ts` got `unavailable` on GitHub (fixed: unwrap `{ membership }` and `{ deploy_keys }`) and `reconnect` (`401`) on Clerk and Asana. Re-run after pulling the GitHub envelope fix. |
+| MCP `execute` example works | Passing for connections (3/3) | `scripts/describe-router.mjs` succeeded and saved `docs/PRODUCK-TOOLS.md`. `scripts/live-check.ts` passes `checkConnection()` for **all 3 services** (GitHub `admin=true`, Clerk `admin=true`, Asana `admin=false` on the free personal workspace) and discovers both GitHub and Asana leaver memberships through MCP `execute`. Clerk user discovery awaits updating `CLERK_TEST_USER_ID` privately. |
 | Status and `Retry-After` are visible | Confirmed (REST envelope) | REST `/api/v1/call` wraps provider responses in HTTP `200` with `{ route_id, status, headers, body, body_truncated, validation_warnings, latency_ms }`. `Retry-After` header propagation not yet triggered by a `429`. |
 | Credits used per search and call | Not measured | Starting balance observed in UI: `500` credits. Check final balance after live tests complete. |
 
@@ -36,7 +36,7 @@ Bowsi owns this file. Do not paste keys, emails or full responses.
 
 ## Decision at C1, 16:30
 
-Pending team confirmation after Produck's `401` fix:
-- **Working now on REST `/api/v1/call`:** GitHub (`member.get`, `key.list`) and Asana (`workspace.members`, `task.get`).
-- **Still returning `401`:** `clerk:get:/users/{user_id}` (REST) and MCP `execute` for Clerk and Asana (`asana:get:/users/me` or MCP auth).
-- **Still returning `404` on private repo:** `github:get:/repos/{owner}/{repo}` (check if run unauthenticated as a public route).
+Reconciled with the latest live read results (still pending final write probe and team sign-off):
+- **GitHub:** REST (`repo.get`, `member.get`, `key.list`) and MCP `execute` (`OK admin=true`, membership discovery) pass. Deploy-key `added_by` is returned as a login string; mixed-case `added_by` now normalizes `originalOwner` to the matched `leaverId`.
+- **Clerk:** Auth fixed via **Connections → Custom Connections → Indexed service** (`OK admin=true` via MCP `execute`, REST reaches real Clerk API). Remaining item: update `CLERK_TEST_USER_ID` privately to the active test user created in the target development instance before running `probe:write` and P7.
+- **Asana:** REST (`workspace.members`, `task.get`) and MCP `execute` discovery pass with explicit `ASANA_ADMIN_GID` (skipping `users/me` `401`). Both members report `is_active: true, is_admin: false` on the free personal workspace, which intentionally blocks planning until an admin workspace is used or the team agrees to switch `AS1` to project removal.
