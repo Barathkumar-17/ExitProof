@@ -5,7 +5,12 @@ import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
-import { createProduckMcpTransport, createRouterClient, type RouterClient } from "../src/router";
+import { createProduckMcpTransport, createRouterClient, redactSecrets, type RouterClient } from "../src/router";
+
+const githubIssueReadSchema = z.object({
+  assignees: z.array(z.object({ login: z.string().min(1) })).optional(),
+  assignee: z.object({ login: z.string().min(1) }).nullable().optional(),
+});
 
 export const resetTargetSchema = z.object({
   githubOwner: z.string().trim().min(1),
@@ -57,6 +62,8 @@ export function assertAllowedTarget(config: ResetConfig): void {
 }
 
 export function buildResetPlan(router: RouterClient, config: ResetConfig): PlannedResetAction[] {
+  const uniqueIssues = [...new Set(config.githubIssueNumbers)];
+  const uniqueTasks = [...new Set(config.asanaTaskGids)];
   const actions: PlannedResetAction[] = [
     {
       service: "clerk",
@@ -73,7 +80,7 @@ export function buildResetPlan(router: RouterClient, config: ResetConfig): Plann
     },
   ];
 
-  for (const issueNumber of config.githubIssueNumbers) {
+  for (const issueNumber of uniqueIssues) {
     actions.push({
       service: "github",
       description: `Reassign ${config.githubOwner}/${config.githubRepo}#${issueNumber} to ${config.githubLeaver}`,
@@ -85,6 +92,23 @@ export function buildResetPlan(router: RouterClient, config: ResetConfig): Plann
         });
         if (addRes.status < 200 || addRes.status >= 300) {
           throw new Error(`GitHub assign on #${issueNumber} failed with status ${addRes.status}.`);
+        }
+        // Confirm leaver is actually assigned before removing successor.
+        const readRes = await router.call({
+          route: "github.issue.get",
+          pathParams: { owner: config.githubOwner, repo: config.githubRepo, issue_number: issueNumber },
+        });
+        if (readRes.status < 200 || readRes.status >= 300 || readRes.truncated) {
+          throw new Error(`GitHub read-back on #${issueNumber} failed before removing successor.`);
+        }
+        const parsed = githubIssueReadSchema.safeParse(readRes.data);
+        if (!parsed.success) {
+          throw new Error(`GitHub read-back on #${issueNumber} returned unexpected data.`);
+        }
+        const logins = new Set((parsed.data.assignees ?? []).map((a) => a.login.toLowerCase()));
+        if (parsed.data.assignee?.login) logins.add(parsed.data.assignee.login.toLowerCase());
+        if (!logins.has(config.githubLeaver.toLowerCase())) {
+          throw new Error(`GitHub did not apply assignee "${config.githubLeaver}" on #${issueNumber}; successor kept.`);
         }
         const remRes = await router.call({
           route: "github.issue.unassign",
@@ -100,7 +124,7 @@ export function buildResetPlan(router: RouterClient, config: ResetConfig): Plann
 
   if (config.asanaLeaverGid) {
     const leaverGid = config.asanaLeaverGid;
-    for (const taskGid of config.asanaTaskGids) {
+    for (const taskGid of uniqueTasks) {
       actions.push({
         service: "asana",
         description: `Reassign Asana task ${taskGid} to ${leaverGid}`,
@@ -134,7 +158,8 @@ export async function runDemoReset(
   router: RouterClient,
   rawConfig: ResetConfig,
   io: ResetIo,
-): Promise<{ executed: number; cancelled: boolean }> {
+  options: { dryRun?: boolean } = {},
+): Promise<{ executed: number; cancelled: boolean; dryRun?: boolean }> {
   const config = resetTargetSchema.parse(rawConfig);
   assertAllowedTarget(config);
   const plan = buildResetPlan(router, config);
@@ -146,6 +171,11 @@ export async function runDemoReset(
   io.log("\nManual steps required after automated reset:");
   for (const line of manualSteps(config)) {
     io.log(`  - ${line}`);
+  }
+
+  if (options.dryRun) {
+    io.log("\nDry run complete. No changes were made.");
+    return { executed: 0, cancelled: false, dryRun: true };
   }
 
   const expected = `RESET ${config.githubOwner}/${config.githubRepo}`;
@@ -188,14 +218,24 @@ async function main(): Promise<void> {
     allowedGithubOwners: owner ? [owner] : [],
     allowedClerkUserIds: clerkUserId ? [clerkUserId] : [],
   };
+  const dryRun = process.argv.includes("--dry-run");
   const transport = createProduckMcpTransport({ apiKey });
   const router = createRouterClient(transport, { secrets: [apiKey] });
   const rl = createInterface({ input: stdin, output: stdout });
   try {
-    await runDemoReset(router, config, {
-      log: (line) => console.log(line),
-      prompt: (q) => rl.question(q),
-    });
+    await runDemoReset(
+      router,
+      config,
+      {
+        log: (line) => console.log(line),
+        prompt: (q) => rl.question(q),
+      },
+      { dryRun },
+    );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(redactSecrets(message, [apiKey]));
+    process.exitCode = 1;
   } finally {
     rl.close();
     await transport.close();

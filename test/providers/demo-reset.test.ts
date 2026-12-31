@@ -17,11 +17,19 @@ const baseConfig: ResetConfig = {
   allowedAsanaTaskGids: ["1001", "1002"],
 };
 
-function makeFakeRouter() {
+function makeFakeRouter(options: { assignIgnored?: boolean } = {}) {
   const calls: RouterRequest[] = [];
   const router: RouterClient = {
     async call<T = unknown>(req: RouterRequest): Promise<RouterResponse<T>> {
       calls.push(req);
+      if (req.route === "github.issue.get") {
+        return {
+          status: 200,
+          data: {
+            assignees: options.assignIgnored ? [{ login: "bowsii" }] : [{ login: "navin-test" }, { login: "bowsii" }],
+          } as T,
+        };
+      }
       return { status: 200, data: { ok: true } as T };
     },
   };
@@ -49,13 +57,17 @@ test("demo reset makes zero writes when confirmation does not match", async () =
   assert.ok(logs.some((l) => l.includes("Admin role")));
 });
 
-test("demo reset executes Clerk unban, GitHub issue handover, and Asana task restore after confirmation", async () => {
+test("demo reset executes Clerk unban, GitHub issue handover with read-back, and Asana task restore after confirmation", async () => {
   const { router, calls } = makeFakeRouter();
   const logs: string[] = [];
-  const result = await runDemoReset(router, baseConfig, {
-    log: (line) => logs.push(line),
-    prompt: async () => "RESET ExitProof-Bowsii/exitproof-demo",
-  });
+  const result = await runDemoReset(
+    router,
+    { ...baseConfig, githubIssueNumbers: ["1", "1", "2"], asanaTaskGids: ["1001", "1001", "1002"] },
+    {
+      log: (line) => logs.push(line),
+      prompt: async () => "RESET ExitProof-Bowsii/exitproof-demo",
+    },
+  );
 
   assert.deepEqual(result, { executed: 5, cancelled: false });
   assert.deepEqual(
@@ -63,13 +75,36 @@ test("demo reset executes Clerk unban, GitHub issue handover, and Asana task res
     [
       "clerk.user.unban",
       "github.issue.assign",
+      "github.issue.get",
       "github.issue.unassign",
       "github.issue.assign",
+      "github.issue.get",
       "github.issue.unassign",
       "asana.task.update",
       "asana.task.update",
     ],
   );
   assert.deepEqual(calls[0]?.pathParams, { user_id: "user_test123" });
-  assert.deepEqual(calls[5]?.body, { data: { assignee: "2001" } });
+  assert.deepEqual(calls[7]?.body, { data: { assignee: "2001" } });
+});
+
+test("demo reset supports --dry-run and keeps successor if GitHub ignores assign", async () => {
+  const dry = makeFakeRouter();
+  const dryResult = await runDemoReset(
+    dry.router,
+    baseConfig,
+    { log: () => {}, prompt: async () => { throw new Error("should not prompt"); } },
+    { dryRun: true },
+  );
+  assert.deepEqual(dryResult, { executed: 0, cancelled: false, dryRun: true });
+  assert.equal(dry.calls.length, 0);
+
+  const ignored = makeFakeRouter({ assignIgnored: true });
+  await assert.rejects(() =>
+    runDemoReset(ignored.router, { ...baseConfig, asanaTaskGids: [] }, {
+      log: () => {},
+      prompt: async () => "RESET ExitProof-Bowsii/exitproof-demo",
+    }),
+  );
+  assert.equal(ignored.calls.some((c) => c.route === "github.issue.unassign"), false);
 });
