@@ -185,3 +185,26 @@ test("validateProduckMcpUrl allows https and local http only", () => {
   assert.throws(() => validateProduckMcpUrl("http://agentic.tryproduck.com/mcp"));
   assert.throws(() => validateProduckMcpUrl("file:///etc/passwd"));
 });
+
+test("asana falls back to explicit adminUserGid only when configured and still enforces is_admin", async () => {
+  const meBlockedRouter: RouterClient = {
+    async call<T = unknown>(req: RouterRequest): Promise<RouterResponse<T>> {
+      if (req.route === "asana.user.get") return { status: 401, data: null as T };
+      return {
+        status: 200,
+        data: {
+          data: [
+            { gid: "m1", is_active: true, is_admin: true, user: { gid: "u_admin", name: "Admin", email: "admin@example.com" } },
+            { gid: "m2", is_active: true, is_admin: false, user: { gid: "u_member", name: "Member", email: "member@example.com" } },
+          ],
+          next_page: null,
+        } as T,
+      };
+    },
+  };
+  await assert.rejects(() => createAsanaAdapter(meBlockedRouter, { workspaceGid: "ws_1" }).checkConnection());
+  const ok = await createAsanaAdapter(meBlockedRouter, { workspaceGid: "ws_1", adminUserGid: "u_admin" }).checkConnection();
+  assert.deepEqual(ok, { connectedUserId: "u_admin", connectedLabel: "Admin", isAdmin: true });
+  const nonAdmin = await createAsanaAdapter(meBlockedRouter, { workspaceGid: "ws_1", adminUserGid: "u_member" }).checkConnection();
+  assert.equal(nonAdmin.isAdmin, false);
+});

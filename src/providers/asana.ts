@@ -15,6 +15,8 @@ import { mapReadFailureToProviderError, mapReadOutcome, mapWriteOutcome, type Ro
 
 export type AsanaAdapterConfig = Readonly<{
   workspaceGid: string;
+  /** Optional explicit admin user GID used only when GET /users/me is blocked by the router. */
+  adminUserGid?: string;
   pageSize?: number;
 }>;
 
@@ -117,26 +119,31 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
     provider: "asana",
 
     async checkConnection(): Promise<ConnectionCheck> {
+      let connectedGid = config.adminUserGid?.trim() || "";
+      let connectedLabel = connectedGid;
       const meRes = await router.call({
         route: "asana.user.get",
         pathParams: { user_gid: "me" },
         query: { opt_fields: "gid,name,email" },
       });
-      if (meRes.status < 200 || meRes.status >= 300) {
+      if (meRes.status >= 200 && meRes.status < 300 && !meRes.truncated) {
+        const me = dataEnvelope(asanaUserSchema).safeParse(meRes.data);
+        if (!me.success) throw new ProviderReadError("asana", "unavailable");
+        connectedGid = me.data.data.gid;
+        connectedLabel = me.data.data.name || me.data.data.email || me.data.data.gid;
+      } else if (!connectedGid) {
+        if (meRes.truncated) throw new ProviderReadError("asana", "unavailable");
         throw mapReadFailureToProviderError("asana", meRes);
       }
-      if (meRes.truncated) throw new ProviderReadError("asana", "unavailable");
-      const me = dataEnvelope(asanaUserSchema).safeParse(meRes.data);
-      if (!me.success) throw new ProviderReadError("asana", "unavailable");
 
       const memberships = await listAllMemberships();
-      const mine = memberships.find((m) => m.user.gid === me.data.data.gid);
+      const mine = memberships.find((m) => m.user.gid === connectedGid);
       const isActive = mine ? mine.is_active !== false : false;
       const isAdmin = Boolean(mine && isActive && mine.is_admin === true);
 
       return {
-        connectedUserId: me.data.data.gid,
-        connectedLabel: me.data.data.name || me.data.data.email || me.data.data.gid,
+        connectedUserId: connectedGid,
+        connectedLabel: mine?.user.name || mine?.user.email || connectedLabel,
         isAdmin,
       };
     },
