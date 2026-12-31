@@ -1,8 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
+import { pauseFacts } from "../../ai/facts";
 import type { CaseView } from "../../core/api";
+import { explainFacts } from "../explain-action";
 import { actionLabels, providerNames, stepStateHelp, stepStateStyles } from "../labels";
 import { pausedProviders, reasonText, waitText } from "../view";
+import { Explanation } from "./explanation";
 import { StatusBadge } from "./status-badge";
 import { panel, primaryButton, rows, secondaryButton } from "./styles";
 import { client, type CaseActions } from "./use-case";
@@ -25,6 +28,7 @@ export function RunView({ actions }: { actions: CaseActions }) {
   const now = useNow();
   const finished = view.steps.filter((s) => s.state === "done" || s.state === "failed").length;
   const paused = pausedProviders(view);
+  const facts = pauseFacts(view);
   return (
     <div className="space-y-6">
       {paused.length > 0 && (
@@ -41,6 +45,7 @@ export function RunView({ actions }: { actions: CaseActions }) {
           </div>
         </section>
       )}
+      {facts && <Explanation facts={facts} request={explainFacts} />}
       <section aria-labelledby="steps">
         <h2 id="steps">Changes</h2>
         <p role="status" className="text-muted">{finished} of {view.steps.length} steps have ended.</p>

@@ -1,6 +1,9 @@
+import { reportFacts } from "../../ai/facts";
 import type { ReportView } from "../../core/api";
+import { explainFacts } from "../explain-action";
 import { actionLabels, providerNames, verdictStyles } from "../labels";
 import { formatTime, sortByVerdict } from "../view";
+import { Explanation } from "./explanation";
 import { StatusBadge } from "./status-badge";
 import { panel, rows } from "./styles";
 
@@ -22,6 +25,7 @@ export function ReportBody({ report }: { report: ReportView }) {
       <p className="text-muted">
         {report.approvedBy ? `Approved by ${report.approvedBy} on ${formatTime(report.approvedAt)}.` : "No plan approval is recorded."}
       </p>
+      <Explanation facts={reportFacts(report)} request={explainFacts} />
       <ul className={`${panel} ${rows}`}>
         {sortByVerdict(report.items).map((item) => (
           <li key={item.id} className="grid gap-2 px-4 py-4 sm:grid-cols-[1fr_1fr_8rem] sm:items-start">

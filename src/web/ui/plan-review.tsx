@@ -1,9 +1,12 @@
 "use client";
 import { useState } from "react";
+import { planFacts } from "../../ai/facts";
 import type { CaseView } from "../../core/api";
 import { providers } from "../../core/contracts";
+import { explainFacts } from "../explain-action";
 import { actionLabels, providerNames } from "../labels";
 import { formatTime, keyItems, unconfirmed } from "../view";
+import { Explanation } from "./explanation";
 import { panel, primaryButton, rows, secondaryButton } from "./styles";
 import { client, type CaseActions } from "./use-case";
 
@@ -35,6 +38,7 @@ export function PlanReview({ actions }: { actions: CaseActions }) {
 
   const toConfirm = unconfirmed(view);
   const warnings = plan?.warnings ?? [];
+  const facts = planFacts(view);
   return (
     <div className="space-y-8">
       {view.blockers.length > 0 && (
@@ -105,6 +109,7 @@ export function PlanReview({ actions }: { actions: CaseActions }) {
 
       <section aria-labelledby="plan" className={`${panel} p-4 sm:p-6`}>
         <h2 id="plan">{plan ? `Plan version ${plan.version}` : "Plan"}</h2>
+        {facts && <div className="mt-2"><Explanation facts={facts} request={explainFacts} /></div>}
         {warnings.length > 0 && <ul className="mt-2 list-disc pl-5 text-unknown">{warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
         {plan ? (
           <ol className="mt-3 list-decimal space-y-1 pl-6">
