@@ -22,6 +22,20 @@ test("switching mode never serves a fixture as database data", async () => {
   }
 });
 
+test("independently loaded routes do not reuse another route's database service", async () => {
+  const original = process.env.DATA_MODE;
+  try {
+    process.env.DATA_MODE = "database";
+    const route = "../../src/services/index.ts?route=approval";
+    const other: typeof import("../../src/services") = await import(route);
+    assert.equal(other.getCaseService(), other.getCaseService());
+    assert.notEqual(other.getCaseService(), getCaseService());
+  } finally {
+    if (original === undefined) delete process.env.DATA_MODE;
+    else process.env.DATA_MODE = original;
+  }
+});
+
 test("confirmation invalidates the old plan and survives rediscovery", async t => {
   const { pool, db } = await createTestDb();
   t.after(() => db.close());
