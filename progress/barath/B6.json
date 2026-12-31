@@ -1,0 +1,7 @@
+{
+  "status": "done",
+  "summary": "All eight fake-router integration tests passed with the GitHub, Clerk and Asana adapters, including server-side approval checks, independent failures, resume, skip and private project verification.",
+  "humanChecks": [
+    "Join Bowsi and Navin for C3 during P7 and verify the first live case through the screens."
+  ]
+}
