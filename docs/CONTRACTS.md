@@ -44,11 +44,13 @@ Simulated services keep each case's state in `simulator_worlds`, so a restarted 
 | 429, or 403 caused by a rate limit | `inconclusive` with `afterMs` | `retry_later` with `afterMs` |
 | 401 | `needs_person: reconnect` | `needs_person: reconnect` |
 | Other 403 | `needs_person: permission` | `needs_person: permission` |
-| 404 with a readable parent (except an AS1 project read) | The target's absent state | `uncertain` |
+| 404 with a readable parent (excluding GH1, GH3 and AS1) | The target's absent state | `uncertain` |
 | 404 without a readable parent | `inconclusive` | `uncertain` |
 | Timeout or 5xx | `inconclusive` | `uncertain` |
 | 409 or 422 | `inconclusive` | `conflict` |
 | Other permanent 4xx | `inconclusive` | `rejected` |
+
+GH3 uses the paginated repository key list for verification and recovery. Only a complete, valid, untruncated list proves absence. GH1 reads membership directly. On 404 or 5xx, it must confirm absence from both organization members and pending invitations. Compare GitHub usernames case-insensitively. An invitation without a usable login cannot exclude the leaver. A 5xx alone is never evidence.
 
 GH4 adds the successor before removing the leaver. If only the first call worked, return `uncertain`.
 

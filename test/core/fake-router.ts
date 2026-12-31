@@ -50,6 +50,8 @@ export function createFakeRouter({ ownerGid = "u_successor", active = true, work
           return ok({ user: { login }, role: login === "successor-gh" ? "admin" : "member", state: "active" });
         }
         case "github.member.remove": return members.delete(p.username ?? "") ? ok(null, 204) : missing;
+        case "github.member.list": return ok([...members].map(login => ({ login })));
+        case "github.invitation.list": return ok([]);
         case "github.key.list": return ok(keyExists ? [key] : []);
         case "github.key.get": return keyExists && p.key_id === String(key.id) ? ok(key) : missing;
         case "github.key.delete":

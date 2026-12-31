@@ -5,6 +5,8 @@ const ROUTES: readonly AllowedRoute[] = [
   // GitHub
   { name: "github.me", provider: "github", method: "GET", pathShape: "/user", pathTemplate: "/user", searchQuery: "users get authenticated", write: false },
   { name: "github.repo.get", provider: "github", method: "GET", pathShape: "/repos/{}/{}", pathTemplate: "/repos/{owner}/{repo}", searchQuery: "repos/get", write: false },
+  { name: "github.member.list", provider: "github", method: "GET", pathShape: "/orgs/{}/members", pathTemplate: "/orgs/{org}/members", searchQuery: "list organization members", write: false },
+  { name: "github.invitation.list", provider: "github", method: "GET", pathShape: "/orgs/{}/invitations", pathTemplate: "/orgs/{org}/invitations", searchQuery: "list pending organization invitations", write: false },
   { name: "github.member.get", provider: "github", method: "GET", pathShape: "/orgs/{}/memberships/{}", pathTemplate: "/orgs/{org}/memberships/{username}", searchQuery: "orgs get membership for user", write: false },
   { name: "github.member.remove", provider: "github", method: "DELETE", pathShape: "/orgs/{}/memberships/{}", pathTemplate: "/orgs/{org}/memberships/{username}", searchQuery: "orgs remove membership for user", write: true },
   { name: "github.key.list", provider: "github", method: "GET", pathShape: "/repos/{}/{}/keys", pathTemplate: "/repos/{owner}/{repo}/keys", searchQuery: "repos list deploy keys", write: false },

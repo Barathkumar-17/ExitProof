@@ -52,11 +52,21 @@ function makeFakeGitHubRouter(over: Partial<FakeGitHubState> = {}) {
             ? { status: 200, data: { state: m.state, role: m.role, user: { login: user } } as T }
             : { status: 404, data: null as T };
         }
+        case "github.member.list":
+        case "github.invitation.list": {
+          const wanted = req.route === "github.member.list" ? "active" : "pending";
+          const people = Object.entries(state.members).filter(([, m]) => m.state === wanted)
+            .map(([login], index) => ({ id: index + 1, login }));
+          const size = Number(req.query?.per_page ?? 100);
+          const page = Number(req.query?.page ?? 1);
+          return { status: 200, data: people.slice((page - 1) * size, page * size) as T };
+        }
         case "github.member.remove": {
           delete state.members[p.username ?? ""];
           return { status: 204, data: null as T };
         }
         case "github.key.list": {
+          if (!state.repoReadable) return { status: 404, data: null as T };
           const perPage = Number(req.query?.per_page ?? 100);
           const page = Number(req.query?.page ?? 1);
           const list = Object.entries(state.keys).map(([id, k]) => ({ id: Number(id), ...k }));
@@ -155,11 +165,12 @@ test("github GH4 returns uncertain if assignee add was ignored or unassign fails
   assert.deepEqual(await adapter2.apply(target), { kind: "uncertain" });
 });
 
-test("github trusts 404 only when the parent repo is readable", async () => {
-  const { router } = makeFakeGitHubRouter({ keys: {}, repoReadable: false });
+test("github cannot prove absence from a 404 on an unreadable key list", async () => {
+  const { router, calls } = makeFakeGitHubRouter({ keys: {}, repoReadable: false });
   const adapter = createGitHubAdapter(router, { org: "acme", repo: "app" });
   const obs = await adapter.observe({ actionId: "GH3", params: { owner: "acme", repo: "app", keyId: "101" } });
   assert.equal(obs.kind, "inconclusive");
+  assert.deepEqual(calls.map(c => c.route), ["github.key.list"]);
 });
 
 test("github checkConnection reports admin flag and throws ProviderReadError on 401", async () => {
@@ -244,7 +255,7 @@ test("github unwraps Produck/Composio membership and deploy_keys envelopes", asy
   assert.ok(items.some((i) => i.kind === "deploy_key" && i.externalId === "77"));
 });
 
-test("github trusts private-repo 404 when authenticated key.list confirms repo is readable", async () => {
+test("github proves private-repo key absence only from the authenticated key list", async () => {
   const privateFallbackRouter: RouterClient = {
     async call<T = unknown>(req: RouterRequest): Promise<RouterResponse<T>> {
       switch (req.route) {

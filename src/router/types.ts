@@ -20,6 +20,8 @@ export type RouteName =
   | "github.me"
   | "github.repo.get"
   | "github.member.get"
+  | "github.member.list"
+  | "github.invitation.list"
   | "github.member.remove"
   | "github.key.list"
   | "github.key.get"
