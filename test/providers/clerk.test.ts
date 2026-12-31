@@ -110,3 +110,40 @@ test("clerk reports at_target only when banned AND zero active sessions", async 
   const obs3 = await adapter3.observe({ actionId: "CL1", params: { userId: "user_leaver" } });
   assert.equal(obs3.kind, "at_target");
 });
+
+test("clerk rejects missing banned flag and truncated session lists", async () => {
+  const missingBannedRouter: RouterClient = {
+    async call<T = unknown>(req: RouterRequest): Promise<RouterResponse<T>> {
+      if (req.route === "clerk.user.get") return { status: 200, data: { id: "user_leaver" } as T };
+      return { status: 200, data: [] as T };
+    },
+  };
+  assert.deepEqual(
+    await createClerkAdapter(missingBannedRouter).observe({ actionId: "CL1", params: { userId: "user_leaver" } }),
+    { kind: "inconclusive", reason: "invalid_user_response" },
+  );
+
+  const truncSessionRouter: RouterClient = {
+    async call<T = unknown>(req: RouterRequest): Promise<RouterResponse<T>> {
+      if (req.route === "clerk.user.get") return { status: 200, data: { id: "user_leaver", banned: true } as T };
+      return { status: 200, data: [] as T, truncated: true };
+    },
+  };
+  assert.deepEqual(
+    await createClerkAdapter(truncSessionRouter).observe({ actionId: "CL1", params: { userId: "user_leaver" } }),
+    { kind: "inconclusive", reason: "response_truncated" },
+  );
+
+  const dupUserRouter: RouterClient = {
+    async call<T = unknown>(): Promise<RouterResponse<T>> {
+      return {
+        status: 200,
+        data: [
+          { id: "user_1", banned: false, email_addresses: [{ email_address: "a@example.com" }] },
+          { id: "user_1", banned: false, email_addresses: [{ email_address: "a@example.com" }] },
+        ] as T,
+      };
+    },
+  };
+  assert.equal((await createClerkAdapter(dupUserRouter).findPerson({ name: "A", email: "a@example.com" })).length, 1);
+});

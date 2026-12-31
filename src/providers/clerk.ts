@@ -13,12 +13,15 @@ import {
 } from "../core/contracts";
 import { mapReadFailureToProviderError, mapReadOutcome, mapWriteOutcome, type RouterClient } from "../router";
 
+const MAX_PAGES = 50;
+const SESSION_PAGE_SIZE = 100;
+
 const emailAddressSchema = z.object({
   email_address: z.string().min(1),
 });
 const clerkUserSchema = z.object({
   id: z.string().min(1),
-  banned: z.boolean().default(false),
+  banned: z.boolean(),
   email_addresses: z.array(emailAddressSchema).optional(),
   primary_email_address_id: z.string().nullable().optional(),
 });
@@ -62,6 +65,7 @@ export function createClerkAdapter(router: RouterClient): ProviderAdapter {
       if (res.status < 200 || res.status >= 300) {
         throw mapReadFailureToProviderError("clerk", res);
       }
+      if (res.truncated) throw new ProviderReadError("clerk", "unavailable");
       const list = parseList(res.data, clerkUserSchema);
       if (!list) throw new ProviderReadError("clerk", "unavailable");
       return {
@@ -81,12 +85,16 @@ export function createClerkAdapter(router: RouterClient): ProviderAdapter {
       if (res.status < 200 || res.status >= 300) {
         throw mapReadFailureToProviderError("clerk", res);
       }
+      if (res.truncated) throw new ProviderReadError("clerk", "unavailable");
       const users = parseList(res.data, clerkUserSchema);
       if (!users) throw new ProviderReadError("clerk", "unavailable");
       const matches: IdentityMatch[] = [];
+      const seen = new Set<string>();
       for (const user of users) {
+        if (seen.has(user.id)) continue;
         const matchedEmail = hasExactEmail(user, email);
         if (matchedEmail) {
+          seen.add(user.id);
           matches.push({
             providerUserId: user.id,
             label: matchedEmail,
@@ -109,6 +117,7 @@ export function createClerkAdapter(router: RouterClient): ProviderAdapter {
       if (res.status < 200 || res.status >= 300) {
         throw mapReadFailureToProviderError("clerk", res);
       }
+      if (res.truncated) throw new ProviderReadError("clerk", "unavailable");
       const parsed = clerkUserSchema.safeParse(res.data);
       if (!parsed.success) throw new ProviderReadError("clerk", "unavailable");
       const label = parsed.data.email_addresses?.[0]?.email_address ?? parsed.data.id;
@@ -139,20 +148,31 @@ export function createClerkAdapter(router: RouterClient): ProviderAdapter {
         if (userRes.status < 200 || userRes.status >= 300) {
           return mapReadOutcome(userRes);
         }
+        if (userRes.truncated) return { kind: "inconclusive", reason: "response_truncated" };
         const user = clerkUserSchema.safeParse(userRes.data);
         if (!user.success) return { kind: "inconclusive", reason: "invalid_user_response" };
 
-        const sessRes = await router.call({
-          route: "clerk.session.list",
-          query: { user_id: target.params.userId, status: "active" },
-        });
-        if (sessRes.status < 200 || sessRes.status >= 300) {
-          return mapReadOutcome(sessRes);
+        let activeCount = 0;
+        let complete = false;
+        for (let page = 0; page < MAX_PAGES; page++) {
+          const sessRes = await router.call({
+            route: "clerk.session.list",
+            query: { user_id: target.params.userId, status: "active", limit: SESSION_PAGE_SIZE, offset: page * SESSION_PAGE_SIZE },
+          });
+          if (sessRes.status < 200 || sessRes.status >= 300) {
+            return mapReadOutcome(sessRes);
+          }
+          if (sessRes.truncated) return { kind: "inconclusive", reason: "response_truncated" };
+          const sessions = parseList(sessRes.data, clerkSessionSchema);
+          if (!sessions) return { kind: "inconclusive", reason: "invalid_sessions_response" };
+          activeCount += sessions.filter((s) => !s.status || s.status === "active").length;
+          if (sessions.length < SESSION_PAGE_SIZE) {
+            complete = true;
+            break;
+          }
         }
-        const sessions = parseList(sessRes.data, clerkSessionSchema);
-        if (!sessions) return { kind: "inconclusive", reason: "invalid_sessions_response" };
+        if (!complete) return { kind: "inconclusive", reason: "pagination_limit_reached" };
 
-        const activeCount = sessions.filter((s) => !s.status || s.status === "active").length;
         if (user.data.banned && activeCount === 0) {
           return { kind: "at_target", evidence: "User is banned and has 0 active sessions." };
         }
