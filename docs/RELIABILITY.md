@@ -1,7 +1,14 @@
 # Simulated reliability results
 
 On 31 December 2026 (IST), **24 of 24 runs passed** on commit
-`6209848175544ac1bf171fe3367ec1a13ed9ecc1`. Zero failed or skipped.
+`03d422e054874c9555a40739c45fc5955125280a` in each of three consecutive runs.
+Zero failed or skipped on that revision.
+
+An earlier run at `6209848` passed all 24, but the full suite at `adcb8ef`
+failed one of 110 tests. The GH3 stale-read case scheduled zero rechecks
+instead of one when the verifier read the unselected key first. The worker
+now scopes each injected fault to the affected target. The regression test
+orders the unselected key first to exercise this case every time.
 
 Run from the repository root in PowerShell with dependencies installed.
 
