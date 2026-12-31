@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GET, POST } from "../../app/api/scans/route";
 import { GET as detail } from "../../app/api/scans/[id]/route";
+import { GET as paths } from "../../app/api/scans/[id]/paths/route";
 import { scanSchema } from "../../src/core/scan";
 
 test("scan API authenticates, previews, commits and retrieves a read-only scan", async () => {
@@ -25,4 +26,9 @@ test("scan API authenticates, previews, commits and retrieves a read-only scan",
   const saved = await detail(new Request(url), { params: Promise.resolve({ id: scan.id }) });
   assert.equal(saved.headers.get("cache-control"), "no-store");
   assert.deepEqual(await saved.json(), scan);
+  const graph = await paths(new Request(url), { params: Promise.resolve({ id: scan.id }) });
+  assert.equal(graph.status, 200);
+  assert.ok((await graph.json()).paths.length > 0);
+  process.env.ADMIN_EMAILS = "";
+  assert.equal((await paths(new Request(url), { params: Promise.resolve({ id: scan.id }) })).status, 403);
 });

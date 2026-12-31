@@ -16,9 +16,12 @@ Every provider call is read-only. Coverage includes visible organization reposit
 
 Tested with simulated providers, fake transport and PGlite, including repeat migration and administrator API checks. No live inventory calls. Visibility depends on credentials. Clerk account presence does not establish active sessions. Inventory runs synchronously. Browser checks pending.
 
+## 2. Access path engine
+
+Verified on upgrade/2-paths. All 274 tests and build passed. /scans/{id}/paths and /cases/{id}/paths provide search, filters, path selection, an evidence panel and a keyboard table. Authenticated GET endpoints use the same paths under /api. The graph is derived from saved roster and discovery data. Credentials bypass the account. Creator attribution is an inference. Work assignments are visible on cases. Enumeration follows simple paths and flags missing sources and limits (20 edges, 2,000 paths or 50,000 visits). No live or browser check yet.
+
 ## Remaining sequence
 
-2. Access path engine
 3. Offboarding simulation
 4. Random failure testing
 5. Safe deploy key replacement
