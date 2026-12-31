@@ -9,14 +9,14 @@ import { Explanation } from "./explanation";
 import { primaryButton, secondaryButton, sidePanel } from "./styles";
 
 type Props = {
-  view: CaseView; selected: string[]; busy: boolean; blockedBy: string | null;
+  view: CaseView; selected: string[]; busy: boolean; blockedBy: string | null; lookAgainFirst: boolean;
   readAgain: () => void; showList: () => void; approve: (planId: string, hash: string) => void;
 };
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 /** Short enough that the buttons show before any scrolling. The middle scrolls and the buttons stay. */
 const height = "lg:max-h-[min(calc(100dvh-3rem),max(24rem,calc(100dvh-21rem)))]";
 
-export function ReviewDecision({ view, selected, busy, blockedBy, readAgain, showList, approve }: Props) {
+export function ReviewDecision({ view, selected, busy, blockedBy, lookAgainFirst, readAgain, showList, approve }: Props) {
   const { plan, steps } = view;
   const blocked = blockedBy !== null;
 
@@ -31,7 +31,8 @@ export function ReviewDecision({ view, selected, busy, blockedBy, readAgain, sho
   const kept = keyItems(view).filter((k) => !selected.includes(k.id));
   // Before there is a plan, count what the choices on screen lead to. After that, the list itself says it.
   const rest = view.items.filter((i) => i.kind !== "deploy_key");
-  const counts = plan ? [] : [
+  const nothingRead = blocked && view.items.length === 0;
+  const counts = plan || nothingRead ? [] : [
     { name: "Access to remove", count: rest.filter((i) => !isWork(i)).length },
     { name: "Keys to delete", count: selected.length },
     { name: "Work to move", count: rest.filter(isWork).length },
@@ -41,9 +42,11 @@ export function ReviewDecision({ view, selected, busy, blockedBy, readAgain, sho
     <section aria-labelledby="plan" className={`${sidePanel} flex flex-col ring-1 ring-action ${height}`}>
       <div className="-mx-5 min-h-0 space-y-4 px-5 pb-4 lg:overflow-y-auto">
         <div>
-          <h2 id="plan" ref={planHeading} tabIndex={-1} className="scroll-mt-6">{plan ? "Ready to start?" : "Next: check the final list"}</h2>
+          <h2 id="plan" ref={planHeading} tabIndex={-1} className="scroll-mt-6">{lookAgainFirst ? "Next: fix the problem" : plan ? "Ready to start?" : "Next: check the final list"}</h2>
           <p className="mt-1 text-sm text-muted" role="status">
-            {plan
+            {lookAgainFirst
+              ? "Fix the problem listed on this page, then look up access again. Nothing has changed."
+              : plan
               ? `This is the final list, plan version ${plan.version}. Nothing changes until you approve.`
               : "See every change in order. Nothing changes yet."}
           </p>
@@ -76,8 +79,8 @@ export function ReviewDecision({ view, selected, busy, blockedBy, readAgain, sho
         {facts && <Explanation facts={facts} request={explainFacts} />}
       </div>
       <div className="grid gap-2 border-t border-line pt-4">
-        {blockedBy && <p className="text-sm font-medium text-unknown">{blockedBy}</p>}
-        {plan ? (
+        {blockedBy && !lookAgainFirst && <p className="text-sm font-medium text-unknown">{blockedBy}</p>}
+        {lookAgainFirst ? null : plan ? (
           <button type="button" className={primaryButton} aria-disabled={busy || blocked} onClick={() => !blocked && approve(plan.id, plan.hash)}>
             Approve and remove access
           </button>
@@ -86,7 +89,7 @@ export function ReviewDecision({ view, selected, busy, blockedBy, readAgain, sho
             Show final list
           </button>
         )}
-        <button type="button" className={secondaryButton} aria-disabled={busy} onClick={readAgain}>Look up access again</button>
+        <button type="button" className={lookAgainFirst ? primaryButton : secondaryButton} aria-disabled={busy} onClick={readAgain}>Look up access again</button>
       </div>
     </section>
   );

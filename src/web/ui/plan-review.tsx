@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { byService } from "../items";
-import { keyItems, unconfirmed } from "../view";
+import { blockerText, keyItems, unconfirmed } from "../view";
 import { ConfirmAccounts, MatchedAccounts } from "./review-accounts";
 import { ReviewDecision } from "./review-decision";
 import { ReviewFound } from "./review-found";
@@ -37,7 +37,7 @@ export function PlanReview({ actions }: { actions: CaseActions }) {
         {blocked && toConfirm.length === 0 && (
           <div role="alert" className="rounded-lg bg-unknown-soft px-4 py-3 text-unknown">
             <p className="font-semibold">Fix this before you can approve</p>
-            <ul className="list-disc pl-5">{view.blockers.map((b) => <li key={b}>{b}</li>)}</ul>
+            <ul className="list-disc pl-5">{view.blockers.map((b) => <li key={b}>{blockerText(b)}</li>)}</ul>
           </div>
         )}
         {toConfirm.length > 0 && (
@@ -49,6 +49,8 @@ export function PlanReview({ actions }: { actions: CaseActions }) {
       </div>
       <ReviewDecision
         view={view} selected={selected} busy={busy} readAgain={readAgain}
+        // Only a new look-up can clear a problem that is not an account to confirm.
+        lookAgainFirst={blocked && toConfirm.length === 0}
         blockedBy={!blocked ? null : toConfirm.length ? "First confirm the account that needs checking." : "First fix the problem listed on this page."}
         showList={() => void run(() => client.createPlan(id, selected))}
         approve={(planId, hash) => void run(() => client.approve(planId, hash))}

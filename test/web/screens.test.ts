@@ -22,7 +22,7 @@ test("plan review shows matches, access, owned work, warnings and key choices", 
 test("an uncertain match asks for confirmation and shows why planning is blocked", () => {
   const html = review(stateExamples().find((c) => c.id === "example-uncertain")!);
   assert.match(html, /Confirm this account/);
-  assert.match(html, /role="alert"[^>]*><li>Confirm the Asana account before planning\./);
+  assert.match(html, /role="alert"[^>]*><ul[^>]*><li>Confirm the Asana account before planning\./);
   assert.match(html, /First confirm the account that needs checking/);
   assert.equal(primaryButtons(html), 1);
 });
