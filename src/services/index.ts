@@ -1,9 +1,16 @@
-// The web app imports only this function. Barath connects the database in B5.
 import type { CaseService } from "../core/api";
+import { createPool } from "../db/pool";
+import { DatabaseCaseService } from "./database-service";
 import { FixtureCaseService } from "./fixture-service";
-const shared = globalThis as typeof globalThis & { exitproofService?: CaseService };
+
+const shared = globalThis as typeof globalThis & {
+  exitproofServices?: Partial<Record<"fixture" | "database", CaseService>>;
+};
 export function getCaseService(): CaseService {
-  if (shared.exitproofService) return shared.exitproofService;
-  if (process.env.DATA_MODE !== "fixture") throw new Error("Database service is not ready. Set DATA_MODE=fixture.");
-  return (shared.exitproofService = new FixtureCaseService());
+  const services = shared.exitproofServices ??= {};
+  switch (process.env.DATA_MODE) {
+    case "fixture": return services.fixture ??= new FixtureCaseService();
+    case "database": return services.database ??= new DatabaseCaseService(createPool());
+    default: throw new Error("Set DATA_MODE to fixture or database.");
+  }
 }
