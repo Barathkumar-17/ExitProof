@@ -35,7 +35,7 @@ This file and `docs/CONTRACTS.md` are the source of truth for the build. If the 
 - If the successor cannot receive one item, create no step for it. Show the reason and still verify it.
 - Ignore keys added by a known person who is not the leaver. Show keys with no known creator as `ownership: "unknown"`.
 
-GitHub requires a separate organization admin. Asana requires an active connected user who owns the private project. AS1 removes only the leaver?s project membership. Workspace membership and access as a task collaborator are outside the check.
+GitHub requires a separate organization admin. Asana requires an active connected user who owns the private project. AS1 removes only the leaver's project membership. Workspace membership and access as a task collaborator are outside the check.
 
 ## Result rules
 
@@ -50,7 +50,7 @@ GitHub requires a separate organization admin. Asana requires an active connecte
 
 For AS1, only a trusted read of the same private project showing the leaver absent from the full member list proves closure. A remaining member is `still_open`. A non-private project can never be `closed`. A failed read, including a missing project, is `unknown`.
 
-If a completed step still looks open, check again after 5, 15 and 60 seconds before saving the final result. A 404 is trusted only when the same credential can read the parent.
+If a completed step still looks open, check again after 5, 15 and 60 seconds before saving the final result. For GH3, verify absence from the complete repository deploy-key list. For GH1, a membership 404 or 5xx requires a complete check of both organization members and pending invitations. A readable repository alone cannot establish absence.
 
 ## AI scope
 

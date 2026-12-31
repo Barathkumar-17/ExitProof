@@ -61,6 +61,21 @@ test("allowlist accepts known routes and rejects unknown providers, methods, and
   assert.equal(normalizePathShape("https://api.github.com/repos/{owner}/{repo}/"), "/repos/{}/{}");
 });
 
+test("organization absence checks use separate read-only, organization-scoped routes", async () => {
+  const fake = makeFakeTransport();
+  const client = createRouterClient(fake.transport);
+  for (const route of ["github.member.list", "github.invitation.list"] as const) {
+    await client.call({ route, pathParams: { org: "sample" }, query: { page: 2, per_page: 100 } });
+  }
+  assert.deepEqual(fake.executes.map(({ spec }) => spec.pathTemplate), ["/orgs/{org}/members", "/orgs/{org}/invitations"]);
+  for (const { spec, pathParams, query } of fake.executes) {
+    assert.equal(spec.method, "GET");
+    assert.equal(spec.write, false);
+    assert.equal(pathParams.org, "sample");
+    assert.equal(query?.page, 2);
+  }
+});
+
 test("router calls succeed, cache route IDs, and reject disallowed route names", async () => {
   const fake = makeFakeTransport();
   const client = createRouterClient(fake.transport);
