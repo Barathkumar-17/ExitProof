@@ -120,6 +120,30 @@ test("AS1 loses closure when the private project becomes shared after removal", 
   assert.match(report.scope, /workspace membership and access as a task collaborator are not checked/);
 });
 
+test("simulation is read-only, bound to discovery and required before approval of older plans", async () => {
+  const { id } = await ready();
+  const first = (await service.createPlan(id, [], options)).plan!;
+  assert.equal(first.stale, false);
+  assert.equal(first.simulation?.planHash, first.hash);
+  assert.equal((await db.query("SELECT * FROM attempts")).rows.length, 0);
+  assert.deepEqual((await db.query("SELECT world->'writes' AS writes FROM simulator_worlds")).rows, [{ writes: [] }]);
+  await db.exec("UPDATE snapshots SET response_hash='changed'");
+  assert.equal((await service.get(id)).plan?.stale, true);
+  await assert.rejects(service.approvePlan(first.id, first.hash, keyed()), changed);
+  const next = (await service.createPlan(id, [], options)).plan!;
+  assert.notEqual(next.simulation?.snapshot, first.simulation?.snapshot);
+  await db.query("UPDATE plans SET simulation=NULL WHERE id=$1", [next.id]);
+  assert.equal((await service.get(id)).plan?.stale, true);
+  await assert.rejects(service.approvePlan(next.id, next.hash, keyed()), changed);
+  const refreshed = (await service.createPlan(id, [], options)).plan!;
+  await db.query("UPDATE plans SET simulation=jsonb_set(simulation,'{gaps}', '[]') WHERE id=$1", [refreshed.id]);
+  assert.equal((await service.get(id)).plan?.stale, true);
+  await assert.rejects(service.approvePlan(refreshed.id, refreshed.hash, keyed()), changed);
+  const final = (await service.createPlan(id, [], options)).plan!;
+  const approved = await service.approvePlan(final.id, final.hash, keyed());
+  assert.deepEqual(approved.plan?.simulation, final.simulation);
+});
+
 test("only the current plan and matching hash can be approved", async () => {
   const { id, items } = await ready();
   const keys = items.filter(item => item.kind === "deploy_key").map(item => item.id);

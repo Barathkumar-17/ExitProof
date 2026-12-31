@@ -1,3 +1,7 @@
+import { isDeepStrictEqual } from "node:util";
+import { predict } from "../core/simulation";
+import { snapshotDigest } from "./snapshot";
+import { simulationSchema } from "../core/prediction";
 import { z } from "zod";
 import {
   AppError, caseSummarySchema, caseViewSchema, reportSchema, SCOPE_NOTE,
@@ -67,7 +71,7 @@ export async function readCase(tx: SqlClient, id: string): Promise<CaseView> {
   if (!z.uuid().safeParse(id).success) throw new AppError("NOT_FOUND", "Case not found.");
   // One statement keeps the status, plan and results on the same snapshot while workers run.
   const { rows } = await tx.query(`
-    SELECT c.id, c.status, c.leaver, c.successor, c.blockers,
+    SELECT p.simulation, c.id, c.status, c.leaver, c.successor, c.blockers,
       ${utc("c.created_at")} AS "createdAt", ${utc("c.updated_at")} AS "updatedAt",
       COALESCE((${identities}), '[]') AS identities, COALESCE((${items}), '[]') AS items,
       CASE WHEN p.id IS NOT NULL THEN jsonb_build_object(
@@ -78,7 +82,15 @@ export async function readCase(tx: SqlClient, id: string): Promise<CaseView> {
     FROM cases c LEFT JOIN plans p ON p.case_id = c.id AND p.superseded_at IS NULL
     WHERE c.id = $1`, [id]);
   if (!rows.length) throw new AppError("NOT_FOUND", "Case not found.");
-  return caseViewSchema.parse(rows[0]);
+  const view = caseViewSchema.parse(rows[0]);
+  if (view.plan) {
+    const stored = simulationSchema.safeParse(rows[0]?.simulation);
+    if (stored.success) view.plan.simulation = stored.data;
+    view.plan.stale = !stored.success || stored.data.planHash !== view.plan.hash ||
+      (!view.plan.approvedAt && (stored.data.snapshot !== await snapshotDigest(tx, id) ||
+        !isDeepStrictEqual(stored.data, predict(view, stored.data.snapshot))));
+  }
+  return view;
 }
 
 export async function readReport(tx: SqlClient, id: string): Promise<ReportView> {
