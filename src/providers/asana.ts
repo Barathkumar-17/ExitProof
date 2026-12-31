@@ -22,7 +22,6 @@ export type AsanaAdapterConfig = Readonly<{
 }>;
 
 const MAX_PAGES = 50;
-const PROJECT_OPT_FIELDS = "gid,name,privacy_setting,owner.gid,members.gid";
 
 const asanaUserSchema = z.object({
   gid: z.string().min(1),
@@ -100,10 +99,10 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
   }
 
   async function readProject(targetProjectGid: string): Promise<z.infer<typeof projectSchema>> {
+    // Omit opt_fields: Produck/Composio returns 502 composio_tool_failed when opt_fields is passed on GET /projects/{project_gid}.
     const res = await router.call({
       route: "asana.project.get",
       pathParams: { project_gid: targetProjectGid },
-      query: { opt_fields: PROJECT_OPT_FIELDS },
     });
     if (res.status < 200 || res.status >= 300) {
       throw mapReadFailureToProviderError("asana", res);
@@ -258,7 +257,6 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
           const res = await router.call({
             route: "asana.project.get",
             pathParams: { project_gid: target.params.projectGid },
-            query: { opt_fields: PROJECT_OPT_FIELDS },
           });
           if (res.status < 200 || res.status >= 300) {
             // Project 404 is never trusted as removed.

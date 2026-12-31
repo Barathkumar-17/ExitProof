@@ -208,6 +208,19 @@ test("validateProduckMcpUrl allows https and local http only", () => {
   assert.throws(() => validateProduckMcpUrl("file:///etc/passwd"));
 });
 
+test("asana.project.get omits opt_fields to avoid Produck 502 composio_tool_failed", async () => {
+  const fake = makeFakeAsanaRouter();
+  const adapter = createAsanaAdapter(fake.router, { workspaceGid: "ws_1", projectGid: "p_1" });
+  await adapter.checkConnection();
+  await adapter.discover({ leaverId: "u_leaver", successorId: "u_admin" });
+  await adapter.observe({ actionId: "AS1", params: { projectGid: "p_1", userGid: "u_leaver" } });
+  const projectCalls = fake.calls.filter((c) => c.route === "asana.project.get");
+  assert.equal(projectCalls.length, 3);
+  for (const call of projectCalls) {
+    assert.equal(call.query?.opt_fields, undefined);
+  }
+});
+
 test("asana skips users/me when explicit adminUserGid is configured", async () => {
   let calledMe = 0;
   const fake = makeFakeAsanaRouter();

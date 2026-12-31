@@ -101,7 +101,6 @@ export async function diagnoseReadRoutes(
       ? [{
           route: "asana.project.get" as const,
           pathParams: { project_gid: projectGid },
-          query: { opt_fields: "gid,name,privacy_setting,owner.gid,members.gid" },
         }]
       : []),
     ...(taskGid ? [{ route: "asana.task.get" as const, pathParams: { task_gid: taskGid } }] : []),
@@ -121,7 +120,7 @@ export async function diagnoseReadRoutes(
       const code = error instanceof RouterError ? error.code : "unknown";
       const raw = error instanceof Error ? error.message : String(error);
       const secrets = env.PRODUCK_API_KEY ? [env.PRODUCK_API_KEY] : [];
-      const safe = redactSecrets(raw, secrets).slice(0, 120);
+      const safe = redactSecrets(raw, secrets).slice(0, 240);
       log(`  FAIL  ${req.route}  status=router_error code=${code} detail=${safe}`);
     }
   }
