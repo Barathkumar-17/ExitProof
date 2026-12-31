@@ -24,9 +24,12 @@ Verified on upgrade/2-paths. All 274 tests and build passed. /scans/{id}/paths a
 
 Verified on upgrade/3-simulation. 281 tests and build passed. Creating a plan returns four simulated choices under plan.simulation. Simulation uses copied discovery paths and the selected steps. Known independent keys each need one removal in addition to mandatory access actions. Unidentified ownership remains a gap. Suggestions never alter choices. Approval rechecks a digest of active resource metadata and latest snapshots, the current hash, persisted simulation and steps. Replan legacy unapproved cases. Approved plans stay intact. The report compares actual checks with the selected prediction. Tests use simulated data only.
 
+## 4. Random failure testing
+
+Verified on upgrade/4-faults. All 284 tests and build passed. Normal checks include 200 seeds. npm run faults:long passed 10,000 seeds in 485 ms using a virtual clock, in-memory lease and queue model, real planner, StepExecutor, Backoff, simulator and verdict code. Replay with npm run faults:replay -- --seed 47. Failure reduction exhausts shorter subsequences of the ten events. Stale reads are bounded to one old observation per step. Deliberately double-sending a write and trusting a failed read in an isolated build both failed seed 47 even with zero injected events. Both mutations were removed and the replay passed. npm run faults:postgres passed 12/12 different PostgreSQL 17 seeds in 6,557 ms. Each exercised process exit, expired lease, stale save, transaction rollback and another fault. Replay with npm run faults:postgres -- 1. No live services.
+
 ## Remaining sequence
 
-4. Random failure testing
 5. Safe deploy key replacement
 6. Continuous monitoring
 7. Signed evidence

@@ -18,7 +18,7 @@ const observation = z.discriminatedUnion("kind", [
 ]);
 type Result = { verdict: Verdict; reason: string; evidence: string };
 
-async function check(item: z.infer<typeof resource>, reader: StateReader): Promise<Result> {
+export async function checkObservation(item: z.infer<typeof resource>, reader: StateReader): Promise<Result> {
   const target = targetSchema.safeParse(item.target);
   if (!target.success || item.mismatch) {
     return { verdict: "unknown", reason: "invalid_target", evidence: "" };
@@ -63,7 +63,7 @@ export async function runVerification(
   });
 
   const results: (Result & { id: string; completed: boolean })[] = [];
-  for (const item of items) results.push({ ...item, ...await check(item, reader) });
+  for (const item of items) results.push({ ...item, ...await checkObservation(item, reader) });
   const delay = delays[round];
   const retry = results.some(result => result.completed && result.verdict === "still_open");
   await store.saveJob(job, "done", {
