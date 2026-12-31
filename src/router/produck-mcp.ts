@@ -172,6 +172,21 @@ export function createProduckMcpTransport(options: ProduckMcpOptions): RouterTra
     }
   }
 
+  async function resetCaller(): Promise<void> {
+    if (!callerPromise) return;
+    const stale = await callerPromise.catch(() => null);
+    callerPromise = null;
+    if (stale) {
+      await stale.close().catch(() => {});
+    }
+  }
+
+  function isSessionBreakError(error: unknown, mapped: RouterError): boolean {
+    if (mapped.status !== undefined && mapped.status >= 500) return true;
+    const text = error instanceof Error ? error.message : String(error);
+    return /fetch failed|econnreset|etimedout|socket hang up|session.*(expired|not found|closed)/i.test(text);
+  }
+
   return {
     async search(spec: AllowedRoute, signal: AbortSignal): Promise<ResolvedRoute | null> {
       if (signal.aborted) {
@@ -182,7 +197,9 @@ export function createProduckMcpTransport(options: ProduckMcpOptions): RouterTra
       try {
         raw = await caller.callTool("search", { code: buildSearchCode(spec) });
       } catch (error) {
-        throw classifyTransportError(error, secrets);
+        const mapped = classifyTransportError(error, secrets);
+        if (isSessionBreakError(error, mapped)) await resetCaller();
+        throw mapped;
       }
       const envelope = extractEnvelope(raw, secrets);
       const result = searchResultSchema.parse(envelope.result);
@@ -214,6 +231,7 @@ export function createProduckMcpTransport(options: ProduckMcpOptions): RouterTra
         raw = await caller.callTool("execute", { code: buildExecuteCode(input) });
       } catch (error) {
         const mapped = classifyTransportError(error, secrets);
+        if (isSessionBreakError(error, mapped)) await resetCaller();
         if (mapped.status === 401) {
           return { status: 401, data: { error: "unauthenticated_access" } };
         }
@@ -247,10 +265,7 @@ export function createProduckMcpTransport(options: ProduckMcpOptions): RouterTra
     },
 
     async close(): Promise<void> {
-      if (!callerPromise) return;
-      const caller = await callerPromise.catch(() => null);
-      callerPromise = null;
-      if (caller) await caller.close();
+      await resetCaller();
     },
   };
 }

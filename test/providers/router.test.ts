@@ -502,3 +502,21 @@ test("produck MCP transport propagates body_truncated, compresses HTML errors, a
       !err.message.includes("<!DOCTYPE"),
   );
 });
+
+test("produck MCP transport closes and resets caller after fetch failed error", async () => {
+  let closed = 0;
+  const flakyCaller: McpToolCaller = {
+    async callTool() {
+      throw new Error("TypeError: fetch failed");
+    },
+    async close() {
+      closed++;
+    },
+  };
+  const client = createRouterClient(createProduckMcpTransport({ apiKey: "fake_test_key_123", caller: flakyCaller }));
+  await assert.rejects(
+    () => client.call({ route: "github.me" }),
+    (err: unknown) => err instanceof RouterError && err.code === "transport_error",
+  );
+  assert.equal(closed, 1);
+});
