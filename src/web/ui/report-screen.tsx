@@ -30,8 +30,9 @@ export function ReportScreen({ view, busy, onVerify }: Props) {
   }
   if (!report) return <p role="status" className="text-muted">Loading the proof.</p>;
   return (
-    <div className="space-y-6">
+    <div className="space-y-12 print:space-y-6">
       <ReportBody report={report} successor={view.successor.name} busy={busy} onVerify={onVerify}
+        recordActions={<button type="button" className={`${secondaryButton} print:hidden`} onClick={() => window.print()}>Print or save as PDF</button>}
         keptKeyIds={view.plan ? keyItems(view).filter((k) => !view.plan!.selectedKeyIds.includes(k.id)).map((k) => k.id) : []} />
     </div>
   );

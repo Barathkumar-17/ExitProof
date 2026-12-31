@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import type { Explained } from "../../ai/explain";
 import { fixedText } from "../../ai/fallback";
 import type { Facts } from "../../ai/facts";
-import { panel } from "./styles";
 
 type Props = { facts: Facts; request: (facts: Facts) => Promise<Explained> };
 
@@ -23,9 +22,9 @@ export function Explanation({ facts, request }: Props) {
 
   const ai = answer?.key === key ? answer.text : null;
   return (
-    <aside className={`${panel} max-w-3xl px-4 py-3`} aria-live="polite">
+    <aside className="max-w-prose border-l-2 border-line pl-4" aria-live="polite">
       <p className="text-sm font-semibold text-muted">{ai ? "AI explanation" : "Summary"}</p>
-      <p className="mt-1">{ai ?? fixedText(facts)}</p>
+      <p>{ai ?? fixedText(facts)}</p>
     </aside>
   );
 }
