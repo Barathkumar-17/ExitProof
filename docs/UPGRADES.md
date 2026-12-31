@@ -20,9 +20,12 @@ Tested with simulated providers, fake transport and PGlite, including repeat mig
 
 Verified on upgrade/2-paths. All 274 tests and build passed. /scans/{id}/paths and /cases/{id}/paths provide search, filters, path selection, an evidence panel and a keyboard table. Authenticated GET endpoints use the same paths under /api. The graph is derived from saved roster and discovery data. Credentials bypass the account. Creator attribution is an inference. Work assignments are visible on cases. Enumeration follows simple paths and flags missing sources and limits (20 edges, 2,000 paths or 50,000 visits). No live or browser check yet.
 
+## 3. Offboarding simulation
+
+Verified on upgrade/3-simulation. 281 tests and build passed. Creating a plan returns four simulated choices under plan.simulation. Simulation uses copied discovery paths and the selected steps. Known independent keys each need one removal in addition to mandatory access actions. Unidentified ownership remains a gap. Suggestions never alter choices. Approval rechecks a digest of active resource metadata and latest snapshots, the current hash, persisted simulation and steps. Replan legacy unapproved cases. Approved plans stay intact. The report compares actual checks with the selected prediction. Tests use simulated data only.
+
 ## Remaining sequence
 
-3. Offboarding simulation
 4. Random failure testing
 5. Safe deploy key replacement
 6. Continuous monitoring

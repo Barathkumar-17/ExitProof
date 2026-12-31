@@ -1,6 +1,6 @@
 import { PathBuilder } from "../core/paths";
 import type { PersonRow, Scan } from "../core/scan";
-import type { CaseView } from "../core/api";
+export { casePaths } from "../core/paths";
 import { scanService } from "./scans";
 
 const idFor = (provider: string, id: string) => provider + ":" + (provider === "github" ? id.toLowerCase() : id);
@@ -53,37 +53,4 @@ export function inventoryPaths(scan: Scan, roster: PersonRow[]) {
 export async function scanPaths(id: string) {
   const service = scanService();
   return inventoryPaths(await service.get(id), await service.snapshotRoster(id));
-}
-
-/** A discovery snapshot, not a statement about post-run access. Item IDs anchor planned cuts. */
-export function casePaths(view: CaseView, capturedAt = view.createdAt) {
-  const graph = new PathBuilder();
-  const person = graph.node("person", "leaver", view.leaver.name);
-  for (const message of view.blockers) graph.gaps.add(message);
-  if (!view.items.length) graph.gaps.add("No discovery evidence available.");
-  for (const item of view.items) {
-    if (item.capturedAt === null) { graph.gaps.add("Missing snapshot for " + item.label); continue; }
-    const detail = { source: item.actionId, time: item.capturedAt ?? capturedAt, evidence: item.label, confidence: "observed" as const };
-    if (item.kind === "deploy_key") {
-      const credential = graph.node("credential", item.id, item.label);
-      const known = item.ownership !== "unknown";
-      const owner = known ? person : graph.node("person", "unknown:" + item.id, "Unknown owner");
-      graph.link(owner, credential, { ...detail, confidence: known ? "inferred" : "unknown",
-        evidence: known ? "Leaver added this key. Possession is unverified." : "No known creator." });
-      if (!known) graph.gaps.add("Unknown owner for " + item.label);
-      graph.link(credential, graph.node("repository", "configured", "Configured repository"), detail);
-      continue;
-    }
-    const account = graph.node("account", item.provider, item.provider + " account");
-    graph.link(person, account, { ...detail, source: item.provider, evidence: "Matched during case discovery." });
-    if (item.kind === "membership") {
-      const membership = graph.node("membership", item.id, item.label);
-      graph.link(account, membership, detail);
-      graph.link(membership, graph.node(item.provider === "asana" ? "project" : "app", item.provider, item.label), detail);
-    } else {
-      graph.link(account, graph.node(item.kind === "account" ? "app" : "work", item.id, item.label), detail);
-    }
-  }
-  graph.gaps.add("Outside collaborators, copied data and Asana task collaborators are outside the case check.");
-  return graph.report();
 }

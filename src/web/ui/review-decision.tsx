@@ -6,7 +6,8 @@ import { isWork } from "../items";
 import { actionLabels } from "../labels";
 import { keyItems } from "../view";
 import { Explanation } from "./explanation";
-import { primaryButton, secondaryButton, sidePanel } from "./styles";
+import { primaryButton, secondaryButton, sidePanel, textLink } from "./styles";
+import { stalePrediction } from "./simulation";
 
 type Props = {
   view: CaseView; selected: string[]; busy: boolean; blockedBy: string | null; lookAgainFirst: boolean;
@@ -18,6 +19,7 @@ const height = "lg:max-h-[min(calc(100dvh-3rem),max(24rem,calc(100dvh-21rem)))]"
 
 export function ReviewDecision({ view, selected, busy, blockedBy, lookAgainFirst, readAgain, showList, approve }: Props) {
   const { plan, steps } = view;
+  const outdated = plan && stalePrediction(plan);
   const blocked = blockedBy !== null;
 
   // The first time the final list appears, take the reader to it.
@@ -42,14 +44,17 @@ export function ReviewDecision({ view, selected, busy, blockedBy, lookAgainFirst
     <section aria-labelledby="plan" className={`${sidePanel} flex flex-col ring-1 ring-action ${height}`}>
       <div className="-mx-5 min-h-0 space-y-4 px-5 pb-4 lg:overflow-y-auto">
         <div>
-          <h2 id="plan" ref={planHeading} tabIndex={-1} className="scroll-mt-6">{lookAgainFirst ? "Next: fix the problem" : plan ? "Ready to start?" : "Next: check the final list"}</h2>
+          <h2 id="plan" ref={planHeading} tabIndex={-1} className="scroll-mt-6">{lookAgainFirst ? "Next: fix the problem" : outdated ? "Simulation out of date" : plan ? "Ready to start?" : "Next: check the final list"}</h2>
           <p className="mt-1 text-sm text-muted" role="status">
             {lookAgainFirst
               ? "Fix the problem listed on this page, then look up access again. Nothing has changed."
+              : outdated
+              ? "This plan needs a new simulation. Rebuild it with the current key choices before approving."
               : plan
               ? `This is the final list, plan version ${plan.version}. Nothing changes until you approve.`
               : "See every change in order. Nothing changes yet."}
           </p>
+          {plan?.simulation && !outdated && <a className={`${textLink} inline-flex min-h-11 items-center`} href="#simulation">Compare predicted outcomes</a>}
         </div>
         {(counts.length > 0 || kept.length > 0) && <dl>
           {counts.map(({ name, count }) => (
@@ -80,8 +85,10 @@ export function ReviewDecision({ view, selected, busy, blockedBy, lookAgainFirst
       </div>
       <div className="grid gap-2 border-t border-line pt-4">
         {blockedBy && !lookAgainFirst && <p className="text-sm font-medium text-unknown">{blockedBy}</p>}
-        {lookAgainFirst ? null : plan ? (
-          <button type="button" className={primaryButton} aria-disabled={busy || blocked} onClick={() => !blocked && approve(plan.id, plan.hash)}>
+        {lookAgainFirst ? null : outdated ? (
+          <button type="button" className={primaryButton} disabled={busy || blocked} onClick={showList}>Rebuild plan and simulation</button>
+        ) : plan ? (
+          <button type="button" className={primaryButton} aria-disabled={busy || blocked} onClick={() => !busy && !blocked && approve(plan.id, plan.hash)}>
             Approve and remove access
           </button>
         ) : (

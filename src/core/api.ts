@@ -1,4 +1,5 @@
 // SHARED CONTRACT. JSON used by the web app and returned by CaseService.
+import { simulationSchema } from "./prediction";
 import { z } from "zod";
 import { providers, stepStates, type Provider } from "./contracts";
 
@@ -45,6 +46,7 @@ export const stepSchema = z.object({
   nextRunAt: time.nullable(), updatedAt: time,
 });
 export const planSchema = z.object({
+  simulation: simulationSchema.optional(), stale: z.boolean().optional(),
   id: z.string(), version: z.number().int().positive(), hash: z.string(),
   selectedKeyIds: z.array(z.string()), warnings: z.array(z.string()),
   approvedAt: time.nullable(), approvedBy: z.string().nullable(),

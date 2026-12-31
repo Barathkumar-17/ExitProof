@@ -7,6 +7,7 @@ import { ReviewDecision } from "./review-decision";
 import { ReviewFound } from "./review-found";
 import { ReviewKeys } from "./review-keys";
 import { LookingUp, StartReview } from "./review-start";
+import { SimulationPreview } from "./simulation";
 import { textLink, withSide } from "./styles";
 import { client, type CaseActions } from "./use-case";
 
@@ -44,6 +45,7 @@ export function PlanReview({ actions }: { actions: CaseActions }) {
           <ConfirmAccounts identities={toConfirm} blockers={view.blockers} busy={busy} onConfirm={(identityId) => void run(() => client.confirmIdentity(identityId), { followUp: true })} />
         )}
         {keys.length > 0 && <ReviewKeys keys={keys} selected={selected} leaver={view.leaver.name} busy={busy} onChoose={chooseKey} />}
+        <SimulationPreview view={view} />
         {view.items.length > 0 && <a className={textLink} href={`/cases/${encodeURIComponent(id)}/paths`}>Explore access paths</a>}
         <ReviewFound items={view.items} successor={view.successor.name} blocked={blocked} />
         <MatchedAccounts count={view.identities.length} services={byService(view.identities)} />
