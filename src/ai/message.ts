@@ -8,7 +8,7 @@ const actions: Record<Action, string> = {
   GH3: "GitHub deploy key deletion",
   GH4: "GitHub issue or pull request reassignment",
   CL1: "Clerk user ban and sign-out",
-  AS1: "Asana workspace membership removal",
+  AS1: "removal from one private Asana project",
   AS2: "Asana task reassignment",
 };
 const reasons: Record<(typeof pauseReasons)[number], string> = {

@@ -55,7 +55,7 @@ export const actionLabels: Record<ActionId, string> = {
   GH3: "Delete deploy key",
   GH4: "Reassign issue or pull request",
   CL1: "Ban user and end sessions",
-  AS1: "Remove workspace membership",
+  AS1: "Remove from the project",
   AS2: "Reassign task",
 };
 export const providerNames: Record<Provider, string> = { github: "GitHub", clerk: "Clerk", asana: "Asana" };

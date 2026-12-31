@@ -3,6 +3,9 @@ import type { CaseStatus, CaseView, Verdict } from "../core/api";
 import type { Provider } from "../core/contracts";
 import { providerNames } from "./labels";
 
+/** Contract: AS1 can be closed only while the project is private. Shown wherever that is in doubt. */
+export const privateProjectRule = "Only a private project limits who can open it to its members. If it is not private, other people in the workspace may still open it, so taking someone off the member list proves nothing.";
+
 export const POLL_MS = 2000;
 
 export function screenFor(status: CaseStatus): "review" | "run" | "report" {
@@ -32,7 +35,9 @@ export function reasonText(reason: string | null, provider: Provider): string | 
   const service = providerNames[provider];
   const texts: Record<string, string> = {
     reconnect: `The ${service} connection needs to be reconnected. Reconnect ${service} in Produck, the service that links ExitProof to it, then continue.`,
-    permission: `The connected account lacks permission in ${service}. Grant it, then continue.`,
+    permission: provider === "asana"
+      ? "The connected account lacks permission in Asana. If the stuck item is the project, check that it is private and that the connected account owns it, then continue."
+      : `The connected account lacks permission in ${service}. Grant it, then continue.`,
     conflict: `${service} reported a conflict and the change is not in place. Check the item, then continue.`,
     cannot_verify: `${service} could not be read several times. Continue to try again.`,
     retry_limit: "Stopped after reaching the retry limit.",
@@ -51,6 +56,9 @@ const lookUpFailures: Record<string, (service: string) => string> = {
 /** The case service names services by code and gives a failed look-up as "github (unavailable)". */
 export function blockerText(blocker: string): string {
   const failed = /^Discovery failed\. Check (?:(github|clerk|asana) \((\w+)\)|.+) and try discovery again\.$/.exec(blocker);
+  if (failed?.[1] === "asana" && failed[2] === "permission") {
+    return `Discovery failed. ExitProof could not confirm the Asana project. It must be private, and the connected account must own it. ${privateProjectRule} When that is fixed, look up access again.`;
+  }
   if (failed) {
     const why = failed[1] ? lookUpFailures[failed[2]!]?.(providerNames[failed[1] as Provider]) : undefined;
     return `Discovery failed. ${why ?? "A service could not be read."} When that is fixed, look up access again.`;
@@ -78,6 +86,7 @@ const checkReasons: Record<string, string> = {
   rate_limited: "The service asked ExitProof to slow down, so it could not be read.",
   router_error: "The read through Produck failed, so it proves nothing.",
   not_found_parent_unverified: "The service said “not found”, but ExitProof could not confirm it was allowed to look. That proves nothing.",
+  project_not_private: "This Asana project is not private, so ExitProof cannot call their access closed.",
   invalid_target: "The saved record does not match what was approved.",
 };
 const incomplete = /^(response_truncated|pagination_limit_reached|invalid_\w+_response)$/;

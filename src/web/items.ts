@@ -12,7 +12,7 @@ export const meaning: Record<ActionId, string> = {
   GH3: "Lets a computer copy your code without anyone signing in.",
   GH4: "Open work assigned to them on GitHub.",
   CL1: "Lets them sign in to your app.",
-  AS1: "Lets them into your Asana workspace.",
+  AS1: "Lets them into one Asana project. The rest of the workspace is not checked.",
   AS2: "An open task assigned to them in Asana.",
 };
 export const isWork = (item: { actionId: ActionId }) => actions[item.actionId].phase === "handover";

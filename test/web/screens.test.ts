@@ -41,5 +41,5 @@ test("the report shows counts, evidence, check time and scope", async () => {
   await service.approvePlan(planned.plan!.id, planned.plan!.hash, { actor: { email: "admin@example.com" } });
   for (let i = 0; i < 30; i++) await service.get("case-1");
   const html = renderToStaticMarkup(createElement(ReportBody, { report: await service.report("case-1") }));
-  for (const text of ["Unknown", "Closed", "Sample evidence", "Checked ", "admin@example.com", "Outside-collaborator access"]) assert.ok(html.includes(text), text);
+  for (const text of ["Unknown", "Closed", "Sample evidence", "Checked ", "admin@example.com", "GitHub outside-collaborator access", "one private Asana project", "workspace membership and access as a task collaborator are not checked"]) assert.ok(html.includes(text), text);
 });
