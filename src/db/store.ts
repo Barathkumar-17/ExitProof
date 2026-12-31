@@ -6,6 +6,8 @@ import {
   type WriteOutcome,
 } from "../core/contracts";
 import { transaction, type Database, type SqlClient } from "./pool";
+import { StaleLease } from "./lease";
+export { StaleLease };
 
 const claimStepSql = readFileSync(new URL("./claim.sql", import.meta.url), "utf8");
 const claimJobSql = readFileSync(new URL("./claim-job.sql", import.meta.url), "utf8");
@@ -30,10 +32,6 @@ export type Job = Readonly<{
   failures: number;
   leaseVersion: number;
 }>;
-
-export class StaleLease extends Error {
-  constructor() { super("Lease expired, replaced or no longer eligible"); }
-}
 
 async function event(tx: SqlClient, caseId: string, type: string, details: object) {
   await tx.query(`INSERT INTO events(id, case_id, type, actor, details)

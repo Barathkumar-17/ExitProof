@@ -1,9 +1,19 @@
-// The web app imports only this function. Barath connects the database in B5.
 import type { CaseService } from "../core/api";
+import { createPool } from "../db/pool";
+import { DatabaseCaseService } from "./database-service";
 import { FixtureCaseService } from "./fixture-service";
-const shared = globalThis as typeof globalThis & { exitproofService?: CaseService };
+
+const shared = globalThis as typeof globalThis & {
+  exitproofFixture?: FixtureCaseService;
+  exitproofPool?: ReturnType<typeof createPool>;
+};
+// Next dev can load separate copies of AppError for different routes. Share
+// connections, but keep the service in the same module graph as its handler.
+let database: DatabaseCaseService | undefined;
 export function getCaseService(): CaseService {
-  if (shared.exitproofService) return shared.exitproofService;
-  if (process.env.DATA_MODE !== "fixture") throw new Error("Database service is not ready. Set DATA_MODE=fixture.");
-  return (shared.exitproofService = new FixtureCaseService());
+  switch (process.env.DATA_MODE) {
+    case "fixture": return shared.exitproofFixture ??= new FixtureCaseService();
+    case "database": return database ??= new DatabaseCaseService(shared.exitproofPool ??= createPool());
+    default: throw new Error("Set DATA_MODE to fixture or database.");
+  }
 }
