@@ -4,36 +4,39 @@ Bowsi owns this file. Do not paste keys, emails or full responses.
 
 | Check | Result | Notes |
 | --- | --- | --- |
-| Produck key works | Partial | `POST /api/v1/search`, `GET /api/v1/routes/{id}`, MCP `listTools` and MCP `search` succeed; REST `/api/v1/call` and MCP `execute` return HTTP `401` (`access denied, not authenticated`) on managed calls. Brief `503 no_healthy_upstream` / `504` observed once during testing. |
-| GitHub reads | Blocked | All 11 routes resolved (`github:...`). `github:get:/user` reports `auth_policy: "managed"`, `auth_status: "ready"` in MCP `search`, but REST `/api/v1/call` returned `provider=404` on the private repo (later `provider=403` unauthenticated shared-IP rate limit) and `router=401` on `member.get` and `key.list`. MCP `execute` also returned HTTP `401` (`access denied, not authenticated`). |
-| GitHub writes | Not tested | Waiting on authenticated `execute` / `/call` and throwaway deploy key ID (`GITHUB_TEST_KEY_ID`). |
-| Clerk reads | Blocked | All 5 routes resolved to Produck's built-in OpenAPI catalog (`clerk:...`). `clerk:get:/users` reports `auth_policy: "managed"`, `auth_status: "connect_required"`. A Custom Service connection does not satisfy the built-in `clerk:` catalog routes. REST `/call` returned `router=401`. |
-| Clerk writes | Not tested | Waiting on Clerk connection showing `auth_status: "ready"` and working authenticated `execute`. |
-| Asana reads | Blocked | All 7 routes resolved (`asana:...`). `asana:get:/workspaces/{workspace_gid}/workspace_memberships` reports `auth_policy: "managed"`, `auth_status: "connect_required"` (`auth_mode: "credential_popup"`). REST `/call` returned `router=401`. |
-| Asana writes | Not tested | Waiting on Asana connection showing `auth_status: "ready"` and working authenticated `execute`. |
-| Asana workspace removal | Not tested | Route `asana:post:/workspaces/{workspace_gid}/removeUser` resolved; live test blocked by `connect_required` / `401`. |
+| Produck key works | Partial (improved after fix) | REST `/api/v1/search`, `GET /api/v1/routes/{id}`, MCP `listTools` and MCP `search` succeed. REST `/api/v1/call` now succeeds (`200`) for GitHub (`member.get`, `key.list`) and Asana (`workspace.members`, `task.get`). |
+| GitHub reads | Mostly passing | REST `/api/v1/call`: `member.get` (`200`, wrapped in `{ membership }`) and `key.list` (`200`, wrapped in `{ deploy_keys }`) PASS. `github:get:/repos/{owner}/{repo}` returned `provider=404` on the private repo (likely executed unauthenticated because it is listed as a public route in Produck's catalog). |
+| GitHub writes | Not tested | Waiting on throwaway deploy key ID (`GITHUB_TEST_KEY_ID`) and explicit write confirmation. |
+| Clerk reads | Blocked (`401`) | `clerk:get:/users/{user_id}` still returns REST `router=401` (`unauthenticated_access`). `scripts/live-check.ts` (MCP `execute`) also returns `reconnect` (`401`). Clerk was added as a Custom Service rather than an Indexed Service. |
+| Clerk writes | Not tested | Waiting on Clerk reads passing. |
+| Asana reads | Passing on REST / `401` on MCP | REST `/api/v1/call`: `workspace.members` (`200`, `{ data }`) and `task.get` (`200`, `{ data }`) PASS. `scripts/live-check.ts` (MCP `execute`) returned `reconnect` (`401`) on `asana:get:/users/me` or MCP `execute`. |
+| Asana writes | Not tested | Waiting on explicit throwaway write confirmation (`probe:write`). |
+| Asana workspace removal | Not tested | Route `asana:post:/workspaces/{workspace_gid}/removeUser` resolved; pending live P2 test. |
 | Deploy key clones before removal | Not tested | Waiting for Navin's test deploy key and P2. |
 | Same key clones after member removal | Not tested | Waiting for P2. |
 | `added_by` remains after removal | Not tested | Waiting for P2. |
 | Assignees after removal | Not tested | Waiting for P2. |
-| MCP `execute` example works | Failed (`401`) | `scripts/describe-router.mjs` succeeded and saved `search` and `execute` to `docs/PRODUCK-TOOLS.md`. MCP `search` returned `200` with `structuredContent: { result, error, logs, latency_ms }`. MCP `execute` returned HTTP `401` (`jsonrpc` error `-32000`, `"access denied, not authenticated"`), even when calling only `github:get:/user` (`auth_status: "ready"`). |
-| Status and `Retry-After` are visible | Confirmed (REST envelope) | REST `/api/v1/call` wraps provider responses in HTTP `200` with keys `route_id`, `status`, `headers`, `body`, `body_truncated`, `validation_warnings`, `latency_ms`. `status` and `headers` (observed `content-type`) are returned. `Retry-After` header propagation not yet triggered by a `429`. |
-| Credits used per search and call | Not measured | Starting balance observed in UI: `500` credits. Check final balance after resolving `401`. |
+| MCP `execute` example works | Partial | `scripts/describe-router.mjs` succeeded and saved `docs/PRODUCK-TOOLS.md`. `scripts/live-check.ts` got `unavailable` on GitHub (fixed: unwrap `{ membership }` and `{ deploy_keys }`) and `reconnect` (`401`) on Clerk and Asana. Re-run after pulling the GitHub envelope fix. |
+| Status and `Retry-After` are visible | Confirmed (REST envelope) | REST `/api/v1/call` wraps provider responses in HTTP `200` with `{ route_id, status, headers, body, body_truncated, validation_warnings, latency_ms }`. `Retry-After` header propagation not yet triggered by a `429`. |
+| Credits used per search and call | Not measured | Starting balance observed in UI: `500` credits. Check final balance after live tests complete. |
 
 ## Produck response fields observed
 
 - **REST `/api/v1/search`:** matches all 23 routes across `github` (11), `clerk` (5), and `asana` (7).
-- **REST `/api/v1/call`:** HTTP `200` envelope with `{ route_id, status, headers, body, body_truncated, validation_warnings, latency_ms }`. Unauthenticated managed errors return HTTP `401` with `{ error: "unauthenticated_access", message: "access denied, not authenticated" }`.
+- **REST `/api/v1/call`:** HTTP `200` envelope with `{ route_id, status, headers, body, body_truncated, validation_warnings, latency_ms }`.
+- **GitHub wrapped bodies:**
+  - `github:get:/orgs/{org}/memberships/{username}` returns `{ membership: { state, role, user, direct_membership, ... } }`.
+  - `github:get:/repos/{owner}/{repo}/keys` returns `{ deploy_keys: [...] }`.
+- **Asana bodies:**
+  - `asana:get:/workspaces/{workspace_gid}/workspace_memberships` returns `{ data: [...] }`.
+  - `asana:get:/tasks/{task_gid}` returns `{ data: { gid, name, assignee, completed, ... } }`.
 - **REST `/api/v1/routes/{id}`:** returns `{ routeId, providerId, providerType, method, path, urlTemplate, summary, contentType, card, sourceAnchor, verified2xxCount, auth_policy, auth_status, learned_quirks, schema, deprecated }`.
-- **MCP `search`:** input `{ code: "async () => { ... }" }` with preloaded `services`, `produck.search(query, { provider, limit? })`, and `produck.getRoute(routeId)`. Returns `structuredContent: { result, error, logs, latency_ms }`.
+- **MCP `search`:** input `{ code: "async () => { ... }" }`. Returns `structuredContent: { result, error, logs, latency_ms }`.
 - **MCP `execute`:** input `{ code: "async () => { ... }" }` with `produck.call({ route_id, path_params?, query?, headers?, body? })`.
-- **Service catalog summary (`services`):**
-  - `github` (`GitHub REST`): `auth_mode: "mixed"` (`9` public, `0` instant, `1260` managed).
-  - `clerk` (`Clerk Backend`): `auth_mode: "mixed"` (`1` public, `0` instant, `254` managed).
-  - `asana` (`Asana`): `auth_mode: "credential_popup"` (`0` public, `0` instant, `310` managed).
 
 ## Decision at C1, 16:30
 
-Not decided. Open blocker to resolve with organisers/team:
-- Why MCP `execute` and REST `/api/v1/call` return HTTP `401` (`access denied, not authenticated`) even when `github:get:/user` reports `auth_status: "ready"`.
-- How to connect `clerk` and `asana` so Produck reports `auth_status: "ready"` instead of `connect_required`.
+Pending team confirmation after Produck's `401` fix:
+- **Working now on REST `/api/v1/call`:** GitHub (`member.get`, `key.list`) and Asana (`workspace.members`, `task.get`).
+- **Still returning `401`:** `clerk:get:/users/{user_id}` (REST) and MCP `execute` for Clerk and Asana (`asana:get:/users/me` or MCP auth).
+- **Still returning `404` on private repo:** `github:get:/repos/{owner}/{repo}` (check if run unauthenticated as a public route).
