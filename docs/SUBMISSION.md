@@ -10,7 +10,7 @@
 
 ## Problem
 
-Removing someone's account does not always remove their access. A deploy key they added belongs to the repository, not to their account, so it can keep working after they are gone. (**PENDING:** result of our live old-key test.)
+Removing someone's account does not always remove their access. A deploy key they added belongs to the repository, not to their account, so it can keep working after they are gone. We tested this on real GitHub on 1 January 2027. We removed the test leaver from the organization by hand, and the private repository then returned `404` to them. Their old deploy key still cloned it. ExitProof was not used for this test. Source: [live results](../evidence/live/README.md).
 
 ## What it does
 
