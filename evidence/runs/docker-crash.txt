@@ -1,7 +1,7 @@
-# commit 4c4eedb, 2027-01-01 13:30 IST, simulated services
-$ demo
-{"id":"e78086e5-e8ff-4ff7-a801-12f15ee74ff7","status":"complete_with_gaps","counts":{"closed":8,"still_open":0,"unknown":1}}
-provider writes: ["GH1", "GH3", "CL1", "AS1", "AS2", "AS2", "GH4", "GH4"]
+# commit 1a4c1cc, 2027-01-01 15:00 IST, simulated services
+$ docker compose up with DEMO_FAULT=crash_after_write:GH3, then the sample flow over the HTTP API
+{"id":"293fc930-2da6-4190-a68b-d9c9bf08f59d","status":"complete_with_gaps","counts":{"closed":8,"still_open":0,"unknown":1}}
+provider writes: ["GH3", "GH1", "CL1", "AS1", "AS2", "AS2", "GH4", "GH4"]
 deploy key delete attempts: 1
 worker restarts: 1
 exit code: 0

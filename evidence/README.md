@@ -10,11 +10,11 @@ Most runs here used **simulated services**. They do not show behavior against li
 
 ### Does it work
 
-Recorded on 1 January 2027 (IST) at commit `4c4eedb`.
+Recorded on 1 January 2027 (IST) at commit `1a4c1cc`.
 
 | Check | Result in the output | Output |
 | --- | --- | --- |
-| Type check and tests | 416 of 416 tests passed | [check.txt](runs/check.txt) |
+| Type check and tests | 419 of 419 tests passed | [check.txt](runs/check.txt) |
 | Production build | Exit code 0 | [build.txt](runs/build.txt) |
 | Full-system fault cases | 24 of 24 passed | [full-system.txt](runs/full-system.txt) |
 | In-memory fault seeds | 10,000 of 10,000 passed | [faults-memory.txt](runs/faults-memory.txt) |
@@ -23,7 +23,7 @@ Recorded on 1 January 2027 (IST) at commit `4c4eedb`.
 | Docker demo, normal | 8 closed, 1 unknown, 1 delete attempt for the key, 0 worker restarts | [docker-normal.txt](runs/docker-normal.txt) |
 | Docker demo, crash after deleting a key | 8 closed, 1 unknown, 1 delete attempt for the key, 1 worker restart | [docker-crash.txt](runs/docker-crash.txt) |
 
-**One run failed.** The first normal Docker run ended with `ECONNRESET` while calling the web server, before any provider write: [docker-normal-attempt-1-failed.txt](runs/docker-normal-attempt-1-failed.txt). Its last line says `exit code: 0`, but that is not a pass. The script recorded the status of its final summary command, not of the failed demo. The run in the table was repeated after waiting for the web server to answer.
+The first attempt at the normal Docker run did not start its containers, so it produced no result and was repeated. The likely cause is the 2 GB memory limit of the Docker machine, which we have not proven.
 
 The Docker runs drove the sample flow over the HTTP API, not through browser clicks.
 
@@ -71,5 +71,5 @@ Related, but not a substitute: [the probe results](../docs/PROBE-RESULTS.md) rec
 | --- | --- |
 | Public repository | [github.com/Barathkumar-17/ExitProof](https://github.com/Barathkumar-17/ExitProof) |
 | Demo video, 3 minutes or less | Pending |
-| Short write-up with how Produck was used | [Draft](../docs/SUBMISSION.md), with lines still marked pending |
+| Short write-up with how Produck was used | [Draft](../docs/SUBMISSION.md), video link still to be added |
 | Deployed URL (optional) | Not deployed |

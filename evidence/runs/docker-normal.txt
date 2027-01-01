@@ -1,7 +1,6 @@
-# commit 4c4eedb, 2027-01-01 13:36 IST, simulated services
-# rerun: started after the web server answered over HTTP
-$ demo
-{"id":"48692ae1-6354-4a15-8df3-8f7f425fe99d","status":"complete_with_gaps","counts":{"closed":8,"still_open":0,"unknown":1}}
+# commit 1a4c1cc, 2027-01-01 15:01 IST, simulated services
+$ docker compose up --build, then the sample flow over the HTTP API
+{"id":"9ae913a9-f8d1-4da9-a716-215de07b8876","status":"complete_with_gaps","counts":{"closed":8,"still_open":0,"unknown":1}}
 provider writes: ["GH3", "GH1", "CL1", "AS1", "GH4", "GH4", "AS2", "AS2"]
 deploy key delete attempts: 1
 worker restarts: 0

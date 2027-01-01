@@ -21,6 +21,8 @@ Removing someone's account does not always remove their access. GitHub says so a
 >
 > [GitHub Docs, Managing deploy keys](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys)
 
+We tested this live: after removing a test member from a GitHub organization by hand, their old deploy key [still cloned the private repository](evidence/live/README.md).
+
 Most offboarding ends at "the request succeeded". ExitProof ends at **a later read that shows the access is gone**, and says `unknown` when it cannot tell.
 
 ## How it works
@@ -143,7 +145,7 @@ Every run below used **simulated services**, on 1 January 2027.
 
 | Check | Result |
 | --- | --- |
-| Automated tests | 416 of 416 |
+| Automated tests | 419 of 419 |
 | Full-system fault cases (six faults across four actions) | 24 of 24, no extra writes, no false closures |
 | In-memory fault seeds | 10,000 of 10,000 |
 | PostgreSQL 17 crash-recovery seeds | 12 of 12 |
@@ -163,8 +165,10 @@ Single calls have passed against our own test accounts ([probe results](docs/PRO
 | Clerk | Find and read a user. Ban, confirm, unban. | End-to-end sign-out check |
 | Asana | Read the private project and find the leaver. A task update returned `200`, but the new name was not confirmed. | Remove a project member |
 
+**Old deploy key, tested live:** it cloned the private repository before and after its creator was removed from the organization by hand ([results](evidence/live/README.md)).
+
 > [!IMPORTANT]
-> **No full case has run from start to report against real services.** The connector feature has not read a real service.
+> **No full case has run from start to report against real services.** The full live case is blocked on six Produck GitHub routes that do not use the connected account. The connector feature has not read a real service.
 
 ## Development
 

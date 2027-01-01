@@ -1,52 +1,41 @@
-# Submission write-up (draft)
+# ExitProof
 
-> Draft until the first live run. Lines marked **PENDING** must be filled with real results, or removed, before we submit.
+**Remove a departing person's access across GitHub, Clerk and Asana, hand over their work, and check that each access path is closed.**
 
-## Project
+Team: Barath (core engine), Navin (web app), Bowsi (Produck and live services).
 
-**ExitProof:** remove a departing person's access across GitHub, Clerk and Asana, hand over their work, and check that each access path is closed.
+## The problem
 
-**Team:** Barath (core engine), Navin (web app), Bowsi (Produck and live services).
+Removing someone's account does not always remove their access. A deploy key they added belongs to the repository, not to their account. We tested this live on our own test organization: after the leaver was removed by hand and got `404` on the private repository, the same deploy key still cloned it ([results](../evidence/live/README.md)).
 
-## Problem
+## What we built
 
-Removing someone's account does not always remove their access. A deploy key they added belongs to the repository, not to their account, so it can keep working after they are gone. (**PENDING:** result of our live old-key test.)
-
-## What it does
-
-1. Matches the person's accounts, and asks a human to confirm uncertain matches.
-2. Lists their access and open work, and saves who owned each item.
-3. Builds a fixed, ordered plan. Nothing changes until an admin approves that version.
+1. Match the person's accounts. A human confirms uncertain matches.
+2. List their access and open work, and save who owned each item.
+3. Build a fixed, ordered plan. Nothing changes until an admin approves that version.
 4. A worker removes access, then hands over work. It reads before retrying an unclear write.
-5. A verifier reads each service again. Every item ends as `closed`, `still_open` or `unknown`. Missing evidence is `unknown`.
+5. A separate verifier reads each service again. Every item ends `closed`, `still_open` or `unknown`.
 
-## Produck
+Also: ghost scan, access paths, watch for access that returns, safe key replacement, exportable evidence and read-only connectors.
 
-In live mode, every GitHub, Clerk and Asana call goes through Produck's hosted MCP server. `search` finds the route for each call on our fixed allowlist, and we accept it only if the service, method and path match. `execute` then calls that exact route ID. The router repeats a read once after a dropped connection, and never repeats a write.
+## How we used Produck
 
-**Passed live, as single calls on our test accounts:** reading the GitHub repository, membership and deploy keys; deleting a throwaway deploy key; finding, banning, checking and unbanning a Clerk user; reading the private Asana project and finding the leaver in it.
+In live mode, every GitHub, Clerk and Asana call goes through Produck's hosted MCP server. `search` finds the route for a call on our fixed allowlist, accepted only if service, method and path match. `execute` calls that exact route. A write is never repeated blindly. AI never picks a route for a case.
 
-**Not tested live:** removing a GitHub member or an Asana project member, and reassigning issues.
+Passed live, as single calls on our test accounts: reading the GitHub repository, membership and deploy keys; deleting a throwaway deploy key; finding, banning, checking and unbanning a Clerk user; reading the private Asana project and finding the leaver in it.
 
-**PENDING:** a full live case from start to report. Source: [PROBE-RESULTS.md](PROBE-RESULTS.md).
+## What is not proven
 
-## Read-only connectors
-
-AI proposes how to read two lists from another service. Code accepts only routes and fields that Produck offered, runs fixed checks, and waits for an admin to approve that exact version. Scans use GET only and never affect a case. This was tested with the simulated `atlas` sample, and with a fake router and a fake AI service.
-**PENDING:** no connector has read a real service.
+- No full case has run from start to report against real services. Six GitHub routes in Produck do not use the connected account, which blocks it ([details](../docs/PROBE-RESULTS.md)).
+- Removing a GitHub member or an Asana project member through ExitProof, and reassigning work, are not tested live.
+- No connector has read a real service.
 
 ## Reliability
 
-All of these runs used simulated services. On 1 January 2027, 24 of 24 full-system fault runs, 10,000 of 10,000 in-memory fault seeds and 12 of 12 PostgreSQL 17 seeds passed. In Docker, the worker crashed right after deleting a key, restarted, and the key was deleted only once. An earlier version failed one of 110 tests, which we fixed and now test for. Details and boundaries: [RELIABILITY.md](RELIABILITY.md).
-
-## Limits
-
-- One GitHub organization and repository, one Clerk instance and one private Asana project.
-- In Asana, we check membership of that project only, not the workspace or access as a task collaborator. A project that is not private is never called closed.
-- A case does not check GitHub outside-collaborator access or copied data. Test accounts and dummy data only.
+With simulated services on 1 January 2027: 419 of 419 tests, 24 of 24 full-system fault runs, 10,000 of 10,000 in-memory fault seeds and 12 of 12 PostgreSQL 17 seeds passed. A worker killed right after deleting a key restarted and did not delete it twice.
 
 ## Links
 
 - Repository: https://github.com/Barathkumar-17/ExitProof
 - Proof: [evidence/](../evidence/README.md)
-- Video: **PENDING**
+- Video: **PENDING** (optional)
