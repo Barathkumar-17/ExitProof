@@ -1,7 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { z } from "zod";
-import { panel, secondaryButton } from "./styles";
 
 export type ExportMode = "signed" | "unsigned" | "fixture";
 
@@ -19,10 +18,10 @@ export async function evidenceFile(response: Response, caseId: string, mode: Exc
   return file;
 }
 
-export function EvidenceDownload({ caseId, mode }: { caseId: string; mode: ExportMode }) {
+/** Ways to keep a copy. Children are other ways, shown beside the download. */
+export function EvidenceDownload({ caseId, mode, children }: { caseId: string; mode: ExportMode; children?: ReactNode }) {
   const [state, setState] = useState<"ready" | "working" | "failed">("ready");
-  if (mode === "fixture") return <p className="text-muted print:hidden">Evidence exports require database mode.</p>;
-  const download = async () => {
+  const download = async (mode: Exclude<ExportMode, "fixture">) => {
     setState("working");
     try {
       const response = await fetch(`/api/cases/${encodeURIComponent(caseId)}/evidence`, { cache: "no-store" });
@@ -39,16 +38,18 @@ export function EvidenceDownload({ caseId, mode }: { caseId: string; mode: Expor
     }
   };
   return (
-    <section aria-labelledby="evidence-heading" className={`${panel} space-y-3 p-5 print:hidden`}>
-      <h2 id="evidence-heading">Case evidence</h2>
-      <p className="max-w-prose text-muted">The JSON file includes the plan, approval, action history, checks and gaps.</p>
-      {mode === "signed"
-        ? <p className="max-w-prose">Verify the Ed25519 signature offline with a trusted public key. It detects changes to the export. It cannot prove that service data was accurate or that access stayed closed.</p>
-        : <p className="max-w-prose">Unsigned export. No signing key is configured. You cannot verify the source of this file or rule out edits.</p>}
-      <button className={secondaryButton} type="button" disabled={state === "working"} onClick={download}>
-        {state === "working" ? "Preparing evidence…" : `Download ${mode} JSON`}
-      </button>
-      {state === "failed" && <p role="alert">Could not export evidence. Refresh the report and try again.</p>}
+    <section aria-labelledby="evidence-heading" className="space-y-3 text-center print:hidden">
+      <h2 id="evidence-heading">Keep a copy</h2>
+      <p className="mx-auto max-w-prose text-muted">{mode === "fixture" ? "Sample data can be printed, not downloaded."
+        : mode === "signed" ? "The JSON file holds the plan, approval, history, checks and gaps. Check its Ed25519 signature offline with a trusted public key to spot changes. It cannot prove the services told the truth or that access stayed closed."
+        : "The JSON file holds the plan, approval, history, checks and gaps. Unsigned export: no signing key is set up, so you cannot verify where it came from or rule out edits."}</p>
+      <div className="flex flex-wrap justify-center gap-3">
+        {mode !== "fixture" && <button className="pill small" type="button" aria-disabled={state === "working"} onClick={() => { if (state !== "working") void download(mode); }}>
+          {state === "working" ? "Getting the file" : `Download ${mode} JSON`}
+        </button>}
+        {children}
+      </div>
+      {state === "failed" && <p role="alert" className="font-bold text-open">The file did not download. Close this, reload the page and try again.</p>}
     </section>
   );
 }

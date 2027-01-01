@@ -20,6 +20,17 @@ export {
   type RouterErrorCode,
 } from "./errors";
 export {
+  buildConnectorGetRouteCode,
+  buildConnectorReadCode,
+  buildConnectorSearchCode,
+  CONNECTOR_MAX_PAGES,
+  connectorRouter,
+  parseConnectorRouteMeta,
+  type ConnectorReadResult,
+  type ConnectorRouter,
+  type ConnectorRouterOptions,
+} from "./connector";
+export {
   buildExecuteCode,
   buildSearchCode,
   createProduckMcpTransport,

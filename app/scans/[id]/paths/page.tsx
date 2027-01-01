@@ -18,11 +18,9 @@ export default async function PathsPage({ params }: { params: Promise<{ id: stri
     throw error;
   });
   return (
-    <>
-      <Link className={`${textLink} inline-flex min-h-11 items-center`} href="/scans">Back to scans</Link>
-      <h1 className="mt-3">Access paths</h1>
-      <p className="mt-2 max-w-prose text-muted">Trace how someone could reach a resource. A deploy key can keep working after their account is removed. These paths use saved scan evidence and may have changed since.</p>
-      <PathExplorer report={report} />
-    </>
+    <PathExplorer report={report} account="an account">
+      <p className="mt-3 text-lg">This is what the scan saw. It may have changed since.</p>
+      <Link className={`${textLink} inline-flex min-h-11 items-center`} href="/scans">Back to the scan</Link>
+    </PathExplorer>
   );
 }

@@ -40,8 +40,23 @@ Verified on upgrade/6-monitoring. 300 tests and build passed. An idle worker lea
 
 Verified on upgrade/7-evidence. The check passed with 309 tests and the build passed. All ten evidence tests passed separately, including CLI and HTTP download. See [EVIDENCE.md](EVIDENCE.md) for the chain format, trust model and offline command. The migration backfills older events, and export checks the stored head and chain before signing. Simulated cases and temporary test keys only. No production signer tested.
 
-## Remaining sequence
+## 8. AI connector builder ? incomplete backend handoff
 
-8. AI connector builder
+Start from upgrade/8-connectors based on upgrades at e1cbafe. Use separate branches and target upgrade/8-connectors for both PRs. Do not merge to main. Barath owns the UI and UI verification. Use simulated data and injected clients only. No live actions, real credentials or environment files.
+
+The checkpoint contains the connector schemas in src/core/connector.ts, an initial model client in src/ai/connector.ts, migration 006 and two exported MCP helpers. No connector is runnable yet.
+
+### Bowsi ? router, interpreter and reliability
+
+- Implement connectorRouter() in src/router with search(service) and read(route,page). Use Produck search and getRoute. Bind reads to exact service-specific GET routes, schemas and permissions. Reject dynamic paths, incomplete schemas and unsupported pagination. Return status, truncated and body.
+- Build one interpreter in src/providers. Validate mappings against schemas. Require complete valid lists with explicit terminal null before inferring absence. Bound pages, report gaps and reject duplicates, missing fields, timeouts, 5xx and truncation. Provide reusable synthetic checks and a two-page atlas example without AI.
+- Document all new routes, permissions and future human-approved checks in docs/LIVE-UPGRADE-CHECKS.md. After integration run the 24 full-system cases, faults:long and faults:postgres separately. Record commit, date, duration, failures and counts in RELIABILITY. Verify fresh Docker normally, crash_after_write:GH3 and migration twice from populated v1-safe using isolated volumes and API/SQL. Local v1-safe baseline had 8 closed and 1 unknown. Upgrade and crash tests remain pending for this version.
+
+### Navin ? AI, API and integration
+
+- Test the AI client with timeouts, bad JSON, invented routes and injection. Validate exact service membership and fields. Use Bowsi's atlas mapping in simulation. Never execute AI output.
+- Implement src/services/connectors.ts and authenticated /api/connectors via adminRoute and commandSchema. GET returns {items, simulated}. POST draft takes service. POST approve or scan takes id and hash. Each POST returns a Connector. Persist versions and approvals in scan_connectors. Isolate fixture memory from live data.
+- Bind approval to a digest of service, mode, schemas, permissions, routes, mapping and interpreter version. Run synthetic checks before approval and revalidate before scanning. Reject stale versions with PLAN_CHANGED. Only an admin can approve. Only a passing approved version can scan. No provider writes or case verdicts.
+- Test authentication, persistence, migration replay, stale approval and simulated API flow. Coordinate integration with Bowsi. Update README, SPEC, CONTRACTS, DECISIONS, SUBMISSION and this handoff with real results and limits. Label simulated and untested live behavior separately.
 
 No later part has been released to main.
