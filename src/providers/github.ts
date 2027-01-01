@@ -12,14 +12,13 @@ import {
   type WriteOutcome,
 } from "../core/contracts";
 import { mapReadFailureToProviderError, mapReadOutcome, mapWriteOutcome, type RouterClient } from "../router";
+import { githubPages } from "./github-pages";
 
 export type GitHubAdapterConfig = Readonly<{
   org: string;
   repo: string;
   pageSize?: number;
 }>;
-
-import { githubPages } from "./github-pages";
 
 const login = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/);
 const invitation = z.object({ login: login.nullable() });
@@ -117,6 +116,7 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
     throw new Error("GitHub adapter requires non-empty org and repo.");
   }
   const pageSize = config.pageSize ?? 100;
+  z.int().min(1).max(100).parse(pageSize);
 
   async function isRepoReadable(owner: string, repoName: string): Promise<boolean> {
     try {
@@ -143,7 +143,6 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
     }
   }
 
-  z.int().min(1).max(100).parse(pageSize);
   const keysFor = (owner: string, repo: string) =>
     githubPages(router, { route: "github.key.list", pathParams: { owner, repo } }, pageSize, deployKeySchema, k => String(k.id));
 

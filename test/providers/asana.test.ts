@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { ProviderReadError } from "../../src/core/contracts";
 import { createAsanaAdapter } from "../../src/providers/asana";
 import { createAvailableLiveAdapters, validateProduckMcpUrl } from "../../src/providers";
 import type { RouterClient, RouterRequest, RouterResponse } from "../../src/router";
 import { adapterContract } from "../core/adapter-contract";
 
 type FakeMember = { gid: string; is_active: boolean; is_admin: boolean; user: { gid: string; name: string; email: string } };
-type FakeTask = { gid: string; name: string; completed: boolean; assignee: string | null };
+type FakeTask = { gid: string; name: string; completed: boolean; assignee: string | null; project?: string };
 type FakeProject = {
   gid: string;
   name: string;
@@ -78,6 +79,7 @@ function makeFakeAsanaRouter(over: {
             name: t.name,
             completed: t.completed,
             assignee: t.assignee ? { gid: t.assignee } : null,
+            projects: [{ gid: t.project ?? "p_1" }],
           }));
           const nextOffset = start + limit < filtered.length ? String(start + limit) : null;
           return {
@@ -238,4 +240,21 @@ test("asana skips users/me when explicit adminUserGid is configured", async () =
   const ok = await createAsanaAdapter(wrapped, { workspaceGid: "ws_1", projectGid: "p_1", adminUserGid: "u_admin" }).checkConnection();
   assert.deepEqual(ok, { connectedUserId: "u_admin", connectedLabel: "Admin", isAdmin: true });
   assert.equal(calledMe, 1);
+});
+
+test("asana discovery moves only the tasks in the configured project, and refuses a list without projects", async () => {
+  const { router } = makeFakeAsanaRouter({ tasks: [
+    { gid: "t1", name: "In project", completed: false, assignee: "u_leaver" },
+    { gid: "t9", name: "Somewhere else", completed: false, assignee: "u_leaver", project: "p_other" },
+  ] });
+  const config = { workspaceGid: "ws_1", projectGid: "p_1" };
+  const input = { leaverId: "u_leaver", successorId: "u_admin" };
+  const items = await createAsanaAdapter(router, config).discover(input);
+  assert.deepEqual(items.filter((i) => i.kind === "task").map((i) => i.externalId), ["t1"]);
+
+  const silent: RouterClient = { async call<T>(req: RouterRequest): Promise<RouterResponse<T>> {
+    if (req.route !== "asana.task.list") return router.call<T>(req);
+    return { status: 200, data: { data: [{ gid: "t1", name: "Unplaced", completed: false }], next_page: null } as T };
+  } };
+  await assert.rejects(createAsanaAdapter(silent, config).discover(input), ProviderReadError);
 });

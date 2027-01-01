@@ -31,6 +31,13 @@ const unavailable: StateReader = {
   async observe() { return { kind: "inconclusive", reason: "unavailable" }; },
 };
 
+/** The kind of failure and its code only. Messages can carry data, so they are never logged. */
+function cause(error: unknown): string {
+  if (!(error instanceof Error)) return "unknown";
+  const code = (error as { code?: unknown }).code;
+  return typeof code === "string" && /^[A-Za-z0-9_]{1,40}$/.test(code) ? `${error.name} ${code}` : error.name;
+}
+
 export class Worker {
   private readonly store: PostgresStore;
   private readonly retry: RetryPolicy;
@@ -111,7 +118,7 @@ export class Worker {
       try {
         if (await this.tick()) continue;
       } catch (error) {
-        if (!(error instanceof StaleLease)) console.error("Worker tick failed. Retrying after a delay.");
+        if (!(error instanceof StaleLease)) console.error(`Worker tick failed (${cause(error)}). Retrying after a delay.`);
       }
       if (!signal.aborted) await sleep(500);
     }

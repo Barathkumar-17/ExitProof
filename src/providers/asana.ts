@@ -47,6 +47,8 @@ const taskSchema = z.object({
   completed: z.boolean().optional(),
   assignee: asanaUserSchema.nullable().optional(),
 });
+/** A listed task must say which projects hold it, or the list cannot be limited to the configured one. */
+const listedTaskSchema = taskSchema.extend({ projects: z.array(z.object({ gid: z.string().min(1) })) });
 const nextPageSchema = z.object({ offset: z.string().min(1) }).nullable().optional();
 
 function pageEnvelope<T>(itemSchema: z.ZodType<T>) {
@@ -115,9 +117,9 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
     return parsed.data.data;
   }
 
-  async function listAllTasks(assigneeGid: string): Promise<Array<z.infer<typeof taskSchema>>> {
-    const out: Array<z.infer<typeof taskSchema>> = [];
-    const schema = pageEnvelope(taskSchema);
+  async function listAllTasks(assigneeGid: string): Promise<Array<z.infer<typeof listedTaskSchema>>> {
+    const out: Array<z.infer<typeof listedTaskSchema>> = [];
+    const schema = pageEnvelope(listedTaskSchema);
     let offset: string | undefined;
     for (let page = 0; page < MAX_PAGES; page++) {
       const res = await router.call({
@@ -127,7 +129,7 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
           assignee: assigneeGid,
           completed_since: "now",
           limit: pageSize,
-          opt_fields: "gid,name,completed,assignee.gid",
+          opt_fields: "gid,name,completed,assignee.gid,projects.gid",
           ...(offset ? { offset } : {}),
         },
       });
@@ -232,7 +234,7 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
           : "Successor is not an active member of this Asana workspace.";
         const tasks = await listAllTasks(input.leaverId);
         for (const task of tasks) {
-          if (task.completed) continue;
+          if (task.completed || !task.projects.some((p) => p.gid === project.gid)) continue;
           if (task.assignee && task.assignee.gid !== input.leaverId) continue;
           items.push({
             kind: "task",
