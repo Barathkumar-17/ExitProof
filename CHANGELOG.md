@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.0.1, 1 January 2027
 
 ### Added
+- Public demo mode and Render deployment, with simulated services only.
+- On phones, the warning sits with the hold button. The Docker demo web service has a health check.
 - Licence, security policy, contribution guide, code of conduct and issue templates.
 
 ### Fixed
