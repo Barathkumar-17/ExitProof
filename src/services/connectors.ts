@@ -19,7 +19,8 @@ export type ConnectorSource = {
 };
 type Setup = { db: Database | null; simulated: boolean; open: () => ConnectorSource; memory?: ConnectorRow[]; interpreter?: string };
 
-const recordSchema = connectorSchema.omit({ id: true, simulated: true, approved: true });
+// `readStarted` orders overlapping scans. It is saved with the version and never sent to the browser.
+const recordSchema = connectorSchema.omit({ id: true, simulated: true, approved: true }).extend({ readStarted: z.int().optional() });
 const rowSchema = z.object({
   id: z.uuid(), simulated: z.boolean(), record: recordSchema,
   created_at: z.coerce.date(), approved_by: z.string().nullable(), approved_at: z.coerce.date().nullable(),
@@ -45,6 +46,9 @@ export function connectorDigest(version: { service: string; simulated: boolean; 
   const { service, simulated, routes, draft, interpreter } = version;
   return createHash("sha256").update(JSON.stringify(stable({ service, mode: simulated ? "simulated" : "live", routes, draft, interpreter }))).digest("hex");
 }
+
+/** Without a database, one change at a time for each saved list, as the advisory lock does with one. */
+const queues = new WeakMap<ConnectorRow[], Promise<unknown>>();
 
 const changed = (service: string) => new AppError("PLAN_CHANGED", `The ${service} connector changed. Review the latest version, or draft it again.`);
 
@@ -107,14 +111,17 @@ export class Connectors {
   async scan(ref: Ref): Promise<Connector> {
     const { record, approved_at } = await this.atomically(tx => this.current(ref, tx));
     if (!approved_at) throw new AppError("INVALID_STATE", "An admin must approve this connector before it can read anything.");
-    const result = await this.withSource(async source => {
+    const { result, readStarted } = await this.withSource(async source => {
       await this.revalidate(record, source);
-      return runConnectorScan(source.reader, record.service, record.routes, record.draft);
+      const readStarted = Date.now();
+      return { readStarted, result: await runConnectorScan(source.reader, record.service, record.routes, record.draft) };
     });
     return this.atomically(async tx => {
       await this.lock(record.service, tx);
       const row = await this.current(ref, tx);
-      return this.view(await this.save({ ...row, record: { ...row.record, result } }, tx));
+      // A scan that began later has already saved what it saw. Older reads never replace it.
+      if ((row.record.readStarted ?? 0) > readStarted) return this.view(row);
+      return this.view(await this.save({ ...row, record: { ...row.record, result, readStarted } }, tx));
     });
   }
 
@@ -152,7 +159,7 @@ export class Connectors {
 
   /** An approval counts only while the saved version still matches its digest. */
   private view(row: ConnectorRow): Connector {
-    const { id, simulated, record } = row, intact = this.digest(row) === record.hash;
+    const { id, simulated } = row, { readStarted: _, ...record } = row.record, intact = this.digest(row) === record.hash;
     return connectorSchema.parse({ ...record, id, simulated, approved: intact && !!row.approved_at,
       tests: intact ? record.tests : [...record.tests, { name: "Matches this version of ExitProof", passed: false }] });
   }
@@ -172,7 +179,10 @@ export class Connectors {
   }
 
   private atomically<T>(work: (tx?: SqlClient) => Promise<T>): Promise<T> {
-    return this.setup.db ? transaction(this.setup.db, work) : work();
+    if (this.setup.db) return transaction(this.setup.db, work);
+    const next = (queues.get(this.memory) ?? Promise.resolve()).then(() => work());
+    queues.set(this.memory, next.catch(() => undefined));
+    return next;
   }
 
   private async lock(service: string, tx?: SqlClient): Promise<void> {
