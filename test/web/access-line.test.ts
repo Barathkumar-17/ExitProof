@@ -54,10 +54,10 @@ test("the report says every item is closed only when each one has a closed verdi
   assert.match(await report([]), /No items were checked/);
 });
 
-test("each key offers Keep and Delete, and starts on Keep", () => {
+test("each key offers Keep and Cut, and nothing is chosen for the admin", () => {
   const html = renderToStaticMarkup(createElement(PlanReview, { actions: actions(sampleCase()) }));
   const radios = [...html.matchAll(/<input type="radio"([^>]*)>(\w+)/g)].map((m) => [m[2], m[1]!.includes('checked=""')]);
-  assert.deepEqual(radios, [["Keep", true], ["Delete", false], ["Keep", true], ["Delete", false]]);
+  assert.deepEqual(radios, [["Keep", false], ["Cut", false], ["Keep", false], ["Cut", false]]);
 });
 
 test("every gap comes with something to do", () => {

@@ -16,8 +16,8 @@ test("replacement starts read-only and requires a separate deployment or rollbac
     entry: { id: "test", hash: "test", itemId: "item", label: "old key", readOnly: true, state: "confirm",
       message: "Check", fingerprint: "test", canRollback: true }, submit() {}, rediscover() {}, busy: false,
   }));
-  assert.match(html, /disabled=""[^>]*>Confirm deployment and delete old key/);
-  assert.match(html, /disabled=""[^>]*>Approve rollback and remove new key/);
+  assert.match(html, /disabled=""[^>]*>Delete the old key/);
+  assert.match(html, /disabled=""[^>]*>Approve and remove the new key/);
 });
 test("replacement requires an authenticated database session", async () => {
   process.env.AUTH_MODE = "dev";
