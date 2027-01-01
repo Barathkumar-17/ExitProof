@@ -15,7 +15,7 @@ A full live workflow has not been run from start to report.
 
 **ExitProof:** remove a departing person's access across GitHub, Clerk and Asana, hand over their work, and check that each access path is closed.
 
-**Team:** Barath (core engine), Navin (web app), Bowsi (Produck and live services).
+**Team:** Barath (core engine, web design and frontend), Navin (web app, API and AI text), Bowsi (Produck and live services).
 
 ## Problem
 

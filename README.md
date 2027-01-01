@@ -14,7 +14,7 @@
 
 Simulated services, no sign-in. Choose **Use sample people**. The free host sleeps when idle, so the first visit can be slow.
 
-**[Quick start](#quick-start) · [How it works](#how-it-works) · [Safety](#safety-guarantees) · [Reliability](#reliability) · [What is proven live](#live-and-simulated) · [Docs](#documentation)**
+**[Quick start](#quick-start) · [How it works](#how-it-works) · [Design](#design) · [Safety](#safety-guarantees) · [Reliability](#reliability) · [What is proven live](#live-and-simulated) · [Docs](#documentation)**
 
 </div>
 
@@ -50,6 +50,21 @@ flowchart LR
     E --> S[Simulator]
     E --> P[Produck] --> G[GitHub, Clerk, Asana]
 ```
+
+## Design
+
+The interface answers one question: **what can this person still reach?**
+
+| Idea | What you see |
+| --- | --- |
+| One picture per exit | The person stands in a doorway, tied by strings to everything they can reach. Unknowns are dashed, handovers lead to the successor. |
+| Green means proven | The door shuts and turns green only when a later read proves everything closed. Green is never used for buttons or progress. |
+| Deliberate approval | You hold a button to approve. Nothing irreversible happens on a single stray click. |
+| Honest replay | Saved events play at a readable pace, never ahead of what the database holds. |
+| Sound | Plucked strings and room sound made in the browser, with one mute switch that is remembered. Sound starts off for people who prefer reduced motion. |
+| Works for more people | Status uses words and icons as well as colour, motion stops when the system asks, and phones get a stacked layout and menu. |
+
+Tests check that text colours meet WCAG AA contrast, controls have names and headings do not skip levels. Fonts are Winky Sans and Atkinson Hyperlegible Next, served by the app.
 
 ## Beyond one exit
 
@@ -92,7 +107,7 @@ Open [localhost:3000](http://localhost:3000) and follow these steps.
 
 The picture plays saved events in order, a little after they happened. It never shows a result before the database has it.
 
-Stop with `Ctrl+C`. **`docker compose down -v` deletes all saved demo cases.** Use it before starting the crash demo or when replacing old cases that used Asana workspace removal.
+Stop with `Ctrl+C`. **`docker compose down -v` deletes all saved demo cases.** Use it before starting the crash demo.
 
 <details>
 <summary><b>Test crash recovery</b>: stop the worker in the middle of a write</summary>
@@ -150,7 +165,7 @@ Every run below used **simulated services**, on 1 January 2027.
 
 | Check | Result |
 | --- | --- |
-| Automated tests | 425 of 425 |
+| Automated tests | 425 of 425 in the recorded run. CI runs the current suite on every change. |
 | Full-system fault cases (six faults across four actions) | 24 of 24, no extra writes, no false closures |
 | In-memory fault seeds | 10,000 of 10,000 |
 | PostgreSQL 17 crash-recovery seeds | 12 of 12 |
@@ -171,7 +186,7 @@ Single calls have passed against our own test accounts ([probe results](docs/PRO
 | Asana | Read the private project and find the leaver. A task update returned `200`, but the new name was not confirmed. | Remove a project member |
 
 > [!IMPORTANT]
-> **No full case has run from start to report against real services.** The connector feature has not read a real service.
+> **No full case has run from start to report against real services.** Six Produck GitHub routes blocked it during testing. They were fixed and retested later on 1 January, but the case has not been run. The connector feature has not read a real service: GitHub, Clerk and Asana offer no route it can use yet.
 
 ## Development
 
@@ -201,6 +216,7 @@ Never commit `.env` or paste keys into a chat.
 | `src/router/`, `src/providers/` | The Produck router and service adapters |
 | `src/simulator/` | Simulated services and faults |
 | `src/db/` | Schema and migrations |
+| `deploy/`, `render.yaml` | The hosted public demo |
 | `test/` | Core, provider and web tests |
 
 ## Limits
@@ -229,4 +245,8 @@ Never commit `.env` or paste keys into a chat.
 
 ## Built by
 
-Barath (core engine), Navin (web app) and Bowsi (Produck and live services).
+| Person | Work |
+| --- | --- |
+| **Barath** | Core engine, web design and frontend |
+| **Navin** | Web app, API and AI text |
+| **Bowsi** | Produck and live services |
