@@ -37,7 +37,7 @@ In live mode, every GitHub, Clerk and Asana call goes through Produck's hosted M
 
 **Not tested live:** removing a GitHub member or an Asana project member, and reassigning issues.
 
-**No full live case has run from start to report.** Six GitHub routes in Produck do not use the connected account, which blocks it. Source: [PROBE-RESULTS.md](PROBE-RESULTS.md).
+**No full live case has run from start to report.** During testing, six GitHub routes in Produck did not use the connected account, which blocked it. Produck told us later on 1 January that it had fixed all six routes and the `502` on removed members. We have not rerun the live case since. Source: [PROBE-RESULTS.md](PROBE-RESULTS.md).
 
 ## Read-only connectors
 
