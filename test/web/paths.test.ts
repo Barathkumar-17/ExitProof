@@ -17,10 +17,20 @@ const trace = { nodes, edges, number: 1, survives: true };
 test("path explorer highlights the selected path and escapes provider evidence", () => {
   const report = tracePaths(nodes, edges, ["Missing invitation list"]);
   const html = renderToStaticMarkup(createElement(PathExplorer, { report }));
-  for (const text of ["Graph", "Table", "Bypasses account", "Path 1 evidence", "Missing invitation list",
-    "Not checked", "GitHub", "inferred", "2027-01-01T01:00:00Z", "Search paths", "aria-pressed=\"true\"",
-    "Jump to evidence", "Key 42", "sample/repo", "&lt;script&gt;unsafe"]) assert.ok(html.includes(text), text);
+  for (const text of ["Strings", "Table", "1 way survives deleting the account", "Path 1 evidence", "Missing invitation list",
+    "Not checked", "GitHub", "Likely, not proven", "2027-01-01T01:00:00Z", "aria-expanded=\"true\"",
+    "Key 42", "sample/repo", "&lt;script&gt;unsafe"]) assert.ok(html.includes(text), text);
   assert.doesNotMatch(html, /<script>unsafe/);
+});
+
+test("surviving paths come first and gaps are never dropped", () => {
+  const account: PathNode = { id: "4", label: "github account", kind: "account" }, app: PathNode = { id: "5", label: "App", kind: "app" };
+  const report = tracePaths([...nodes, account, app], [{ id: "c", from: "1", to: "4", ...detail }, { id: "d", from: "4", to: "5", ...detail }, ...edges], ["GH3 could not establish a relationship.", "Brand new gap"]);
+  const html = renderToStaticMarkup(createElement(PathExplorer, { report }));
+  assert.ok(html.indexOf("Key 42") < html.indexOf("GitHub account"));
+  assert.match(html, /GitHub doesn’t show who holds at least one of these/);
+  assert.match(html, /Brand new gap/);
+  assert.doesNotMatch(html, /GH3/);
 });
 
 test("search, node and dependency filters intersect without changing path numbers", () => {
@@ -31,11 +41,11 @@ test("search, node and dependency filters intersect without changing path number
 });
 
 test("keyboard table exposes ordered steps, dependency and a named selection control", () => {
-  const html = renderToStaticMarkup(createElement(PathTable, { paths: [trace], selected: trace, select: () => {} }));
+  const html = renderToStaticMarkup(createElement(PathTable, { paths: [trace], selected: trace.number, select: () => {} }));
   assert.match(html, /<caption/);
   assert.match(html, /scope="row"/);
-  assert.match(html, /aria-pressed="true"[^>]*>Path 1/);
-  assert.match(html, /Avery.*Key 42.*sample\/repo.*May remain/);
+  assert.match(html, /aria-expanded="true"[^>]*>Path 1/);
+  assert.match(html, /Avery.*Key 42.*sample\/repo.*May stay open/);
 });
 
 test("an empty or limited search never establishes closure", () => {
