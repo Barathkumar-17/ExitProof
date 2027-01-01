@@ -219,6 +219,7 @@ Never commit `.env` or paste keys into a chat.
 | [Contracts](docs/CONTRACTS.md) | API, adapter and verification rules |
 | [Decisions](docs/DECISIONS.md) | Design choices and why |
 | [Reliability](docs/RELIABILITY.md) | Fault runs, results and test boundaries |
+| [Deploy](docs/DEPLOY.md) | Host the simulated public demo on Render |
 | [Evidence format](docs/EVIDENCE.md) | Export format and offline verification |
 | [Proof](evidence/README.md) | Run outputs and why the product is needed |
 
