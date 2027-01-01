@@ -15,7 +15,7 @@ A full live workflow has not been run from start to report.
 
 **ExitProof:** remove a departing person's access across GitHub, Clerk and Asana, hand over their work, and check that each access path is closed.
 
-**Team:** Barath (core engine), Navin (web app), Bowsi (Produck and live services).
+**Team:** Barath (core engine, web design and frontend), Navin (web app, API and AI text), Bowsi (Produck and live services).
 
 ## Problem
 
@@ -37,7 +37,7 @@ In live mode, every GitHub, Clerk and Asana call goes through Produck's hosted M
 
 **Not tested live:** removing a GitHub member or an Asana project member, and reassigning issues.
 
-**No full live case has run from start to report.** During testing, six GitHub routes in Produck did not use the connected account, which blocked it. Produck fixed them later on 1 January: at 17:55 IST all six returned `200`, with all 30 allowlisted routes ready. We have not run the live case since. Source: [PROBE-RESULTS.md](PROBE-RESULTS.md).
+**No full live case has run from start to report.** During testing, six GitHub routes in Produck did not use the connected account, which blocked it. Produck fixed them later on 1 January: at 17:55 IST all six returned `200`, with all 30 allowlisted routes ready. We then fixed how Produck's Asana task list is read. No completed live run is recorded. Source: [PROBE-RESULTS.md](PROBE-RESULTS.md).
 
 ## Read-only connectors
 
