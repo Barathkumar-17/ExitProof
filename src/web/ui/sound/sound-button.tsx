@@ -29,10 +29,10 @@ export function SoundButton() {
   return (
     <button type="button" aria-pressed={on} aria-label="Sound" title={on ? "Sound is on" : "Sound is off"} onClick={() => player.set(!on)}
       className="grid size-11 place-items-center rounded-full hover:bg-surface">
-      {/* One string: loose when sound is on, straight and still when it is off. */}
-      <svg viewBox="0 0 32 32" aria-hidden="true" className="size-7" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="3.4">
-        <path d={on ? "M4 16C8 4 12 4 16 16S24 28 28 16" : "M4 16H28"} />
-        {!on && <path d="M9 25L23 7" />}
+      {/* The usual speaker: waves when sound is on, a cross when it is off. */}
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2">
+        <path d="M11 5 6 9H3v6h3l5 4z" />
+        <path d={on ? "M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" : "m16 9 6 6m0-6-6 6"} />
       </svg>
     </button>
   );

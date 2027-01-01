@@ -1,0 +1,35 @@
+# commit 4c4eedb, 2027-01-01 13:25 IST, simulated services
+$ node --import tsx --test test/core/full-system.test.ts
+✔ full system: rate_limit on GH1 (1229.7385ms)
+✔ full system: rate_limit on GH3 (142.9935ms)
+✔ full system: rate_limit on CL1 (160.7558ms)
+✔ full system: rate_limit on AS1 (177.3229ms)
+✔ full system: timeout_before on GH1 (167.2564ms)
+✔ full system: timeout_before on GH3 (143.7101ms)
+✔ full system: timeout_before on CL1 (114.0142ms)
+✔ full system: timeout_before on AS1 (144.5723ms)
+✔ full system: lost_response on GH1 (161.7498ms)
+✔ full system: lost_response on GH3 (142.3264ms)
+✔ full system: lost_response on CL1 (120.9364ms)
+✔ full system: lost_response on AS1 (127.6394ms)
+✔ full system: crash_after_write on GH1 (667.7234ms)
+✔ full system: crash_after_write on GH3 (599.5372ms)
+✔ full system: crash_after_write on CL1 (587.2919ms)
+✔ full system: crash_after_write on AS1 (612.2174ms)
+✔ full system: expired_login on GH1 (133.8738ms)
+✔ full system: expired_login on GH3 (163.6825ms)
+✔ full system: expired_login on CL1 (131.9107ms)
+✔ full system: expired_login on AS1 (124.7138ms)
+✔ full system: stale_read on GH1 (143.9185ms)
+✔ full system: stale_read on GH3 (109.4062ms)
+✔ full system: stale_read on CL1 (114.7819ms)
+✔ full system: stale_read on AS1 (133.1712ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7189.3224
+exit code: 0
