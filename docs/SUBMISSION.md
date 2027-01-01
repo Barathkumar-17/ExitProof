@@ -37,12 +37,12 @@ In live mode, every GitHub, Clerk and Asana call goes through Produck's hosted M
 
 **Not tested live:** removing a GitHub member or an Asana project member, and reassigning issues.
 
-**No full live case has run from start to report.** During testing, six GitHub routes in Produck did not use the connected account, which blocked it. Produck told us later on 1 January that it had fixed all six routes and the `502` on removed members. We have not rerun the live case since. Source: [PROBE-RESULTS.md](PROBE-RESULTS.md).
+**No full live case has run from start to report.** During testing, six GitHub routes in Produck did not use the connected account, which blocked it. Produck fixed them later on 1 January: at 17:55 IST all six returned `200`, with all 30 allowlisted routes ready. We have not run the live case since. Source: [PROBE-RESULTS.md](PROBE-RESULTS.md).
 
 ## Read-only connectors
 
 AI proposes how to read two lists from another service. Code accepts only routes and fields that Produck offered, runs fixed checks, and waits for an admin to approve that exact version. Scans use GET only and never affect a case. This was tested with the simulated `atlas` sample, and with a fake router and a fake AI service.
-No connector has read a real service.
+No connector has read a real service. We searched GitHub, Clerk and Asana through Produck and found no route a connector can use yet.
 
 ## Reliability
 

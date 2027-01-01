@@ -1,12 +1,13 @@
+import type { ReactNode } from "react";
 import type { ReportView } from "../../core/api";
-import { formatTime } from "../view";
+import { Time } from "./local-time";
 
 /** Who approved this, and when. */
 export function ReportRecord({ report }: { report: ReportView }) {
-  const lines = [
+  const lines: [string, ReactNode][] = [
     ["Approved by", report.approvedBy ?? "No plan approval is recorded."],
-    ["Approved on", report.approvedBy ? formatTime(report.approvedAt) : "Not recorded"],
-    ["Report made", formatTime(report.generatedAt)],
+    ["Approved on", report.approvedBy ? <Time key="approved" iso={report.approvedAt} /> : "Not recorded"],
+    ["Report made", <Time key="made" iso={report.generatedAt} />],
   ];
   return (
     <dl className="grid gap-x-8 gap-y-2 rounded-3xl bg-info-soft px-6 py-4 break-inside-avoid sm:grid-cols-3 print:px-0 print:py-0">

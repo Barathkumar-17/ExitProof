@@ -1,8 +1,9 @@
+import { Time } from "./local-time";
 import type { ReactNode } from "react";
 import type { Choice } from "../../core/prediction";
 import { resultLine, type Item } from "../items";
 import { actionLabels, providerNames, verdictStyles } from "../labels";
-import { checkReasonText, formatTime } from "../view";
+import { checkReasonText } from "../view";
 import { AccessLine } from "./access-line";
 import { advice, privacyNote } from "./report-advice";
 import { ServiceMark } from "./service-mark";
@@ -36,7 +37,7 @@ function Entry({ item, kept, predictions, children }: { item: Item; kept: boolea
         {item.result ? <>
           {(verdict !== "closed" || !item.result.evidence) && <p>{checkReasonText(item.result.reason)}</p>}
           {item.result.evidence ? <p>{item.result.evidence}</p> : <p>No evidence was saved.</p>}
-          <p className="text-[.94em] text-muted">Checked {formatTime(item.result.checkedAt)}</p>
+          <p className="text-[.94em] text-muted">Checked <Time iso={item.result.checkedAt} /></p>
         </> : <p>Not checked yet.</p>}
         {children}
       </div>
