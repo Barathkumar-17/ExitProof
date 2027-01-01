@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.0.2, 1 January 2027
+
+### Added
+- Results of the first live case, a Produck call trace and proof that the deleted key no longer clones.
 
 ### Changed
 - Report times also show the viewer's own clock.

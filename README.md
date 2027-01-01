@@ -26,7 +26,7 @@ Removing someone's account does not always remove their access. GitHub says so a
 >
 > [GitHub Docs, Managing deploy keys](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys)
 
-We saw the same on real GitHub on 1 January 2027. We removed a test leaver from our organization by hand, and the private repository returned `404` to them, but their old deploy key still cloned it. [Live test results](evidence/live/README.md).
+We saw the same on real GitHub on 1 January 2027. We removed a test leaver from our organization by hand, and the private repository returned `404` to them, but their old deploy key still cloned it. In our first live case ExitProof deleted that key, and a clone with it was then refused. [Live test results](evidence/live/README.md).
 
 Most offboarding ends at "the request succeeded". ExitProof ends at **a later read that shows the access is gone**, and says `unknown` when it cannot tell.
 
@@ -165,7 +165,7 @@ Every run below used **simulated services**, on 1 January 2027.
 
 | Check | Result |
 | --- | --- |
-| Automated tests | 425 of 425 in the recorded run. CI runs the current suite on every change. |
+| Automated tests | 430 of 430 in [CI](https://github.com/Barathkumar-17/ExitProof/actions/runs/53147781884) |
 | Full-system fault cases (six faults across four actions) | 24 of 24, no extra writes, no false closures |
 | In-memory fault seeds | 10,000 of 10,000 |
 | PostgreSQL 17 crash-recovery seeds | 12 of 12 |

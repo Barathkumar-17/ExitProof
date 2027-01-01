@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | **Working product** | A hosted demo with no sign-in, on simulated services. | [Live demo](https://exitproof-xdun.onrender.com) |
 | **Multi-service workflow** | One approved exit acts on GitHub, Clerk and Asana and hands over open work. Shown end to end on simulated services. Our first live case was partly completed. | [Run outputs](../evidence/README.md), [live notes](../evidence/live/README.md) |
-| **Reliability** | 425 of 425 tests, 24 full-system fault cases and 10,000 fault seeds passed. A worker killed right after deleting a key restarted and did not delete it twice. All simulated. | [Reliability report](RELIABILITY.md) |
+| **Reliability** | 430 of 430 tests, 24 full-system fault cases and 10,000 fault seeds passed. A worker killed right after deleting a key restarted and did not delete it twice. All simulated. | [Reliability report](RELIABILITY.md) |
 | **Produck MCP calls** | Discovery reads, then approved writes through `execute` on our test accounts: delete a deploy key, ban a Clerk user, remove an Asana project member. Produck's usage record shows 306 connected-app runs over two days, without saying which were MCP. | [Call trace](../evidence/live/produck-calls.md) |
 
 Our first full live case paused before finishing, so a complete live workflow is not yet proven.
@@ -19,7 +19,7 @@ Our first full live case paused before finishing, so a complete live workflow is
 
 ## Problem
 
-Removing someone's account does not always remove their access. A deploy key they added belongs to the repository, not to their account, so it can keep working after they are gone. We tested this on real GitHub on 1 January 2027. We removed the test leaver from the organization by hand, and the private repository then returned `404` to them. Their old deploy key still cloned it. ExitProof was not used for this test. Source: [live results](../evidence/live/README.md).
+Removing someone's account does not always remove their access. A deploy key they added belongs to the repository, not to their account, so it can keep working after they are gone. We tested this on real GitHub on 1 January 2027. We removed the test leaver from the organization by hand, and the private repository then returned `404` to them. Their old deploy key still cloned it. ExitProof was not used for that test. Later that day, in our first live case, ExitProof deleted the key, and a clone with it at 19:21 IST was refused. Source: [live results](../evidence/live/README.md).
 
 ## What it does
 
@@ -46,7 +46,7 @@ No connector has read a real service. We searched GitHub, Clerk and Asana throug
 
 ## Reliability
 
-All of these runs used simulated services. On 1 January 2027, 425 of 425 tests, 24 of 24 full-system fault runs, 10,000 of 10,000 in-memory fault seeds and 12 of 12 PostgreSQL 17 seeds passed. In Docker, the worker crashed right after deleting a key, restarted, and the key was deleted only once. An earlier version failed one of 110 tests, which we fixed and now test for. Details and boundaries: [RELIABILITY.md](RELIABILITY.md).
+All of these runs used simulated services. On 1 January 2027, 430 of 430 tests, 24 of 24 full-system fault runs, 10,000 of 10,000 in-memory fault seeds and 12 of 12 PostgreSQL 17 seeds passed. In Docker, the worker crashed right after deleting a key, restarted, and the key was deleted only once. An earlier version failed one of 110 tests, which we fixed and now test for. Details and boundaries: [RELIABILITY.md](RELIABILITY.md).
 
 ## Limits
 

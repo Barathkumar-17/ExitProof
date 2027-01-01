@@ -29,6 +29,18 @@ Full details and route observations are in [docs/PROBE-RESULTS.md](../../docs/PR
 - **Current case status:** `paused` at `18:40:23 IST`. Final verifier verdicts have **not** run yet because `GH1` is still paused — no item is reported as `closed` yet.
 - **Note on isolation:** GitHub pausing on `403 permission` did **not** stop Clerk (`CL1`) or Asana (`AS1`), and `GH4` did **not** run before `GH1`.
 
+## The deleted key no longer clones (`19:21 IST`)
+
+| Time (IST) | What happened with the old deploy key |
+| --- | --- |
+| `14:36` and `14:37` | Leaver already removed from the organization by hand: the key **still cloned** the private repository |
+| `18:36` | ExitProof deleted the key in the live case |
+| `19:21` | Clone refused: **`Permission denied (publickey)`** |
+
+![Terminal at 19:21 IST: git clone with the exitproof-test key fails with Permission denied (publickey)](deleted-key-clone.png)
+
+*The computer name is hidden. The key carries the label `exitproof-test`, which the leaver was told to use for the one test key. We did not record its fingerprint during the earlier clones, so the match rests on that label.*
+
 ## Old deploy-key test (Part 2 — passed)
 
 Tests ExitProof's core claim: removing a departing member from a GitHub organization does **not** revoke a repository deploy key that person added.
@@ -66,7 +78,7 @@ An earlier run labelled "after" at `14:32:40` was ignored because the leaver was
 
 ## Not tested yet
 
-- **Part 3 — Full live case:** run in part (see above). Not finished: no verifier verdicts and no clone attempt after the key was deleted.
+- **Part 3 — Full live case:** run in part (see above). Not finished: no verifier verdicts.
 - **Part 4 — Live crash recovery recording** (`crash_after_write:GH3`): **not tested**.
 - **Part 6 — Produck `produck check` and replay comparison**: plugin installed (`produck@produck 0.2.0-932.1`, scoped to this folder), but `claude` and `~/.produck/bin/produck` are not installed on this machine; **not tested**.
 - **Part 7 — Optional live upgrade checks** (ghost scan inventory, monitoring cycle, key replacement, third-party connector): **not tested** (`0` compatible connector routes found across the 3 connected services).
