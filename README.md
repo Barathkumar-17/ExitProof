@@ -195,7 +195,7 @@ Built for the **[Quackathon](https://hack.produck.dev/quack)**, Produck's online
 | Detail | |
 | --- | --- |
 | Project | ExitProof |
-| Team | Barath, Navin and Bowsi ([who did what](#built-by)) |
+| Team | Olympus: Barath, Navin and Bowsi ([who did what](#built-by)) |
 | Repository | [github.com/Barathkumar-17/ExitProof](https://github.com/Barathkumar-17/ExitProof) |
 | Live demo | [exitproof-xdun.onrender.com](https://exitproof-xdun.onrender.com), simulated services |
 | Write-up | [docs/SUBMISSION.md](docs/SUBMISSION.md) |
