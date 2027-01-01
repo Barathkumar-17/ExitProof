@@ -206,7 +206,7 @@ Built for the **[Quackathon](https://hack.produck.dev/quack)**, Produck's online
 | Working product | [Live demo](https://exitproof-xdun.onrender.com) or the [one-command quick start](#quick-start) |
 | Multi-service workflow | [How it works](#how-it-works) and the [first live case](evidence/live/README.md), which is partly complete |
 | Reliability | [Results](#reliability) and [saved run output](evidence/README.md) |
-| Produck MCP calls | [Call trace](evidence/live/produck-calls.md), with what passed and what failed |
+| Produck MCP calls | [Call trace](evidence/live/produck-calls.md), with what passed and what failed, and [Produck's own usage record](evidence/screenshots/produck-credit-history.png): 306 connected-app runs |
 | Reuse | Not recorded. No replay was run. |
 
 ## Development

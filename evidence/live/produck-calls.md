@@ -7,7 +7,7 @@ Compiled on **1 January 2027 (IST)** from [docs/PROBE-RESULTS.md](../../docs/PRO
 - **Produck account:** Connected GitHub account is **`bowsii`**; connected Asana account label is **`asana_steek-icing`** (Produck dashboard account display name is not recorded in the repository; the same Produck account holds the connected GitHub, Clerk test instance, and Asana accounts shown in [produck-connections.png](../screenshots/produck-connections.png)).
 - **Credits used:** Starting balance observed in UI was **`500`** credits. At **`15:16 IST`** (1 Jan 2027), the dashboard showed **`495 credits left`** (`5` used). At **`19:04 IST`** (1 Jan 2027, after the 6-route retest, `live-check.ts`, and the `18:19–18:50 IST` live case attempt), the dashboard showed **`490 credits left`** (**`10` credits used total**).
 - **Produck plugin / `/find-workflow` / `produck check`:** **plugin not installed, not run.** Although `npx --allow-git=all github:tryproduck/produck-plugin` registered the marketplace entry (`produck@produck 0.2.0-932.1`, scoped to this folder), neither the `claude` CLI nor `~/.produck/bin/produck` is installed or paired on this machine, so no session was paired, `/find-workflow` could not be executed, and no `produck check` run exists.
-- **Dashboard call history screenshot:** Pending — Bowsi to capture from `https://agentic.tryproduck.com/dashboard` with keys and emails hidden.
+- **Usage record:** [Produck's credit history](../screenshots/produck-credit-history.png) shows **306** runs of our connected apps: 176 on 1 January and 130 on 31 December (UTC days). It does not say which runs were MCP or REST, or list single calls. Its two rounded entries (5 and 4) differ by 1 from the 10 credits the balance shows.
 
 ## Workflow traced
 

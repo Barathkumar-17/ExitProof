@@ -61,7 +61,9 @@ The organisers told teams on the hosted MCP router that their Produck MCP calls 
 
 - **MCP call trace recorded:** [evidence/live/produck-calls.md](live/produck-calls.md) lists all recorded Produck REST `/api/v1/search`, REST `/api/v1/call`, MCP `search`, and MCP `execute` calls (route, channel, read/write, pass/fail, time/latency), describes the Find → Approve → Cut → Prove workflow, and records **`10` credits used total** (`500` → `495` at `15:16 IST` → **`490 credits left`** at `19:04 IST`).
 - **`/find-workflow` and `produck check`:** **plugin not installed, not run.** The marketplace plugin entry (`produck@produck 0.2.0-932.1`) was registered via `npx`, but neither the `claude` CLI nor `~/.produck/bin/produck` is installed or paired on this machine.
-- **Produck dashboard call history screenshot:** pending capture by Bowsi (with keys and emails hidden).
+- **Produck's own usage record:** **306** runs of our connected apps: 176 on 1 January and 130 on 31 December (UTC days), with 490 of 500 credits left. It does not say which runs were MCP or REST, or list single calls.
+
+![Produck credit history: 176 runs today, 130 yesterday, balance 490](screenshots/produck-credit-history.png)
 
 Related: [probe results](../docs/PROBE-RESULTS.md) and [live notes](live/README.md).
 
