@@ -20,11 +20,8 @@ function contrast(a: string, b: string): number {
   return (light! + 0.05) / (dark! + 0.05);
 }
 
-/** Removes tags until none are left, so nothing tag-like survives. */
-function plain(html: string): string {
-  const next = html.replace(/<[^>]*>/g, "");
-  return next === html ? next : plain(next);
-}
+/** The text between tags. It reads test markup; it does not sanitize anything. */
+const plain = (html: string) => html.split(/<[^>]*>/).join("");
 
 test("every text and background pair meets WCAG AA (4.5:1)", () => {
   const pairs = [
