@@ -18,6 +18,8 @@ GitHub's page on [credential types](https://docs.github.com/en/organizations/man
 
 It lists deploy keys, lets an admin choose which to delete, and reads the key list again afterwards. A key that is kept and cannot be attributed is reported as `unknown`, not `closed`.
 
-## What we have not tested
+## What we tested live (and what remains untested)
 
-We have not tested live whether an old key can still clone before or after its creator is removed. [The probe results](../docs/PROBE-RESULTS.md) mark those checks as not tested. The case above rests on GitHub's documentation.
+On 1 January 2027, our [live old deploy-key test](live/README.md) confirmed this behavior on a private GitHub repository: after removing the test leaver from the organization (leaving them with `404` in both the browser and the GitHub API), the same read-only `old-laptop` deploy key still cloned the repository, and `added_by` stayed set to the leaver.
+
+A **full live ExitProof case** (including deleting the key through ExitProof and confirming the clone then fails) has **not** been run yet; it is blocked on six GitHub route auth mappings in Produck documented in [the probe results](../docs/PROBE-RESULTS.md).
