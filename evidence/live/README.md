@@ -4,6 +4,8 @@ Recorded on **1 January 2027 (IST)** against our disposable test organization, p
 
 Full details and route observations are in [docs/PROBE-RESULTS.md](../../docs/PROBE-RESULTS.md).
 
+> **Update, 1 January 2027.** Produck told us later on 1 January that it had fixed all six routes and the `502` on removed members. We have not rerun the live case since. The notes below record what we saw at the time.
+
 ## Old deploy-key test (Part 2 — passed)
 
 Tests ExitProof's core claim: removing a departing member from a GitHub organization does **not** revoke a repository deploy key that person added.
