@@ -3,8 +3,9 @@ import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { connectorSchema, type Connector } from "../../src/core/connector";
+import { ApiError } from "../../src/web/client/api-client";
 import { connectorClient, NotConnected } from "../../src/web/client/connectors";
-import { Connectors, ConnectorsView, serviceFrom } from "../../src/web/ui/connectors";
+import { Connectors, ConnectorsView, problemFor, serviceFrom } from "../../src/web/ui/connectors";
 
 const route = (path: string, list: string, extra: string[] = []) => ({ service: "atlas", routeId: `atlas:get:${path}`, method: "GET", path, fields: [list, "id", "next", ...extra], permission: `${list}:read` });
 const mapping = (path: string, list: string) => ({ routeId: `atlas:get:${path}`, list, id: "id", next: "next" });
@@ -123,4 +124,12 @@ test("a missing API, a refusal, a sign-out and a lost connection stay distinct",
   await assert.rejects(out.api.list(), { code: "UNAUTHENTICATED" });
   assert.equal(out.signIns(), 1);
   await assert.rejects(client(() => Promise.reject(new Error("offline"))).api.list(), /Could not reach/);
+});
+
+test("a version replaced during a scan says no result was saved, not that nothing was read", () => {
+  const stale = new ApiError("PLAN_CHANGED", "The atlas connector changed.");
+  assert.match(problemFor("scan", "atlas", stale), /^Atlas changed.*no result was saved/);
+  assert.doesNotMatch(problemFor("scan", "atlas", stale), /nothing was read/);
+  assert.match(problemFor("approve", "atlas", stale), /nothing was approved/);
+  assert.equal(problemFor("scan", "atlas", new ApiError("INVALID_STATE", "Not approved.")), "Not approved.");
 });

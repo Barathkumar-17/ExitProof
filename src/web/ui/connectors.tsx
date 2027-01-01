@@ -15,6 +15,10 @@ type Trouble = "missing" | { message: string };
 const workWords = { draft: "Drafting", approve: "Approving", scan: "Reading" };
 const said = (error: unknown) => error instanceof ApiError ? error.message : "Something went wrong. Try again.";
 
+/** A version can be replaced during a scan, after some reads, so this never says that nothing was read. */
+export const problemFor = (kind: Work["kind"], service: string, error: unknown) => error instanceof ApiError && error.code === "PLAN_CHANGED"
+  ? `${serviceName(service)} changed since you opened it, so ${kind === "approve" ? "nothing was approved" : "no result was saved"}. Look at the latest version first.` : said(error);
+
 /** "Google Drive" becomes google-drive. Null when it is not one service name. */
 export function serviceFrom(typed: string): string | null {
   return serviceSchema.safeParse(typed.trim().toLowerCase().replace(/\s+/g, "-")).data ?? null;
@@ -62,8 +66,7 @@ export function Connectors() {
         // The screen may be out of date, so show what is saved now.
         const now = (await load())?.items, same = now?.find((item) => item.id === openId) ?? now?.find((item) => item.service === service);
         if (openId && same && same.id !== openId) { history.replaceState(null, "", `#${same.id}`); setOpenId(same.id); }
-        setProblem(error instanceof ApiError && error.code === "PLAN_CHANGED"
-          ? `${serviceName(service)} changed since you opened it, so ${kind === "approve" ? "nothing was approved" : "nothing was read"}. Look at the latest version first.` : said(error));
+        setProblem(problemFor(kind, service, error));
       }
     } finally { setWork(undefined); }
   }
