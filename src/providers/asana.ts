@@ -129,7 +129,7 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
           assignee: assigneeGid,
           completed_since: "now",
           limit: pageSize,
-          opt_fields: "gid,name,completed,assignee.gid,projects.gid",
+          opt_fields: "name,completed,assignee,projects",
           ...(offset ? { offset } : {}),
         },
       });
@@ -137,7 +137,15 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
         throw mapReadFailureToProviderError("asana", res);
       }
       if (res.truncated) throw new ProviderReadError("asana", "unavailable");
-      const parsed = schema.safeParse(res.data);
+      // Produck/Composio wraps Asana task lists as { data: { data: [...], next_page }, next_page }.
+      const rawBody = res.data && typeof res.data === "object" && "data" in res.data
+        ? (res.data as { data: unknown }).data
+        : null;
+      const candidate =
+        rawBody && typeof rawBody === "object" && !Array.isArray(rawBody) && "data" in rawBody
+          ? rawBody
+          : res.data;
+      const parsed = schema.safeParse(candidate);
       if (!parsed.success) throw new ProviderReadError("asana", "unavailable");
       out.push(...parsed.data.data);
       offset = parsed.data.next_page?.offset;

@@ -223,6 +223,43 @@ test("asana.project.get omits opt_fields to avoid Produck 502 composio_tool_fail
   }
 });
 
+test("asana task discovery unwraps double-nested Produck/Composio data envelope and omits invalid opt_fields", async () => {
+  const fake = makeFakeAsanaRouter();
+  let seenOptFields: unknown;
+  const wrappedRouter: RouterClient = {
+    async call<T = unknown>(req: RouterRequest): Promise<RouterResponse<T>> {
+      if (req.route === "asana.task.list") {
+        seenOptFields = req.query?.opt_fields;
+        return {
+          status: 200,
+          data: {
+            data: {
+              data: [
+                {
+                  gid: "t9",
+                  name: "Double wrapped task",
+                  completed: false,
+                  assignee: { gid: "u_leaver" },
+                  projects: [{ gid: "p_1" }],
+                },
+              ],
+              next_page: null,
+            },
+            next_page: null,
+          } as T,
+        };
+      }
+      return fake.router.call<T>(req);
+    },
+  };
+  const items = await createAsanaAdapter(wrappedRouter, { workspaceGid: "ws_1", projectGid: "p_1" }).discover({
+    leaverId: "u_leaver",
+    successorId: "u_admin",
+  });
+  assert.equal(seenOptFields, "name,completed,assignee,projects");
+  assert.ok(items.some((i) => i.target.actionId === "AS2" && i.externalId === "t9"));
+});
+
 test("asana uses a configured adminUserGid only when users/me is blocked", async () => {
   let calledMe = 0;
   const fake = makeFakeAsanaRouter();
