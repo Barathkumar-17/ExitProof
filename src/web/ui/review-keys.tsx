@@ -2,11 +2,15 @@ import type { Item } from "../items";
 import { formatTime } from "../view";
 import { AccessLine } from "./access-line";
 import { Warnings } from "./review-warnings";
-import { panel, rows } from "./styles";
+import { panel, rows, textLink } from "./styles";
 
-type Props = { keys: Item[]; selected: string[]; leaver: string; busy: boolean; onChoose: (keyId: string, remove: boolean) => void };
+type Props = {
+  keys: Item[]; selected: string[]; leaver: string; busy: boolean;
+  onChoose: (keyId: string, remove: boolean) => void;
+  onReplace?: (item: Item) => void;
+};
 
-export function ReviewKeys({ keys, selected, leaver, busy, onChoose }: Props) {
+export function ReviewKeys({ keys, selected, leaver, busy, onChoose, onReplace }: Props) {
   return (
     <section aria-labelledby="keys">
       <h2 id="keys">{keys.length === 1 ? "Should this key be deleted?" : "Should these keys be deleted?"}</h2>
@@ -28,9 +32,13 @@ export function ReviewKeys({ keys, selected, leaver, busy, onChoose }: Props) {
                 </p>
                 <Warnings item={key} />
               </div>
-              <div role="radiogroup" aria-labelledby={`name-${key.id}`} aria-describedby={`effect-${key.id}`} className="grid grid-cols-2 self-start rounded-lg border border-muted/50 p-1 sm:w-56">
-                <Choice name={key.id} text="Keep" checked={!remove} busy={busy} onChoose={() => onChoose(key.id, false)} />
-                <Choice name={key.id} text="Delete" checked={remove} busy={busy} onChoose={() => onChoose(key.id, true)} />
+              <div className="self-start sm:w-56">
+                <div role="radiogroup" aria-labelledby={`name-${key.id}`} aria-describedby={`effect-${key.id}`} className="grid grid-cols-2 rounded-lg border border-muted/50 p-1">
+                  <Choice name={key.id} text="Keep" checked={!remove} busy={busy} onChoose={() => onChoose(key.id, false)} />
+                  <Choice name={key.id} text="Delete" checked={remove} busy={busy} onChoose={() => onChoose(key.id, true)} />
+                </div>
+                {onReplace && <button type="button" disabled={busy} aria-label={`Replace ${key.label}`}
+                  className={`${textLink} min-h-11 w-full disabled:opacity-60`} onClick={() => onReplace(key)}>Replace</button>}
               </div>
               <p id={`effect-${key.id}`} className="text-sm sm:col-span-2">
                 {remove

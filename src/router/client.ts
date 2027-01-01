@@ -164,7 +164,7 @@ export function createRouterClient(
       } catch (error) {
         // Refresh a cached route ID exactly once if the router reports it is no longer valid.
         // Do not retry writes on timeout, 5xx, or transport failures.
-        if (error instanceof RouterError && error.code === "invalid_route" && hadCached) {
+        if (error instanceof RouterError && error.code === "invalid_route" && hadCached && !spec.write) {
           routeCache.delete(spec.name);
           const refreshed = await resolveRoute(spec, true);
           return executeOnce<T>(spec, refreshed, request);

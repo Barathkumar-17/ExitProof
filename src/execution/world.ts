@@ -11,7 +11,7 @@ const worldSchema = z.object({
     connectedActive: z.boolean(), members: z.array(z.string().min(1)),
   }),
   keys: z.record(z.string(), z.object({
-    title: z.string(), addedBy: z.string().nullable(), lastUsedAt: z.string().nullable(),
+    title: z.string(), publicKey: z.string().optional(), readOnly: z.boolean().optional(), addedBy: z.string().nullable(), lastUsedAt: z.string().nullable(),
   })),
   issues: z.record(z.string(), assignment), tasks: z.record(z.string(), assignment),
   writes: z.array(z.string()),

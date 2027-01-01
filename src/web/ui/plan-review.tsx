@@ -5,6 +5,7 @@ import { blockerText, keyItems, unconfirmed } from "../view";
 import { ConfirmAccounts, MatchedAccounts } from "./review-accounts";
 import { ReviewDecision } from "./review-decision";
 import { ReviewFound } from "./review-found";
+import { ReplacementForm, ReplacementProgress, useReplacement } from "./replacement";
 import { ReviewKeys } from "./review-keys";
 import { LookingUp, StartReview } from "./review-start";
 import { SimulationPreview } from "./simulation";
@@ -15,11 +16,24 @@ export function PlanReview({ actions }: { actions: CaseActions }) {
   const { view, busy, run } = actions;
   const [draftKeys, setDraftKeys] = useState<string[]>([]);
   const { plan, status, id } = view;
+  const replacement = useReplacement(id, status === "awaiting_approval");
   const selected = plan?.selectedKeyIds ?? draftKeys;
   const readAgain = () => void run(() => client.discover(id), { followUp: true });
 
   if (status === "discovering") return <LookingUp />;
   if (status === "draft") return <StartReview name={view.leaver.name} busy={busy} onStart={readAgain} />;
+
+  const entry = replacement.saved?.replacement;
+  if (replacement.error) return <div role="alert">
+    <p>Could not confirm the replacement status. Reload before continuing.</p>
+    <button type="button" className={textLink} onClick={() => window.location.reload()}>Reload case</button>
+  </div>;
+  if (entry && !["cancelled", "rolled_back"].includes(entry.state) &&
+    (entry.state !== "complete" || view.items.some(i => i.id === entry.itemId))) {
+    return <ReplacementProgress entry={entry} busy={busy || replacement.busy} submit={replacement.submit} rediscover={readAgain} />;
+  }
+  if (replacement.editing) return <ReplacementForm item={replacement.editing} busy={replacement.busy}
+    close={() => replacement.edit(undefined)} prepare={replacement.submit} />;
 
   function chooseKey(keyId: string, remove: boolean) {
     if (busy || selected.includes(keyId) === remove) return;
@@ -44,7 +58,9 @@ export function PlanReview({ actions }: { actions: CaseActions }) {
         {toConfirm.length > 0 && (
           <ConfirmAccounts identities={toConfirm} blockers={view.blockers} busy={busy} onConfirm={(identityId) => void run(() => client.confirmIdentity(identityId), { followUp: true })} />
         )}
-        {keys.length > 0 && <ReviewKeys keys={keys} selected={selected} leaver={view.leaver.name} busy={busy} onChoose={chooseKey} />}
+        {keys.length > 0 && <ReviewKeys keys={keys} selected={selected} leaver={view.leaver.name} busy={busy} onChoose={chooseKey}
+          onReplace={replacement.saved?.enabled && !blocked ? replacement.edit : undefined} />}
+        {keys.length > 0 && replacement.saved?.enabled === false && <p>Use the Docker database demo for key replacement.</p>}
         <SimulationPreview view={view} />
         {view.items.length > 0 && <a className={textLink} href={`/cases/${encodeURIComponent(id)}/paths`}>Explore access paths</a>}
         <ReviewFound items={view.items} successor={view.successor.name} blocked={blocked} />

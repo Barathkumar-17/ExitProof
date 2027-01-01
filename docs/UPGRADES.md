@@ -28,9 +28,12 @@ Verified on upgrade/3-simulation. 281 tests and build passed. Creating a plan re
 
 Verified on upgrade/4-faults. All 284 tests and build passed. Normal checks include 200 seeds. npm run faults:long passed 10,000 seeds in 485 ms using a virtual clock, in-memory lease and queue model, real planner, StepExecutor, Backoff, simulator and verdict code. Replay with npm run faults:replay -- --seed 47. Failure reduction exhausts shorter subsequences of the ten events. Stale reads are bounded to one old observation per step. Deliberately double-sending a write and trusting a failed read in an isolated build both failed seed 47 even with zero injected events. Both mutations were removed and the replay passed. npm run faults:postgres passed 12/12 different PostgreSQL 17 seeds in 6,557 ms. Each exercised process exit, expired lease, stale save, transaction rollback and another fault. Replay with npm run faults:postgres -- 1. No live services.
 
+## 5. Safe deploy key replacement
+
+Verified on upgrade/5-replacement. 294 tests and build passed. Replace is available during review in database mode. GET and POST /api/cases/{id}/replacement persist a separate case-bound approval, supersede an offboarding draft and block competing plans. Only single-line Ed25519 public keys are accepted. Comments are discarded. Permission defaults to read-only. Every recovery lists keys before changing anything. A human confirms the deployment before old-key removal. Rollback separately authorizes removal of the exact acknowledged new ID only. An uncertain add can be recognized by its unique title, key and permissions but cannot be rolled back without its creation receipt. Use Check to resume after interruption. Rediscover after success. Tests cover simulated persistence, loss of replies and rollback of the local transaction after provider effects, never live GitHub.
+
 ## Remaining sequence
 
-5. Safe deploy key replacement
 6. Continuous monitoring
 7. Signed evidence
 8. AI connector builder
