@@ -19,7 +19,7 @@ Our first full live case paused before finishing, so a complete live workflow is
 
 ## Problem
 
-Removing someone's account does not always remove their access. A deploy key they added belongs to the repository, not to their account, so it can keep working after they are gone. We tested this on real GitHub on 1 January 2027. We removed the test leaver from the organization by hand, and the private repository then returned `404` to them. Their old deploy key still cloned it. ExitProof was not used for that test. Later that day, in our first live case, ExitProof deleted the key, and a clone with it at 19:21 IST was refused. Source: [live results](../evidence/live/README.md).
+Removing someone's account does not always remove their access. A deploy key they added belongs to the repository, not to their account, so it can keep working after they are gone. We tested this on real GitHub on 1 January 2027. We removed the test leaver from the organization by hand, and the private repository then returned `404` to them. Their old deploy key still cloned it. ExitProof was not used for that test. Later that day, in our first live case, ExitProof deleted the key, and a clone with it at 19:21 IST was refused. The key is matched by its label, because its fingerprint was not recorded earlier. Source: [live results](../evidence/live/README.md).
 
 ## What it does
 
@@ -35,7 +35,7 @@ In live mode, every GitHub, Clerk and Asana call goes through Produck's hosted M
 
 **Passed live on our test accounts:** reading the GitHub repository, membership and deploy keys; finding, banning, checking and unbanning a Clerk user; reading the private Asana project; and in the live case, deleting the old deploy key, banning the Clerk user and removing the Asana project member.
 
-**First full live case:** approved at 18:36 IST on 1 January. The deploy key deletion, Clerk ban and Asana project removal were each confirmed by a separate read. GitHub refused the organization removal with `403`, because Produck's default GitHub connection does not request the `admin:org` permission, so the case paused and the issue handover correctly waited. The Asana task handover failed after unclear reads, caused by a read bug we then fixed. The case is not complete and no final verdicts were issued. Details: [live notes](../evidence/live/README.md).
+**First full live case:** approved at 18:36 IST on 1 January. The deploy key deletion, Clerk ban and Asana project removal were each confirmed by a separate read. GitHub refused the organization removal with `403`, because Produck's default GitHub connection does not request the `admin:org` permission, so the case paused and the issue handover correctly waited. The Asana task handover failed after unclear reads, caused by a read bug we have fixed in code but not rerun live. The case is not complete and no final verdicts were issued. Details: [live notes](../evidence/live/README.md).
 
 **Still not proven live:** removing a GitHub member, reassigning issues, reassigning Asana tasks through ExitProof, and a final verified report.
 

@@ -22,7 +22,7 @@ export function HeaderMenu({ mode }: { mode: ReactNode }) {
 
   const links = pages.map(([href, name]) => {
     const here = path === href || path.startsWith(`${href}/`);
-    return <Link key={href} href={href} aria-current={here ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-full px-4 hover:bg-surface max-md:text-lg ${here ? "font-bold" : ""}`}>{name}</Link>;
+    return <Link key={href} href={href} aria-current={here ? "page" : undefined} className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-4 hover:bg-surface max-md:text-lg ${here ? "font-bold" : ""}`}>{name}</Link>;
   });
   return (
     <>

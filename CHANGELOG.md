@@ -1,9 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Asana task lists follow the next page wherever Produck names it, and stop if two names disagree.
+- The label for sample, simulated or live services also shows on tablets.
+
 ## 1.0.2, 1 January 2027
 
 ### Added
-- Results of the first live case, a Produck call trace and proof that the deleted key no longer clones.
+- Results of the first live case, a Produck call trace and a recorded clone refusal after the key was deleted.
 
 ### Changed
 - Report times also show the viewer's own clock.
@@ -12,7 +18,6 @@
 Found while running against real services:
 - Produck's nested Asana task lists, and its `details` and `collaborators` list wrappers on GitHub, are read correctly.
 - Asana tasks are read back without `opt_fields`, which Produck strips.
-- A `404` inside a Produck error reply is kept as a `404`. A `200` or `204` inside one is still an error.
 - Asana asks who is connected before using the configured admin ID.
 
 ## 1.0.1, 1 January 2027
@@ -36,3 +41,4 @@ Found while running against real services:
 
 ### Fixed
 - Access removal still runs when the GitHub issue handover cannot be read.
+- A `404` inside a Produck error reply is kept as a `404`. A `200` or `204` inside one is still an error.
