@@ -1,6 +1,6 @@
-# commit 4c4eedb, 2027-01-01 13:25 IST, simulated services
+# commit 48e3b56, 2027-01-01 15:18 IST, simulated services
 $ npm run faults:long
-npm notice run exitproof@0.1.0 faults:long
+npm notice run exitproof@1.0.0 faults:long
 npm notice run tsx test/core/seed-cli.ts --count 10000
-10000 seeds passed in 506 ms
+10000 seeds passed in 457 ms
 exit code: 0

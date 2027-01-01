@@ -1,6 +1,6 @@
-# commit 4c4eedb, 2027-01-01 13:26 IST, simulated services
+# commit 48e3b56, 2027-01-01 15:18 IST, simulated services
 $ npx tsx test/core/connectors-postgres.ts
-npm notice run exitproof@0.1.0 npx
+npm notice run exitproof@1.0.0 npx
 npm notice run ^"tsx^" test/core/connectors-postgres.ts
-PostgreSQL 17: 50/50 connector rounds passed in 4047 ms
+PostgreSQL 17: 50/50 connector rounds passed in 3804 ms
 exit code: 0

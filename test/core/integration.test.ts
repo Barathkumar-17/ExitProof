@@ -196,3 +196,27 @@ test("a permanent removal failure allows handover and independent services to fi
   assert.equal(result.items.find(i => i.actionId === "AS1")?.result?.verdict, "still_open");
   assert.deepEqual((await service.report(id)).counts, { closed: 5, still_open: 1, unknown: 0 });
 });
+
+test("an unreadable GitHub handover still removes access and never finishes as fully complete", async () => {
+  const fake = createFakeRouter();
+  fake.failures.set("github.issue.list", 502);
+  const { service, id, discovered } = await discover(fake);
+  assert.deepEqual(discovered.blockers, []);
+  const key = discovered.items.find(item => item.kind === "deploy_key")!;
+  const view = await service.createPlan(id, [key.id], options);
+  assert.ok(view.plan);
+  assert.deepEqual(view.steps.map(step => step.actionId).sort(), ["AS1", "AS2", "CL1", "GH1", "GH3"]);
+  await service.approvePlan(view.plan.id, view.plan.hash, { actor, idempotencyKey: randomUUID() });
+  const worker = new Worker(system.pool, { mode: "simulated", retry: { delayMs: () => 0 } }, async () => {
+    const { github, clerk, asana } = createAdaptersFromRouter(fake.router, fake.env);
+    return { github: github!, clerk: clerk!, asana: asana! };
+  });
+  for (let i = 0; i < 30; i++) {
+    await system.db.query("UPDATE jobs SET next_run_at=now() WHERE case_id=$1 AND state='pending'", [id]);
+    if (!await worker.tick()) break;
+  }
+  const result = await service.get(id);
+  assert.equal(result.status, "complete_with_gaps");
+  assert.equal(result.items.find(item => item.label.includes("not checked"))?.result?.verdict, "unknown");
+  assert.equal(result.items.find(item => item.actionId === "GH1")?.result?.verdict, "closed");
+});

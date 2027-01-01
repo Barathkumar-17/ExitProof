@@ -265,49 +265,58 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
         });
       }
 
-      if (input.successorId) {
-        let successorBlocker: string | null = null;
-        const checkRes = await router.call({
-          route: "github.assignee.check",
-          pathParams: { owner: config.org, repo: config.repo, assignee: input.successorId },
-        });
-        if (checkRes.status === 404) {
-          const readable = await isRepoReadable(config.org, config.repo);
-          if (!readable) throw mapReadFailureToProviderError("github", checkRes);
-          successorBlocker = `Successor "${input.successorId}" cannot be assigned in ${config.org}/${config.repo}.`;
-        } else if (checkRes.status < 200 || checkRes.status >= 300) {
-          throw mapReadFailureToProviderError("github", checkRes);
-        }
-
-        const issues = await githubPages(router, {
-          route: "github.issue.list", pathParams: { owner: org, repo },
-          query: { state: "open", assignee: input.leaverId },
-        }, pageSize, issueSchema, i => String(i.number));
-        for (const issue of issues) {
-          const assignees = extractAssigneeLogins(issue);
-          if (!assignees.includes(input.leaverId.toLowerCase())) continue;
-          const issueNumber = String(issue.number);
-          items.push({
-            kind: "issue",
-            externalId: issueNumber,
-            label: `#${issueNumber}: ${issue.title}`,
-            ownership: "leaver",
-            originalOwner: input.leaverId,
-            lastUsedAt: null,
-            warnings: [],
-            blocker: successorBlocker,
-            target: {
-              actionId: "GH4",
-              params: {
-                owner: config.org,
-                repo: config.repo,
-                issueNumber,
-                leaver: input.leaverId,
-                successor: input.successorId,
-              },
-            },
+      if (input.successorId) try {
+          let successorBlocker: string | null = null;
+          const checkRes = await router.call({
+            route: "github.assignee.check",
+            pathParams: { owner: config.org, repo: config.repo, assignee: input.successorId },
           });
-        }
+          if (checkRes.status === 404) {
+            const readable = await isRepoReadable(config.org, config.repo);
+            if (!readable) throw mapReadFailureToProviderError("github", checkRes);
+            successorBlocker = `Successor "${input.successorId}" cannot be assigned in ${config.org}/${config.repo}.`;
+          } else if (checkRes.status < 200 || checkRes.status >= 300) {
+            throw mapReadFailureToProviderError("github", checkRes);
+          }
+
+          const issues = await githubPages(router, {
+            route: "github.issue.list", pathParams: { owner: org, repo },
+            query: { state: "open", assignee: input.leaverId },
+          }, pageSize, issueSchema, i => String(i.number));
+          for (const issue of issues) {
+            const assignees = extractAssigneeLogins(issue);
+            if (!assignees.includes(input.leaverId.toLowerCase())) continue;
+            const issueNumber = String(issue.number);
+            items.push({
+              kind: "issue",
+              externalId: issueNumber,
+              label: `#${issueNumber}: ${issue.title}`,
+              ownership: "leaver",
+              originalOwner: input.leaverId,
+              lastUsedAt: null,
+              warnings: [],
+              blocker: successorBlocker,
+              target: {
+                actionId: "GH4",
+                params: {
+                  owner: config.org,
+                  repo: config.repo,
+                  issueNumber,
+                  leaver: input.leaverId,
+                  successor: input.successorId,
+                },
+              },
+            });
+          }
+      } catch (error) {
+        if (!(error instanceof ProviderReadError)) throw error;
+        // Access removal must not depend on the handover. Say it was not read, and never call it done.
+        items.push({
+          kind: "issue", externalId: "not-read", label: "Open issues and pull requests (not checked)",
+          ownership: "unknown", originalOwner: null, lastUsedAt: null, warnings: [],
+          blocker: "Open issues and pull requests could not be read. Hand them over by hand.",
+          target: { actionId: "GH4", params: { owner: config.org, repo: config.repo, issueNumber: "0", leaver: input.leaverId, successor: input.successorId } },
+        });
       }
 
       return items;
@@ -329,6 +338,7 @@ export function createGitHubAdapter(router: RouterClient, config: GitHubAdapterC
         }
 
         if (target.actionId === "GH4") {
+          if (!/^[1-9]\d*$/.test(target.params.issueNumber)) return { kind: "inconclusive", reason: "invalid_target" };
           const res = await router.call({
             route: "github.issue.get",
             pathParams: { owner: target.params.owner, repo: target.params.repo, issue_number: target.params.issueNumber },
