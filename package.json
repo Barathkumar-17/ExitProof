@@ -1,9 +1,16 @@
 {
   "name": "exitproof",
   "version": "0.1.0",
-  "directories": {
-    "doc": "docs",
-    "test": "test"
+  "description": "Offboard a departing person across GitHub, Clerk and Asana, and prove each access path is closed.",
+  "keywords": [
+    "offboarding",
+    "access-management",
+    "identity",
+    "security"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Barathkumar-17/ExitProof.git"
   },
   "scripts": {
     "dev": "next dev",
