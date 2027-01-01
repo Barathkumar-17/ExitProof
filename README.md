@@ -186,7 +186,7 @@ What has passed against our own test accounts ([probe results](docs/PROBE-RESULT
 | Asana | Read the private project and find the leaver. Remove the leaver from the project. | Reassign tasks through ExitProof |
 
 > [!IMPORTANT]
-> **The first full live case is partly complete.** The deploy key was deleted, the Clerk user banned and the Asana project member removed, each read back. GitHub refused the organization removal with `403`, so the case paused, and the Asana task handover failed on unclear reads (since fixed). No final verified report exists. The connector feature has not read a real service.
+> **The first full live case is partly complete.** The deploy key was deleted, the Clerk user banned and the Asana project member removed, each read back. GitHub refused the organization removal with `403`, because Produck's default GitHub connection does not request the `admin:org` permission, so the case paused, and the Asana task handover failed on unclear reads (since fixed). No final verified report exists. The connector feature has not read a real service.
 
 ## Hackathon
 

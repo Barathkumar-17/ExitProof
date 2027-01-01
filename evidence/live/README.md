@@ -7,6 +7,12 @@ Full details and route observations are in [docs/PROBE-RESULTS.md](../../docs/PR
 ## First full live case (`18:19–18:43 IST`, `1c133d1` + `b337c0a`, currently `paused`)
 
 - **Approved by Bowsi at `18:36:34 IST`** (plan `v1`, `11` steps: `4` access cuts + `7` task handovers).
+- **Why GitHub returned `403`:** Produck's default GitHub connection does not request the `admin:org` permission, and the test organization had already approved the connection. We reported it, and Produck replied that they are looking into it.
+
+![The live plan before approval: four ways in to cut and seven tasks to hand over, across GitHub, Clerk and Asana. Emails are blacked out.](live-plan.png)
+
+*The live plan just before approval, with emails blacked out.*
+
 - **Earlier discovery bug caught & fixed (`b337c0a`):** Produck/Composio double-wraps `asana.task.list` as `{ data: { data: [...], next_page }, next_page }` and strips dotted `opt_fields` (`gid`, `assignee.gid`, `projects.gid`).
 - **Second live bug caught & fixed:** `asana.task.get` also stripped dotted `opt_fields: "gid,assignee.gid"`, causing `AS2` read-back to return `uncertain` even after `PUT /tasks/{task_gid}` succeeded. Fixed by omitting `opt_fields` on `asana.task.get`.
 - **Per-action result (case state vs independent read-back at `18:43 IST`):**
@@ -14,7 +20,7 @@ Full details and route observations are in [docs/PROBE-RESULTS.md](../../docs/PR
 | Action | Case state | Independent read-back (`18:43 IST`) |
 | --- | --- | --- |
 | `GH3` — Delete `old-laptop` deploy key | **`done`** (1 attempt, `18:36:40`) | **Deleted** (`throwaway-probe-2` kept) |
-| `GH1` — Remove GitHub org membership | **`paused`** (`permission`, `needs_person`) | **Still a member** (`count: 2`) — needs `admin:org` scope / `Members: Read and write` |
+| `GH1` — Remove GitHub org membership | **`paused`** (`permission`, `needs_person`) | **Still a member** (`count: 2`) — the connection lacks `admin:org` |
 | `GH4` — Reassign 4 GitHub issues (`#1`–`#4`) | **`pending`** (`0` attempts) | Waited behind paused `GH1` (as designed) |
 | `CL1` — Ban Clerk test account | **`done`** (1 attempt, `18:36:53`) | **`banned: true`** (`200`) |
 | `AS1` — Remove from private Asana project | **`done`** (1 attempt, `18:36:59`) | **`private`, `membersCount: 1`, leaver absent, owner retained** |
