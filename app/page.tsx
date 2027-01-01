@@ -21,6 +21,7 @@ export default async function CasesPage() {
           <div className="mt-6 flex flex-wrap gap-3">
             <Link href="/cases/new" className={primaryButton}>Offboard someone</Link>
             <Link href="/scans" className={secondaryButton}>Scan for ghost access</Link>
+            <Link href="/monitoring" className={secondaryButton}>Monitor access</Link>
           </div>
         </div>
         <KeyExample />
