@@ -4,7 +4,7 @@ ExitProof helps an admin offboard one person across GitHub, Clerk and Asana. Rev
 
 Removing an account is not always enough. A deploy key that person added belongs to the repository, not to them, so it can keep working.
 
-**The Docker demo uses simulated services.** You can try the complete workflow and crash recovery without credentials. All three Produck adapters are implemented. [Live end-to-end verification is pending](#live-and-simulated).
+**The Docker demo uses simulated services.** You can try the complete workflow and crash recovery without credentials. The live adapters are built and some of their calls have been checked against real test accounts. [A full live case is still pending](#live-and-simulated).
 
 ## Run the demo
 
@@ -66,7 +66,12 @@ The exact rules are in [docs/SPEC.md](docs/SPEC.md) and [docs/CONTRACTS.md](docs
 
 ## Produck
 
-The live adapters use Produck’s MCP `search` and `execute` tools through [the router](src/router/). The [integration tests](test/core/integration.test.ts) exercise the adapters with a fake transport. [Probe results](docs/PROBE-RESULTS.md) document individual live calls.
+In live mode, every GitHub, Clerk and Asana call goes through Produck's hosted MCP server. ExitProof uses its two tools, `search` and `execute`, from [one folder](src/router/).
+
+1. **Fixed list.** The code names every route it may use in [an allowlist](src/router/allowlist.ts). No other route can be called, and AI never picks one for a case.
+2. **`search`** finds the Produck route for an allowed call. ExitProof accepts it only if the service, method and path match the allowlist, then remembers its ID.
+3. **`execute`** calls that route ID with checked parameters.
+4. **No blind retries.** The router repeats a read once after a dropped connection. It never repeats a write. The worker reads the service first, then decides.
 
 | Service | What the plan can do |
 | --- | --- |
@@ -84,19 +89,35 @@ The connector API can add a read of one more service. AI proposes which two list
 
 ## Reliability
 
-On December 31, 2026, **24 of 24 full-system fault runs passed** on [`76b66e5`](https://github.com/Barathkumar-17/ExitProof/commit/76b66e54caec9f1e1d68fbf219328ade6d554bcf). Six faults were tested across four actions with simulated services. No run produced an extra write or a false closure.
+All of these runs used simulated services.
 
-Both clean-clone Docker runs produced eight closed items and one unknown. The crash run recorded one worker restart and one deploy-key deletion. These runs exercised the local API and database. See the [reliability report](docs/RELIABILITY.md) for the fault matrix, an earlier failure and test boundaries.
+- **24 of 24 full-system fault runs passed** on 1 January 2027 (`77c28fe`): six faults across four actions. In the detailed 24-run record (`5109e4a`) there were no extra writes and no false closures.
+- **10,000 of 10,000** in-memory fault seeds and **12 of 12** PostgreSQL 17 seeds passed.
+- **Crash test in Docker:** the worker stopped right after deleting the key, restarted once, and the key was deleted only once. The case ended with eight items closed and one unknown.
+
+An earlier version failed one of 110 tests. The [reliability report](docs/RELIABILITY.md) has that failure, its fix, the fault matrix and the test boundaries.
 
 ## Live and simulated
 
-| Part | State |
-| --- | --- |
-| Web app, approval, worker, recovery, verification | Works with simulated services |
-| Clerk sign-in for the admin | Clerk mode requires a signed-in admin. The local Docker demo uses development authentication. |
-| AI explanations | Optional. The app uses fixed text when AI is unavailable. |
-| Read-only connectors for other services | The API works with the simulated `atlas` sample. The live path was tested only with a fake router and a fake AI service. |
-| GitHub, Clerk and Asana through Produck | All eight integration tests passed with a fake transport. A full live case is still pending. |
+**1. Simulated.** The Docker demo, the reliability runs and all automated tests use simulated services or fake connections.
+
+**2. Live checks that passed.** Single calls against our own test accounts, recorded in [the probe results](docs/PROBE-RESULTS.md):
+
+| Service | Passed live | Not tested live |
+| --- | --- | --- |
+| GitHub | Read the repository, membership and deploy keys. Delete a throwaway deploy key. | Remove a member. Reassign issues. |
+| Clerk | Find and read a user. Ban, confirm the ban, then unban. | End-to-end sign-out check |
+| Asana | Read the private project and find the leaver in it. A task update returned `200`, but the new name was not confirmed. | Remove a project member |
+
+Reading a deleted key returned `502` instead of `404`. ExitProof never treats that as proof. It checks the complete key list instead.
+
+**3. Full live case: PENDING.** No case has run from start to report against real services.
+
+Also:
+
+- **Admin sign-in:** the Docker demo has no sign-in. Live use needs Clerk mode.
+- **AI explanations:** optional. Without AI, the app shows fixed text.
+- **Read-only connectors:** the screen and API work with the simulated `atlas` sample. The live path was tested only with a fake router and a fake AI service.
 
 The header of every page says whether you are seeing sample data, simulated services or live services.
 
@@ -122,7 +143,8 @@ Never commit `.env` or paste keys into a chat.
 ## Limits
 
 - One GitHub organization and repository, one Clerk instance and one private Asana project.
-- Checks exclude Asana workspace membership, access as a task collaborator, GitHub outside-collaborator access and copied data.
+- **Asana:** ExitProof checks membership of that one project only. It does not check workspace membership or access as a task collaborator. The connected account must be active and own the project. If the project is not private, its access is never called closed.
+- Checks exclude GitHub outside-collaborator access and copied data.
 - No bulk offboarding or HR triggers. Exits cover GitHub, Clerk and Asana only.
 - Run the demo locally with test accounts and dummy data only.
 
