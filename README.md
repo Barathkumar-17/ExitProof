@@ -14,7 +14,7 @@
 
 Simulated services, no sign-in. Choose **Use sample people**. The free host sleeps when idle, so the first visit can be slow.
 
-**[Quick start](#quick-start) · [How it works](#how-it-works) · [Design](#design) · [Safety](#safety-guarantees) · [Reliability](#reliability) · [What is proven live](#live-and-simulated) · [Docs](#documentation)**
+**[Quick start](#quick-start) · [How it works](#how-it-works) · [Design](#design) · [Safety](#safety-guarantees) · [Reliability](#reliability) · [What is proven live](#live-and-simulated) · [Hackathon](#hackathon) · [Docs](#documentation)**
 
 </div>
 
@@ -187,6 +187,27 @@ What has passed against our own test accounts ([probe results](docs/PROBE-RESULT
 
 > [!IMPORTANT]
 > **The first full live case is partly complete.** The deploy key was deleted, the Clerk user banned and the Asana project member removed, each read back. GitHub refused the organization removal with `403`, so the case paused, and the Asana task handover failed on unclear reads (since fixed). No final verified report exists. The connector feature has not read a real service.
+
+## Hackathon
+
+Built for the **[Quackathon](https://hack.produck.dev/quack)**, Produck's online hackathon in India. Submissions close on 1 January 2027 at 8:00 PM IST.
+
+| Detail | |
+| --- | --- |
+| Project | ExitProof |
+| Team | Barath, Navin and Bowsi ([who did what](#built-by)) |
+| Repository | [github.com/Barathkumar-17/ExitProof](https://github.com/Barathkumar-17/ExitProof) |
+| Live demo | [exitproof-xdun.onrender.com](https://exitproof-xdun.onrender.com), simulated services |
+| Write-up | [docs/SUBMISSION.md](docs/SUBMISSION.md) |
+| How we used Produck | Every live GitHub, Clerk and Asana call goes through its [hosted MCP router](#built-on-produck) |
+
+| What is judged | Where to look |
+| --- | --- |
+| Working product | [Live demo](https://exitproof-xdun.onrender.com) or the [one-command quick start](#quick-start) |
+| Multi-service workflow | [How it works](#how-it-works) and the [first live case](evidence/live/README.md), which is partly complete |
+| Reliability | [Results](#reliability) and [saved run output](evidence/README.md) |
+| Produck MCP calls | [Call trace](evidence/live/produck-calls.md), with what passed and what failed |
+| Reuse | Not recorded. No replay was run. |
 
 ## Development
 
