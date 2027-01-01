@@ -6,6 +6,7 @@ import type { CaseView, ReportView } from "../../src/core/api";
 import type { Simulation } from "../../src/core/prediction";
 import { sampleCase } from "../../src/services/fixture-service";
 import { PlanReview } from "../../src/web/ui/plan-review";
+import { ReviewDecision } from "../../src/web/ui/review-decision";
 import { ReportBody } from "../../src/web/ui/report-body";
 
 function simulation(): Simulation {
@@ -55,6 +56,16 @@ test("a stale snapshot or mismatched plan hash replaces approval with a rebuild 
     assert.match(html, /Make the plan again/);
     assert.doesNotMatch(html, /Approve and remove access|What could break/);
   }
+});
+
+test("the detail sheet cannot approve the previous plan while new key choices are unsaved", () => {
+  const noWrite = () => assert.fail("Interaction expected");
+  const html = renderToStaticMarkup(createElement(ReviewDecision, {
+    view: planned(), selected: [], choicesSaved: false, busy: false, blockedBy: null,
+    lookAgainFirst: false, readAgain: noWrite, showList: noWrite, approve: noWrite,
+  }));
+  assert.match(html, /Make the plan again/);
+  assert.doesNotMatch(html, /Approve and remove access/);
 });
 
 test("the report shows divergent and missing evidence separately from the prediction", () => {

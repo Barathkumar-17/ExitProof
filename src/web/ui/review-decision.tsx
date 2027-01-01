@@ -11,12 +11,14 @@ import { stalePrediction } from "./simulation";
 
 type Props = {
   view: CaseView; selected: string[]; busy: boolean; blockedBy: string | null; lookAgainFirst: boolean;
+  choicesSaved: boolean;
   readAgain: () => void; showList: () => void; approve: (planId: string, hash: string) => void;
 };
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-export function ReviewDecision({ view, selected, busy, blockedBy, lookAgainFirst, readAgain, showList, approve }: Props) {
+export function ReviewDecision({ view, selected, busy, blockedBy, lookAgainFirst, choicesSaved, readAgain, showList, approve }: Props) {
   const { plan, steps } = view;
   const outdated = plan && stalePrediction(plan);
+  const unsaved = plan && !choicesSaved;
   const blocked = blockedBy !== null;
 
   // The first time the final list appears, take the reader to it.
@@ -31,8 +33,9 @@ export function ReviewDecision({ view, selected, busy, blockedBy, lookAgainFirst
   // Warnings about one item are already shown beside it.
   const warnings = [...new Set(plan?.warnings)].filter((w) => !view.items.some((i) => i.warnings.includes(w)));
   const facts = planFacts(view);
-  const title = lookAgainFirst ? "Next: fix the problem" : outdated ? "Prediction out of date" : plan ? "Ready to start?" : "Next: check the final list";
+  const title = lookAgainFirst ? "Next: fix the problem" : unsaved ? "Save the new choices" : outdated ? "Prediction out of date" : plan ? "Ready to start?" : "Next: check the final list";
   const text = lookAgainFirst ? "Then look up access again. Nothing has changed."
+    : unsaved ? "Make a new plan with these key choices before you approve."
     : outdated ? "Something changed since this plan was made. Make it again before you approve."
     : plan ? "Nothing changes until you approve." : "See every change in order. Nothing changes yet.";
   return (
@@ -54,7 +57,7 @@ export function ReviewDecision({ view, selected, busy, blockedBy, lookAgainFirst
       {facts && <Explanation facts={facts} request={explainFacts} />}
       {blockedBy && !lookAgainFirst && <p className="font-bold text-unknown">{blockedBy}</p>}
       <div className="flex flex-wrap items-center gap-3 max-sm:[&_button]:w-full max-sm:[&_button]:px-3">
-        {lookAgainFirst ? null : outdated ? (
+        {lookAgainFirst ? null : outdated || unsaved ? (
           <button type="button" className={primaryButton} disabled={busy || blocked} onClick={showList}>Make the plan again</button>
         ) : plan ? (
           <HoldButton key={plan.hash} small label="Approve and remove access" disabled={busy || blocked} onDone={() => approve(plan.id, plan.hash)} />

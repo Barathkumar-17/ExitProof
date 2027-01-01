@@ -61,6 +61,16 @@ export function progressOf(view: CaseView): Progress {
   };
 }
 
+/** Keep the animation behind the saved case without carrying forward an outdated closure. */
+export function liveProgress(view: CaseView, animated: Progress): Progress {
+  if (!animated.verdicts) return animated;
+  const current = progressOf(view);
+  if (!current.verdicts) return current;
+  const verdicts = Object.fromEntries(Object.entries(current.verdicts).map(([id, verdict]) =>
+    [id, verdict === "closed" ? animated.verdicts?.[id] ?? "unknown" : verdict]));
+  return { ...animated, verdicts };
+}
+
 /** Monitoring reads one item at a time, so what it did not read keeps its last result. Never read means unknown. */
 const merge = (view: CaseView, before: Progress["verdicts"], results: { itemId: string; verdict: Verdict }[]): Record<string, Verdict> =>
   Object.fromEntries(view.items.map((i) => [i.id, results.find((r) => r.itemId === i.id)?.verdict ?? before?.[i.id] ?? "unknown"]));
@@ -227,7 +237,14 @@ export function resultWords(view: CaseView, progress: Progress, checkedAt: strin
   if (!view.items.length) return { headline: "Nothing was checked", subline: "No access or work was found, so there is nothing to prove." };
   if (!rest.length) return { headline: `${first} is out.`, subline: `${tally}${checkedAt ? ` Checked again ${checkedAt}.` : ""}` };
   const mine = rest.filter((i) => kept(i, view)), problems = rest.filter((i) => !kept(i, view));
-  if (!problems.length) return { headline: `You kept ${plural(mine.length, "key")}`, subline: `Everything else is closed. ${list(mine.map(itemName))} can still be used.` };
+  if (!problems.length) {
+    const open = mine.filter((i) => verdict(i) === "still_open");
+    const unknown = mine.filter((i) => verdict(i) === "unknown");
+    const notes = ["Everything else is closed."];
+    if (open.length) notes.push(`${list(open.map(itemName))} can still be used.`);
+    if (unknown.length) notes.push(`Can’t confirm whether ${list(unknown.map(itemName))} still works.`);
+    return { headline: `You kept ${plural(mine.length, "key")}`, subline: notes.join(" ") };
+  }
   const open = problems.filter((i) => !isWork(i)), sure = problems.filter((i) => verdict(i) === "still_open"), unsure = problems.filter((i) => verdict(i) === "unknown");
   const one = problems.length === 1 ? problems[0]! : null;
   const headline = one && isKey(one) ? "1 key may still work" : open.length ? `${plural(open.length, "way")} in ${open.length === 1 ? "is" : "are"} not closed` : `${plural(problems.length, "task")} ${unsure.length ? "not confirmed" : `still with ${first}`}`;

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { CaseView } from "../../core/api";
 import { isWork } from "../items";
 import { providerNames } from "../labels";
-import { allClosed, doorFor, firstName, isKey, momentWords, namesIn, plural, replayTo, resultWords, rowsFor, runWords, type Progress } from "../scene";
+import { allClosed, doorFor, firstName, isKey, momentWords, namesIn, plural, progressOf, replayTo, resultWords, rowsFor, runWords, type Progress } from "../scene";
 import { blockerText, formatTime, pausedProviders, reasonText, screenFor, unconfirmed } from "../view";
 import type { ExportMode } from "./evidence-download";
 import { HoldButton } from "./hold-button";
@@ -139,7 +139,9 @@ export function CaseScreen({ initial, exportMode }: { initial: CaseView; exportM
   function replayShow({ at, playing }: { at: number; playing: boolean }): Show {
     const moment = moments[at - 1], ended = at >= moments.length;
     return {
-      headline: moment ? momentWords(moment, view) : "From the start", subline: moment ? formatTime(moment.at) : `${plural(moments.length, "saved event")}, in order.`, running: true, quiet: true, steady: true, proven: allClosed(progress),
+      headline: moment ? momentWords(moment, view) : "From the start",
+      subline: moment ? `Replay · ${formatTime(moment.at)}` : `Replay of ${plural(moments.length, "saved event")}, in order.`,
+      running: true, quiet: true, steady: true, proven: allClosed(progress) && allClosed(progressOf(view)),
       footer: <>
         <div className="tape"><label className="sr-only" htmlFor="tape">Moment</label><input id="tape" type="range" min={0} max={moments.length} value={at} aria-valuetext={moment ? momentWords(moment, view) : "Start"} onChange={(e) => setReplay({ at: Number(e.target.value), playing: false })} /></div>
         <button type="button" className="pill small" onClick={() => setReplay(playing ? { at, playing: false } : { at: ended ? 0 : at, playing: true })}>{playing ? "Pause" : "Play"}</button>
@@ -151,12 +153,13 @@ export function CaseScreen({ initial, exportMode }: { initial: CaseView; exportM
   const show = replay ? replayShow(replay) : screen === "review" ? reviewShow() : screen === "run" ? runShow() : resultShow();
   const { problem, ...stage } = show, phase = screen === "review" ? 0 : progress.verdicts || progress.checking ? 2 : 1;
   const proven = Boolean(stage.proven);
+  const door = doorFor(view, progress);
   const sheetTitle = screen === "review" ? `${view.leaver.name}’s access` : screen === "run" ? "Every step" : proven ? "The proof" : "What was found";
   return (
     <>
       <Stage
         {...stage} headingRef={heading} rows={rows} label={screen === "report" ? "Results" : `What ${view.leaver.name} can reach`} leaver={view.leaver.name} successor={work.length ? view.successor.name : null}
-        door={doorFor(view, progress)} proven={proven} mood={stage.mood ?? (holding ? "sad" : screen === "review" ? "calm" : "serious")} holding={holding} busy={busy}
+        door={!proven && door === 1 ? 0.26 : door} proven={proven} mood={stage.mood ?? (holding ? "sad" : screen === "review" ? "calm" : "serious")} holding={holding} busy={busy}
         arriving={screen === "review"} onChoose={choosing ? review.choose : undefined}
         top={<Phases at={phase} />}
         alert={(error || stale || problem) && <>

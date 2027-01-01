@@ -4,7 +4,7 @@ import { verdicts, type CaseView, type Verdict } from "../../src/core/api";
 import { stepStates } from "../../src/core/contracts";
 import type { Moment } from "../../src/core/timeline";
 import { sampleCase } from "../../src/services/fixture-service";
-import { allClosed, doorFor, momentWords, namesIn, progressOf, replayTo, resultWords, rowsFor, runWords, type Progress } from "../../src/web/scene";
+import { allClosed, doorFor, liveProgress, momentWords, namesIn, progressOf, replayTo, resultWords, rowsFor, runWords, type Progress } from "../../src/web/scene";
 import { faceBeside, faceFor } from "../../src/web/ui/scene/faces";
 
 const at = "2026-12-31T08:00:00.000Z";
@@ -68,6 +68,24 @@ test("monitoring one item never stands for the rest", () => {
   assert.equal(momentWords(one, view), "1 of 1 confirmed closed");
   const after = replayTo(view, [{ kind: "checked", at, results: results(view, closedExcept({ i5: "still_open" })) }, one], 2);
   assert.equal(after.verdicts!.i5, "still_open");
+});
+
+test("an older timeline cannot show a rechecking or reopened case as closed", () => {
+  const approved = running(["i2", "i3"]);
+  const pastClosed = checked(approved, () => "closed");
+  const checking = { ...approved, status: "verifying" as const };
+  assert.equal(liveProgress(checking, pastClosed).verdicts, null);
+  assert.equal(liveProgress(checking, pastClosed).checking, true);
+
+  const current = { ...approved, status: "complete_with_gaps" as const, items: approved.items.map((item) => ({
+    ...item, result: { verdict: item.id === "i3" ? "unknown" as const : "closed" as const, checkedAt: at, reason: "", evidence: "" },
+  })) };
+  const showing = liveProgress(current, pastClosed);
+  assert.equal(showing.verdicts?.i3, "unknown");
+  assert.equal(allClosed(showing), false);
+  assert.ok(doorFor(current, showing) < 1);
+  assert.doesNotMatch(resultWords(current, showing, at).headline, /is out/);
+  assert.equal(allClosed(pastClosed), true, "replay retains the result actually saved at the time");
 });
 
 test("no step state on its own draws a verdict", () => {
@@ -142,6 +160,7 @@ test("the result words match what was proven", () => {
   const all = running(["i2", "i3"]);
   assert.deepEqual(words(() => "closed", all), { headline: "Sample Leaver is out.", subline: "5 closed, 2 handed over. Checked again today." });
   assert.deepEqual(words(closedExcept({ i3: "still_open" })), { headline: "You kept 1 key", subline: "Everything else is closed. legacy-server key can still be used." });
+  assert.deepEqual(words(closedExcept({ i3: "unknown" })), { headline: "You kept 1 key", subline: "Everything else is closed. Can’t confirm whether legacy-server key still works." });
   assert.deepEqual(words(closedExcept({ i3: "still_open", i5: "still_open", i6: "unknown" })), {
     headline: "2 ways in are not closed", subline: "2 closed, 2 handed over. You kept 1. Still open: Internal app account. Not confirmed: Private Asana project.",
   });

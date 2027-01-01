@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CaseView } from "../../core/api";
 import type { Moment } from "../../core/timeline";
-import { progressOf, replayTo, type Progress } from "../scene";
+import { liveProgress, progressOf, replayTo, type Progress } from "../scene";
 import { client } from "./use-case";
 
 /** How long each saved moment stays on screen before the next. */
@@ -19,6 +19,9 @@ export function useFilm(view: CaseView) {
   const [moments, setMoments] = useState<Moment[] | null>(null);
   const [at, setAt] = useState(0);
   const [tries, setTries] = useState(0);
+  const [timelineUnavailable, setTimelineUnavailable] = useState(false);
+  const skippedFilm = useRef(false);
+  const loaded = useRef(false);
   const approved = Boolean(view.plan?.approvedAt);
   const wasApproved = useRef(approved);
 
@@ -28,12 +31,20 @@ export function useFilm(view: CaseView) {
     let current = true, retry: ReturnType<typeof setTimeout> | undefined;
     client.timeline(view.id).then((next) => {
       if (!current) return;
-      setMoments((old) => {
-        // Opening a case that is already under way shows where it is now. One approved here plays from the approval.
-        if (old === null) setAt(wasApproved.current ? next.length : Math.max(0, next.findIndex((m) => m.kind === "approved") + 1));
-        return old?.length === next.length ? old : next;
-      });
-    }, () => { if (current) retry = setTimeout(() => setTries((n) => n + 1), RETRY_MS); });
+      // A case already under way shows its current state. One approved here plays from approval.
+      // If the timeline was unavailable, the saved result was already shown without the animation.
+      if (skippedFilm.current || (!loaded.current && wasApproved.current)) setAt(next.length);
+      else if (!loaded.current) setAt(Math.max(0, next.findIndex((m) => m.kind === "approved") + 1));
+      skippedFilm.current = false;
+      loaded.current = true;
+      setTimelineUnavailable(false);
+      setMoments(next);
+    }, () => {
+      if (!current) return;
+      skippedFilm.current = true;
+      setTimelineUnavailable(true);
+      retry = setTimeout(() => setTries((n) => n + 1), RETRY_MS);
+    });
     return () => { current = false; clearTimeout(retry); };
   }, [view, approved, tries]);
 
@@ -48,8 +59,10 @@ export function useFilm(view: CaseView) {
   }, [at, total, onScreen]);
 
   // Approved a moment ago: nothing is known to have started until the first events arrive.
-  const justApproved = moments === null && approved && !wasApproved.current;
-  const target = moments?.length || justApproved ? replayTo(view, moments ?? [], at) : progressOf(view);
+  const justApproved = !timelineUnavailable && moments === null && approved && !wasApproved.current;
+  const target = !timelineUnavailable && (moments?.length || justApproved)
+    ? liveProgress(view, replayTo(view, moments ?? [], at))
+    : progressOf(view);
   // Continuing a paused service writes no event of its own until the next try.
   if (at >= total && !justApproved) for (const step of view.steps) if (target.steps[step.id] === "paused") target.steps[step.id] = step.state;
   const items = view.items.length, over = target.verdicts !== null;
@@ -71,6 +84,6 @@ export function useFilm(view: CaseView) {
     /** The result arrived while this page was open. */
     watched: settled && watched,
     /** The picture has caught up with the saved state. */
-    level: !justApproved && at >= total && (!over || settled),
+    level: !justApproved && (timelineUnavailable || at >= total) && (!over || settled),
   };
 }

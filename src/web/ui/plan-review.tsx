@@ -61,10 +61,13 @@ export function PlanDetails({ actions, review, replacement }: Props) {
       <ReviewFound items={view.items} successor={view.successor.name} blocked={blocked} />
       <MatchedAccounts count={view.identities.length} services={byService(view.identities)} />
       <ReviewDecision
-        view={view} selected={selected} busy={busy} readAgain={readAgain}
+        view={view} selected={selected} busy={busy} choicesSaved={review.saved} readAgain={readAgain}
         // Only a new look-up can clear a problem that is not an account to confirm.
         lookAgainFirst={blocked && toConfirm.length === 0}
-        blockedBy={!blocked ? null : toConfirm.length ? "First confirm the account that needs checking." : "First fix the problem listed on this page."}
+        blockedBy={toConfirm.length ? "First confirm the account that needs checking."
+          : blocked ? "First fix the problem listed on this page."
+          : review.undecided ? "Choose whether to keep or cut each key."
+          : !view.items.length ? "Find access or work before making a plan." : null}
         showList={() => review.plan()}
         approve={(planId, hash) => void run(() => client.approve(planId, hash))}
       />
