@@ -295,10 +295,10 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
         }
 
         if (target.actionId === "AS2") {
+          // Omit opt_fields: Produck/Composio strips dotted assignee.gid on GET /tasks/{task_gid}.
           const res = await router.call({
             route: "asana.task.get",
             pathParams: { task_gid: target.params.taskGid },
-            query: { opt_fields: "gid,assignee.gid,completed" },
           });
           if (res.status < 200 || res.status >= 300) {
             return mapReadOutcome(res);
@@ -343,11 +343,10 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
           const outcome = mapWriteOutcome(res);
           if (outcome.kind !== "accepted") return outcome;
 
-          // Read back the reassigned task to confirm the new assignee persisted.
+          // Read back the reassigned task (without opt_fields, which Produck/Composio strips).
           const readRes = await router.call({
             route: "asana.task.get",
             pathParams: { task_gid: target.params.taskGid },
-            query: { opt_fields: "gid,assignee.gid" },
           });
           if (readRes.status < 200 || readRes.status >= 300 || readRes.truncated) return { kind: "uncertain" };
           const parsed = dataEnvelope(taskSchema).safeParse(readRes.data);
