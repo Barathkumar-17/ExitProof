@@ -53,8 +53,6 @@ The Produck account used for the live checks, with GitHub, Asana and a Clerk tes
 
 > A paired harness and passing produck check runs.
 
-What the repository does show is [the Produck MCP calls and workflow](produck-calls.md).
-
 **Not yet recorded.** The repository has no `produck check` output and no record of a paired harness.
 
 Related, but not a substitute: [the probe results](../docs/PROBE-RESULTS.md) record single Produck calls against our own test accounts, including which live calls passed and which were not tested.
