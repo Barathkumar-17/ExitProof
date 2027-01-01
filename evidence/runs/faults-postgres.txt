@@ -1,6 +1,6 @@
-# commit 48e3b56, 2027-01-01 15:18 IST, simulated services
+# commit 5997eb6, 2027-01-01 15:47 IST, simulated services
 $ npm run faults:postgres
-npm notice run exitproof@1.0.0 faults:postgres
+npm notice run exitproof@1.0.1 faults:postgres
 npm notice run tsx test/core/postgres-seeds.ts
 seed 1: crash CL1, lost_response GH1, lost lease and database rollback passed
 seed 2: crash GH1, rate_limit CL1, lost lease and database rollback passed
@@ -14,5 +14,5 @@ seed 9: crash CL1, expired_login AS1, lost lease and database rollback passed
 seed 10: crash GH1, stale_read AS1, lost lease and database rollback passed
 seed 11: crash GH3, lost_response AS1, lost lease and database rollback passed
 seed 12: crash AS1, rate_limit GH1, lost lease and database rollback passed
-PostgreSQL 17: 12/12 seeds passed in 9510 ms
+PostgreSQL 17: 12/12 seeds passed in 9291 ms
 exit code: 0

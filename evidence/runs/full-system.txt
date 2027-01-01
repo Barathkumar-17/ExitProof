@@ -1,29 +1,29 @@
-# commit 48e3b56, 2027-01-01 15:18 IST, simulated services
+# commit 5997eb6, 2027-01-01 15:47 IST, simulated services
 $ node --import tsx --test test/core/full-system.test.ts
-✔ full system: rate_limit on GH1 (1082.3249ms)
-✔ full system: rate_limit on GH3 (123.5619ms)
-✔ full system: rate_limit on CL1 (135.1825ms)
-✔ full system: rate_limit on AS1 (130.779ms)
-✔ full system: timeout_before on GH1 (125.6696ms)
-✔ full system: timeout_before on GH3 (125.2858ms)
-✔ full system: timeout_before on CL1 (127.2777ms)
-✔ full system: timeout_before on AS1 (130.5469ms)
-✔ full system: lost_response on GH1 (121.1837ms)
-✔ full system: lost_response on GH3 (127.9315ms)
-✔ full system: lost_response on CL1 (113.9782ms)
-✔ full system: lost_response on AS1 (121.5577ms)
-✔ full system: crash_after_write on GH1 (543.519ms)
-✔ full system: crash_after_write on GH3 (545.4981ms)
-✔ full system: crash_after_write on CL1 (560.502ms)
-✔ full system: crash_after_write on AS1 (568.9938ms)
-✔ full system: expired_login on GH1 (124.0138ms)
-✔ full system: expired_login on GH3 (152.9182ms)
-✔ full system: expired_login on CL1 (120.7376ms)
-✔ full system: expired_login on AS1 (122.001ms)
-✔ full system: stale_read on GH1 (136.1747ms)
-✔ full system: stale_read on GH3 (111.7308ms)
-✔ full system: stale_read on CL1 (111.0062ms)
-✔ full system: stale_read on AS1 (132.8357ms)
+✔ full system: rate_limit on GH1 (1072.2388ms)
+✔ full system: rate_limit on GH3 (124.3885ms)
+✔ full system: rate_limit on CL1 (128.3395ms)
+✔ full system: rate_limit on AS1 (125.553ms)
+✔ full system: timeout_before on GH1 (135.0233ms)
+✔ full system: timeout_before on GH3 (125.6943ms)
+✔ full system: timeout_before on CL1 (111.9897ms)
+✔ full system: timeout_before on AS1 (125.3957ms)
+✔ full system: lost_response on GH1 (115.6969ms)
+✔ full system: lost_response on GH3 (118.8092ms)
+✔ full system: lost_response on CL1 (103.3783ms)
+✔ full system: lost_response on AS1 (110.9091ms)
+✔ full system: crash_after_write on GH1 (525.421ms)
+✔ full system: crash_after_write on GH3 (514.9398ms)
+✔ full system: crash_after_write on CL1 (530.6277ms)
+✔ full system: crash_after_write on AS1 (560.3214ms)
+✔ full system: expired_login on GH1 (111.8766ms)
+✔ full system: expired_login on GH3 (148.1994ms)
+✔ full system: expired_login on CL1 (112.4603ms)
+✔ full system: expired_login on AS1 (112.8266ms)
+✔ full system: stale_read on GH1 (125.2944ms)
+✔ full system: stale_read on GH3 (101.7621ms)
+✔ full system: stale_read on CL1 (102.3562ms)
+✔ full system: stale_read on AS1 (125.3291ms)
 ℹ tests 24
 ℹ suites 0
 ℹ pass 24
@@ -31,5 +31,5 @@ $ node --import tsx --test test/core/full-system.test.ts
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 6281.1143
+ℹ duration_ms 6097.9923
 exit code: 0

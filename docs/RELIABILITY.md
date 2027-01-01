@@ -1,9 +1,12 @@
 # Simulated reliability results
 
+## Release 1.0.1
+
+On 1 January 2027 (IST), `5997eb6` passed 425 of 425 tests, the production build, 24 of 24 full-system fault cases, 10,000 of 10,000 in-memory seeds, 12 of 12 PostgreSQL 17 seeds, 50 of 50 connector locking rounds and both Docker demos, all with simulated services. The output is in [evidence/runs](../evidence/runs/).
+
 ## Release 1.0.0
 
-On 1 January 2027 (IST), `48e3b56` passed 421 of 421 tests, the production build, 24 of 24 full-system fault cases, 10,000 of 10,000 in-memory seeds, 12 of 12 PostgreSQL 17 seeds, 50 of 50 connector locking rounds and both Docker demos, all with simulated services. The output is in [evidence/runs](../evidence/runs/).
-
+On 1 January 2027 (IST), `48e3b56` passed 421 of 421 tests, the production build, 24 of 24 full-system fault cases, 10,000 of 10,000 in-memory seeds, 12 of 12 PostgreSQL 17 seeds, 50 of 50 connector locking rounds and both Docker demos, all with simulated services. 
 ## Release with connectors
 
 On 1 January 2027 (IST), a fresh clone of `718e5dd` passed all of the following with simulated services.
