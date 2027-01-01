@@ -19,7 +19,7 @@ Our first full live case paused before finishing, so a complete live workflow is
 
 ## Problem
 
-Removing someone's account does not always remove their access. A deploy key they added belongs to the repository, not to their account, so it can keep working after they are gone. We tested this on real GitHub on 1 January 2027. We removed the test leaver from the organization by hand, and the private repository then returned `404` to them. Their old deploy key still cloned it. ExitProof was not used for this test. Source: [live results](../evidence/live/README.md).
+Removing someone's account does not always remove their access. A deploy key they added belongs to the repository, not to their account, so it can keep working after they are gone. We tested this on real GitHub on 1 January 2027. We removed the test leaver from the organization by hand, and the private repository then returned `404` to them. Their old deploy key still cloned it. ExitProof was not used for that test. Later that day, in our first live case, ExitProof deleted the key, and a clone with it at 19:21 IST was refused. Source: [live results](../evidence/live/README.md).
 
 ## What it does
 

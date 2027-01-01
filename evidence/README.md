@@ -43,6 +43,10 @@ Both are from the real app with simulated services.
 - [Start screen: name who is leaving and who takes over](../docs/images/start.png)
 - [Finished case: everything closed except one kept deploy key, marked unconfirmed](../docs/images/proof.png)
 
+### Before and after
+
+The old deploy key [cloned the private repository](live/README.md) after its owner had been removed. After ExitProof deleted it, [the clone was refused](live/deleted-key-clone.png).
+
 ### Live plan
 
 [The plan of the first live case](live/live-plan.png), just before approval: four ways in and seven tasks across GitHub, Clerk and Asana.
