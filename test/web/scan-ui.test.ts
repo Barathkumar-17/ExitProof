@@ -19,16 +19,16 @@ const scan: Scan = {
 
 test("scan evidence describes gaps and only links the current ghost to an explicit offboarding form", () => {
   const html = renderToStaticMarkup(createElement(ScanResults, { scan, historical: false }));
-  assert.match(html, /1 coverage gap/);
-  assert.match(html, /Unconfirmed/);
-  assert.match(html, /Score 50/);
+  assert.match(html, /1 place not checked/);
+  assert.match(html, /can’t say whether access ended/);
+  assert.match(html, /1 on your team/);
   assert.match(html, /&lt;script&gt;untrusted/);
   assert.doesNotMatch(html, /<script>untrusted/);
   assert.equal(html.match(/\/cases\/new\?scan=/g)?.length, 1);
   assert.match(html, /finding=1/);
-  assert.match(html, /aria-label="Open offboarding for leaver-gh"/);
+  assert.match(html, /aria-label="Start an exit for leaver-gh"/);
   const historical = renderToStaticMarkup(createElement(ScanResults, { scan, historical: true }));
-  assert.match(historical, /Historical scan/);
+  assert.match(historical, /This scan is out of date/);
   assert.doesNotMatch(historical, /\/cases\/new/);
 });
 
@@ -36,8 +36,8 @@ test("resolved rows retain previous evidence and never create a case link", () =
   const html = renderToStaticMarkup(createElement(ScanResults, {
     scan: { ...scan, previousId: scan.id, findings: [], gaps: 0, count: 0, resolved: [ghost] }, historical: false,
   }));
-  assert.match(html, /No matching findings/);
-  assert.match(html, /Resolved since/);
+  assert.match(html, /1 no longer listed since the last scan/);
+  assert.match(html, /&lt;script&gt;untrusted/);
   assert.doesNotMatch(html, /\/cases\/new/);
 });
 
