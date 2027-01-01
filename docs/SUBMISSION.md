@@ -1,6 +1,4 @@
-# Submission write-up (draft)
-
-> Draft until the first live run. Lines marked **PENDING** must be filled with real results, or removed, before we submit.
+# ExitProof submission write-up
 
 ## Project
 
@@ -28,16 +26,16 @@ In live mode, every GitHub, Clerk and Asana call goes through Produck's hosted M
 
 **Not tested live:** removing a GitHub member or an Asana project member, and reassigning issues.
 
-**PENDING:** a full live case from start to report. Source: [PROBE-RESULTS.md](PROBE-RESULTS.md).
+**No full live case has run from start to report.** Six GitHub routes in Produck do not use the connected account, which blocks it. Source: [PROBE-RESULTS.md](PROBE-RESULTS.md).
 
 ## Read-only connectors
 
 AI proposes how to read two lists from another service. Code accepts only routes and fields that Produck offered, runs fixed checks, and waits for an admin to approve that exact version. Scans use GET only and never affect a case. This was tested with the simulated `atlas` sample, and with a fake router and a fake AI service.
-**PENDING:** no connector has read a real service.
+No connector has read a real service.
 
 ## Reliability
 
-All of these runs used simulated services. On 1 January 2027, 24 of 24 full-system fault runs, 10,000 of 10,000 in-memory fault seeds and 12 of 12 PostgreSQL 17 seeds passed. In Docker, the worker crashed right after deleting a key, restarted, and the key was deleted only once. An earlier version failed one of 110 tests, which we fixed and now test for. Details and boundaries: [RELIABILITY.md](RELIABILITY.md).
+All of these runs used simulated services. On 1 January 2027, 421 of 421 tests, 24 of 24 full-system fault runs, 10,000 of 10,000 in-memory fault seeds and 12 of 12 PostgreSQL 17 seeds passed. In Docker, the worker crashed right after deleting a key, restarted, and the key was deleted only once. An earlier version failed one of 110 tests, which we fixed and now test for. Details and boundaries: [RELIABILITY.md](RELIABILITY.md).
 
 ## Limits
 
@@ -49,4 +47,3 @@ All of these runs used simulated services. On 1 January 2027, 24 of 24 full-syst
 
 - Repository: https://github.com/Barathkumar-17/ExitProof
 - Proof: [evidence/](../evidence/README.md)
-- Video: **PENDING**

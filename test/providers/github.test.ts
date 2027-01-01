@@ -309,3 +309,25 @@ test("github uses matched leaverId as originalOwner when deploy key added_by dif
   assert.equal(unknown.originalOwner, null);
   assert.equal(items.some((i) => i.externalId === "203"), false);
 });
+
+test("discovery keeps access removal and records an unread handover as unknown", async () => {
+  for (const broken of ["github.assignee.check", "github.issue.list"]) {
+    const { router } = makeFakeGitHubRouter();
+    const failing: RouterClient = {
+      async call<T>(req: RouterRequest): Promise<RouterResponse<T>> {
+        return req.route === broken ? { status: 502, data: null as T } : router.call<T>(req);
+      },
+    };
+    const adapter = createGitHubAdapter(failing, { org: "acme", repo: "app" });
+    const items = await adapter.discover({ leaverId: "leaver-gh", successorId: "admin-gh" });
+
+    assert.ok(items.some(i => i.target.actionId === "GH1"), `${broken}: membership removal stays`);
+    assert.ok(items.some(i => i.target.actionId === "GH3"), `${broken}: keys stay`);
+    const handover = items.filter(i => i.target.actionId === "GH4");
+    assert.equal(handover.length, 1, broken);
+    assert.equal(handover[0]!.ownership, "unknown");
+    assert.match(handover[0]!.blocker ?? "", /by hand/);
+    // A case must never read this as done: the check is inconclusive and nothing is sent to GitHub.
+    assert.equal((await adapter.observe(handover[0]!.target)).kind, "inconclusive");
+  }
+});
