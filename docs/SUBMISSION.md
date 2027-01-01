@@ -1,5 +1,16 @@
 # ExitProof submission write-up
 
+## For judges
+
+| What you judge | What we can show | Proof |
+| --- | --- | --- |
+| **Working product** | A hosted demo with no sign-in, on simulated services. | [Live demo](https://exitproof-xdun.onrender.com) |
+| **Multi-service workflow** | One approved exit removes access in GitHub, Clerk and Asana and hands over open work. Shown end to end on simulated services. | [Run outputs](../evidence/README.md) |
+| **Reliability** | 425 of 425 tests, 24 full-system fault cases and 10,000 fault seeds passed. A worker killed right after deleting a key restarted and did not delete it twice. All simulated. | [Reliability report](RELIABILITY.md) |
+| **Produck MCP calls** | `live-check.ts` passed on GitHub, Clerk and Asana through Produck's `execute`, on our test accounts. These were reads. | [Probe results](PROBE-RESULTS.md) |
+
+A full live workflow has not been run from start to report.
+
 ## Project
 
 **ExitProof:** remove a departing person's access across GitHub, Clerk and Asana, hand over their work, and check that each access path is closed.
@@ -26,7 +37,7 @@ In live mode, every GitHub, Clerk and Asana call goes through Produck's hosted M
 
 **Not tested live:** removing a GitHub member or an Asana project member, and reassigning issues.
 
-**No full live case has run from start to report.** Six GitHub routes in Produck do not use the connected account, which blocks it. Source: [PROBE-RESULTS.md](PROBE-RESULTS.md).
+**No full live case has run from start to report.** During testing, six GitHub routes in Produck did not use the connected account, which blocked it. Produck told us later on 1 January that it had fixed all six routes and the `502` on removed members. We have not rerun the live case since. Source: [PROBE-RESULTS.md](PROBE-RESULTS.md).
 
 ## Read-only connectors
 

@@ -225,7 +225,7 @@ Never commit `.env` or paste keys into a chat.
 
 ## License
 
-[MIT](LICENSE). Fonts and other third-party material are listed in [the notices](THIRD_PARTY_NOTICES.md). See also [contributing](CONTRIBUTING.md) and [security](SECURITY.md).
+[MIT](LICENSE). Fonts and other third-party material are listed in [the notices](THIRD_PARTY_NOTICES.md). See also the [security policy](SECURITY.md).
 
 ## Built by
 

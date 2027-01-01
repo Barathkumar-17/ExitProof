@@ -5,7 +5,7 @@
 ### Added
 - Public demo mode and Render deployment, with simulated services only.
 - On phones, the warning sits with the hold button. The Docker demo web service has a health check.
-- Licence, security policy, contribution guide, code of conduct and issue templates.
+- Licence, security policy and issue templates.
 
 ### Fixed
 - Asana handover moves only tasks in the configured project.
