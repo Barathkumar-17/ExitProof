@@ -68,3 +68,17 @@ test("GH1 pending is open, unknown membership or incomplete fallback stays incon
     }
   }
 });
+
+test("GH1 accepts live Produck details wrapper for invitations and rejects ambiguous envelopes", async () => {
+  const okWrapped = fixture(r =>
+    r.route === "github.member.get" ? { status: 502, data: null }
+      : r.route === "github.member.list" ? ok({ members: [] })
+        : ok({ details: [] }));
+  assert.equal((await okWrapped.adapter.observe(member)).kind, "at_target");
+
+  const ambiguous = fixture(r =>
+    r.route === "github.member.get" ? { status: 502, data: null }
+      : r.route === "github.member.list" ? ok({ members: [] })
+        : ok({ invitations: [], details: [] }));
+  assert.equal((await ambiguous.adapter.observe(member)).kind, "inconclusive");
+});
