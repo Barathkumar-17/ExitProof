@@ -603,3 +603,40 @@ test("produck MCP transport preserves HTTP 404 envelope inside isError instead o
   assert.deepEqual(res.data, { message: "Not Found" });
   assert.equal(execCalls, 1);
 });
+
+test("produck MCP transport still throws on isError with 200 or 204 status", async () => {
+  for (const status of [200, 204]) {
+    const caller: McpToolCaller = {
+      async callTool(name) {
+        if (name === "search") {
+          return {
+            structuredContent: {
+              result: {
+                candidates: [{ routeId: "github:get:/repos/{owner}/{repo}/issues", method: "GET", path: "/repos/{owner}/{repo}/issues" }],
+              },
+              error: null,
+            },
+          };
+        }
+        return {
+          isError: true,
+          structuredContent: {
+            result: {
+              route_id: "github:get:/repos/{owner}/{repo}/issues",
+              status,
+              body: status === 204 ? null : { ok: true },
+              body_truncated: false,
+            },
+            error: null,
+          },
+        };
+      },
+      async close() {},
+    };
+    const client = createRouterClient(createProduckMcpTransport({ apiKey: "fake_test_key_123", caller }));
+    await assert.rejects(
+      () => client.call({ route: "github.issue.list", pathParams: { owner: "o", repo: "r" } }),
+      (err: unknown) => err instanceof RouterError && err.code === "transport_error",
+    );
+  }
+});
