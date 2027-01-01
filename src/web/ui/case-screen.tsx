@@ -4,6 +4,7 @@ import type { CaseView } from "../../core/api";
 import { caseStatusHelp, caseStatusStyles } from "../labels";
 import { screenFor } from "../view";
 import { PlanReview } from "./plan-review";
+import type { ExportMode } from "./evidence-download";
 import { ProgressSteps } from "./progress-steps";
 import { ReportScreen } from "./report-screen";
 import { RunView } from "./run-view";
@@ -12,7 +13,7 @@ import { client, useCase } from "./use-case";
 
 const titles = { review: "Review", run: "Progress", report: "Report" };
 
-export function CaseScreen({ initial }: { initial: CaseView }) {
+export function CaseScreen({ initial, exportMode }: { initial: CaseView; exportMode: ExportMode }) {
   const actions = useCase(initial);
   const { view, error, stale } = actions;
   const screen = screenFor(view.status);
@@ -40,7 +41,7 @@ export function CaseScreen({ initial }: { initial: CaseView }) {
       {stale && <p role="status" className="rounded-lg bg-unknown-soft px-4 py-3 text-unknown">Could not refresh. This is the last known state. Trying again.</p>}
       {screen === "review" && <PlanReview actions={actions} />}
       {screen === "run" && <RunView actions={actions} />}
-      {screen === "report" && <ReportScreen view={view} busy={actions.busy} onVerify={() => actions.run(() => client.verify(view.id))} />}
+      {screen === "report" && <ReportScreen view={view} exportMode={exportMode} busy={actions.busy} onVerify={() => actions.run(() => client.verify(view.id))} />}
     </div>
   );
 }

@@ -36,9 +36,12 @@ Verified on upgrade/5-replacement. 294 tests and build passed. Replace is availa
 
 Verified on upgrade/6-monitoring. 300 tests and build passed. An idle worker leases rechecks after a closed verification, including a new verification on legacy cases. The first check is spread across the second half of the interval. A shared 500-read UTC daily budget and provider cooldowns gate polling. The monitoring dashboard shows returned or unknown results and supports rescheduling and pausing. Starting a follow-up copies contact details only and requires fresh discovery and approval. No automatic removal. Simulated tests cover concurrent claims, stale leases, rate limits, failed reads and returning access. Live scheduling and browser interaction untested.
 
+## 7. Signed evidence
+
+Verified on upgrade/7-evidence. The check passed with 309 tests and the build passed. All ten evidence tests passed separately, including CLI and HTTP download. See [EVIDENCE.md](EVIDENCE.md) for the chain format, trust model and offline command. The migration backfills older events, and export checks the stored head and chain before signing. Simulated cases and temporary test keys only. No production signer tested.
+
 ## Remaining sequence
 
-7. Signed evidence
 8. AI connector builder
 
 No later part has been released to main.
