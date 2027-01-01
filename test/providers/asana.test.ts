@@ -317,3 +317,20 @@ test("asana discovery moves only the tasks in the configured project, and refuse
   } };
   await assert.rejects(createAsanaAdapter(silent, config).discover(input), ProviderReadError);
 });
+
+test("asana task discovery follows the page offset wherever Produck puts it, and refuses two that disagree", async () => {
+  const fake = makeFakeAsanaRouter();
+  const task = (gid: string) => ({ gid, name: gid, completed: false, assignee: { gid: "u_leaver" }, projects: [{ gid: "p_1" }] });
+  const discover = (inner: unknown, outer: unknown) => createAsanaAdapter({
+    async call<T>(req: RouterRequest): Promise<RouterResponse<T>> {
+      if (req.route !== "asana.task.list") return fake.router.call<T>(req);
+      const first = !req.query?.offset;
+      return { status: 200, data: { data: { data: [task(first ? "t1" : "t2")], next_page: first ? inner : null }, next_page: first ? outer : null } as T };
+    },
+  }, { workspaceGid: "ws_1", projectGid: "p_1" }).discover({ leaverId: "u_leaver", successorId: "u_admin" });
+  for (const [inner, outer] of [[{ offset: "a" }, null], [null, { offset: "a" }], [undefined, { offset: "a" }], [{ offset: "a" }, { offset: "a" }]]) {
+    const tasks = (await discover(inner, outer)).filter((i) => i.kind === "task").map((i) => i.externalId);
+    assert.deepEqual(tasks, ["t1", "t2"], JSON.stringify([inner, outer]));
+  }
+  await assert.rejects(discover({ offset: "a" }, { offset: "b" }), ProviderReadError);
+});

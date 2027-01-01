@@ -26,7 +26,7 @@ Removing someone's account does not always remove their access. GitHub says so a
 >
 > [GitHub Docs, Managing deploy keys](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys)
 
-We saw the same on real GitHub on 1 January 2027. We removed a test leaver from our organization by hand, and the private repository returned `404` to them, but their old deploy key still cloned it. In our first live case ExitProof deleted that key, and a clone with it was then refused. [Live test results](evidence/live/README.md).
+We saw the same on real GitHub on 1 January 2027. We removed a test leaver from our organization by hand, and the private repository returned `404` to them, but their old deploy key still cloned it. In our first live case ExitProof deleted that key, and a clone with it was then refused (matched by the key's label). [Live test results](evidence/live/README.md).
 
 Most offboarding ends at "the request succeeded". ExitProof ends at **a later read that shows the access is gone**, and says `unknown` when it cannot tell.
 
@@ -175,18 +175,18 @@ Saved output is in [evidence/](evidence/README.md). Method, boundaries and an ea
 
 ## Live and simulated
 
-The header of every page says whether you are seeing sample data, simulated services or live services.
+The header, or the menu on phones, says whether you are seeing sample data, simulated services or live services.
 
 What has passed against our own test accounts ([probe results](docs/PROBE-RESULTS.md), [live notes](evidence/live/README.md)):
 
-| Service | Passed live | Not tested live |
+| Service | Passed live | Not proven live |
 | --- | --- | --- |
-| GitHub | Read the repository, membership and deploy keys. Delete a deploy key, including the old key in the live case. | Remove a member (refused with `403`). Reassign issues. |
+| GitHub | Read the repository, membership and deploy keys. Delete a deploy key, including the old key in the live case. | Remove a member (tried, refused with `403`). Reassign issues (not run). |
 | Clerk | Find and read a user. Ban, confirm, unban. | End-to-end sign-out check |
-| Asana | Read the private project and find the leaver. Remove the leaver from the project. | Reassign tasks through ExitProof |
+| Asana | Read the private project and find the leaver. Remove the leaver from the project. | Reassign tasks through ExitProof (tried, failed on unclear reads) |
 
 > [!IMPORTANT]
-> **The first full live case is partly complete.** The deploy key was deleted, the Clerk user banned and the Asana project member removed, each read back. GitHub refused the organization removal with `403`, because Produck's default GitHub connection does not request the `admin:org` permission, so the case paused, and the Asana task handover failed on unclear reads (since fixed). No final verified report exists. The connector feature has not read a real service.
+> **The first full live case is partly complete.** The deploy key was deleted, the Clerk user banned and the Asana project member removed, each read back. GitHub refused the organization removal with `403`, because Produck's default GitHub connection does not request the `admin:org` permission, so the case paused, and the Asana task handover failed on unclear reads (fixed in code, not rerun live). No final verified report exists. The connector feature has not read a real service.
 
 ## Hackathon
 
@@ -206,7 +206,7 @@ Built for the **[Quackathon](https://hack.produck.dev/quack)**, Produck's online
 | Working product | [Live demo](https://exitproof-xdun.onrender.com) or the [one-command quick start](#quick-start) |
 | Multi-service workflow | [How it works](#how-it-works) and the [first live case](evidence/live/README.md), which is partly complete |
 | Reliability | [Results](#reliability) and [saved run output](evidence/README.md) |
-| Produck MCP calls | [Call trace](evidence/live/produck-calls.md), with what passed and what failed, and [Produck's own usage record](evidence/screenshots/produck-credit-history.png): 306 connected-app runs |
+| Produck MCP calls | [Call trace](evidence/live/produck-calls.md), with what passed and what failed, and [Produck's own usage record](evidence/screenshots/produck-credit-history.png): 306 connected-app runs, without saying which were MCP |
 | Reuse | Not recorded. No replay was run. |
 
 ## Development

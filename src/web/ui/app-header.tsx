@@ -15,7 +15,7 @@ export function AppHeader({ sampleData, liveServices, account }: Props) {
         <Link href="/" className="inline-flex min-h-11 items-center rounded-full px-3 font-display text-2xl font-extrabold tracking-tight hover:bg-surface sm:px-4">ExitProof</Link>
         <HeaderMenu mode={<span className={modeStyle}>{mode}</span>} />
         <div className="ml-auto flex items-center gap-2 sm:gap-4">
-          <span className={`hidden lg:inline ${modeStyle}`}>{mode}</span>
+          <span className={`hidden whitespace-nowrap md:inline ${modeStyle}`}>{mode}</span>
           <SoundButton />
           {account}
         </div>

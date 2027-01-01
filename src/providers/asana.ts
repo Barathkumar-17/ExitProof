@@ -148,7 +148,12 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
       const parsed = schema.safeParse(candidate);
       if (!parsed.success) throw new ProviderReadError("asana", "unavailable");
       out.push(...parsed.data.data);
-      offset = parsed.data.next_page?.offset;
+      // The next page may be named inside the wrapper, outside it, or both. Two different ones prove nothing.
+      const outside = z.object({ next_page: nextPageSchema }).safeParse(res.data);
+      if (!outside.success) throw new ProviderReadError("asana", "unavailable");
+      const offsets = new Set([parsed.data.next_page?.offset, outside.data.next_page?.offset].filter((o) => o !== undefined));
+      if (offsets.size > 1) throw new ProviderReadError("asana", "unavailable");
+      offset = [...offsets][0];
       if (!offset) return out;
     }
     throw new ProviderReadError("asana", "unavailable");

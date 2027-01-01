@@ -1,6 +1,6 @@
 # Live test results (first full live case paused on GitHub org permission)
 
-Recorded on **1 January 2027 (IST)** against our disposable test organization, private demo repository, Clerk dev instance, and private Asana project. No account names, emails, account IDs, tokens, or raw service replies are included here.
+Recorded on **1 January 2027 (IST)** against our disposable test organization, private demo repository, Clerk dev instance, and private Asana project. No emails, account IDs, tokens or raw service replies are included here. The screenshot shows teammates' names and the test organization's name.
 
 Full details and route observations are in [docs/PROBE-RESULTS.md](../../docs/PROBE-RESULTS.md).
 
@@ -11,7 +11,7 @@ Full details and route observations are in [docs/PROBE-RESULTS.md](../../docs/PR
 
 ![The live plan before approval: four ways in to cut and seven tasks to hand over, across GitHub, Clerk and Asana. Emails are blacked out.](live-plan.png)
 
-*The live plan just before approval, with emails blacked out.*
+*The live plan just before approval, with emails blacked out. The app hid its "Live services" label at this window width, which we have since fixed.*
 
 - **Earlier discovery bug caught & fixed (`b337c0a`):** Produck/Composio double-wraps `asana.task.list` as `{ data: { data: [...], next_page }, next_page }` and strips dotted `opt_fields` (`gid`, `assignee.gid`, `projects.gid`).
 - **Second live bug caught & fixed:** `asana.task.get` also stripped dotted `opt_fields: "gid,assignee.gid"`, causing `AS2` read-back to return `uncertain` even after `PUT /tasks/{task_gid}` succeeded. Fixed by omitting `opt_fields` on `asana.task.get`.
@@ -26,7 +26,7 @@ Full details and route observations are in [docs/PROBE-RESULTS.md](../../docs/PR
 | `AS1` — Remove from private Asana project | **`done`** (1 attempt, `18:36:59`) | **`private`, `membersCount: 1`, leaver absent, owner retained** |
 | `AS2` — Reassign 3 Asana tasks | **`failed`** (`retry_limit`, 5 `uncertain`) | Configured test task already assigned to successor when read without `opt_fields` |
 
-- **Current case status:** `paused` at `18:40:23 IST`. Final verifier verdicts have **not** run yet because `GH1` is still paused — no item is reported as `closed` yet.
+- **Case status:** `paused` at the `18:40:23 IST` snapshot. Later GitHub attempts, up to `18:50`, were refused too ([call trace](produck-calls.md)). Final verifier verdicts have **not** run yet because `GH1` is still paused — no item is reported as `closed` yet.
 - **Note on isolation:** GitHub pausing on `403 permission` did **not** stop Clerk (`CL1`) or Asana (`AS1`), and `GH4` did **not** run before `GH1`.
 
 ## The deleted key no longer clones (`19:21 IST`)
@@ -53,9 +53,9 @@ Tests ExitProof's core claim: removing a departing member from a GitHub organiza
 | Same `old-laptop` key clones private repo (leaver removed) | `14:36` & `14:37` | **Still cloned** |
 | `github:get:/repos/{owner}/{repo}/keys` after removal | `14:40` | `200`, not truncated; `old-laptop` still listed, `added_by` still set to the leaver |
 | `github:get:/orgs/{org}/members` after removal | `14:40` | `200`, not truncated, managed auth; `count: 1`, leaver absent |
-| Pending organization invitations | `14:43` | Empty on GitHub website *(Produck `invitations` route still blocked)* |
+| Pending organization invitations | `14:43` | Empty on GitHub website *(Produck `invitations` route blocked at that time)* |
 | `github:get:/orgs/{org}/memberships/{username}` after removal | `14:40` | Returned **`502`** instead of `404` *(matches deleted-key `502` quirk)* |
-| Test issues `#1` and `#2` assignees after removal | `14:43` | **Cleared / unassigned** on GitHub website *(Produck issue routes still blocked)* |
+| Test issues `#1` and `#2` assignees after removal | `14:43` | **Cleared / unassigned** on GitHub website *(Produck issue routes blocked at that time)* |
 
 An earlier run labelled "after" at `14:32:40` was ignored because the leaver was still an organization member at that time.
 
@@ -80,5 +80,5 @@ An earlier run labelled "after" at `14:32:40` was ignored because the leaver was
 
 - **Part 3 — Full live case:** run in part (see above). Not finished: no verifier verdicts.
 - **Part 4 — Live crash recovery recording** (`crash_after_write:GH3`): **not tested**.
-- **Part 6 — Produck `produck check` and replay comparison**: plugin installed (`produck@produck 0.2.0-932.1`, scoped to this folder), but `claude` and `~/.produck/bin/produck` are not installed on this machine; **not tested**.
+- **Part 6 — Produck `produck check` and replay comparison**: marketplace entry registered (`produck@produck 0.2.0-932.1`), but the plugin is not installed or paired, but `claude` and `~/.produck/bin/produck` are not installed on this machine; **not tested**.
 - **Part 7 — Optional live upgrade checks** (ghost scan inventory, monitoring cycle, key replacement, third-party connector): **not tested** (`0` compatible connector routes found across the 3 connected services).
