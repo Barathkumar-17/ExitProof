@@ -1,0 +1,8 @@
+# commit 4c4eedb, 2027-01-01 13:36 IST, simulated services
+# rerun: started after the web server answered over HTTP
+$ demo
+{"id":"48692ae1-6354-4a15-8df3-8f7f425fe99d","status":"complete_with_gaps","counts":{"closed":8,"still_open":0,"unknown":1}}
+provider writes: ["GH3", "GH1", "CL1", "AS1", "GH4", "GH4", "AS2", "AS2"]
+deploy key delete attempts: 1
+worker restarts: 0
+exit code: 0

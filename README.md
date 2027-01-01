@@ -188,6 +188,7 @@ Never commit `.env` or paste keys into a chat.
 | [Decisions](docs/DECISIONS.md) | Design choices and why |
 | [Reliability](docs/RELIABILITY.md) | Fault runs, results and test boundaries |
 | [Evidence](docs/EVIDENCE.md) | Export format and offline verification |
+| [Proof](evidence/README.md) | Judging criteria, run outputs and why the product is needed |
 
 ## Built by
 
