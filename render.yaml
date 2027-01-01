@@ -1,0 +1,28 @@
+# Render Blueprint for the public demo. Every service is simulated: no account or key is set.
+services:
+  - type: web
+    name: exitproof
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: live-website
+    dockerfilePath: ./deploy/Dockerfile
+    healthCheckPath: /
+    envVars:
+      - key: DATA_MODE
+        value: database
+      - key: PROVIDER_MODE
+        value: simulated
+      - key: AUTH_MODE
+        value: demo
+      - key: LEASE_SECONDS
+        value: "20"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: exitproof-db
+          property: connectionString
+databases:
+  - name: exitproof-db
+    plan: free
+    region: singapore
+    ipAllowList: []

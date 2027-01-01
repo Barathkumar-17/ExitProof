@@ -9,6 +9,7 @@
 !app
 !src
 !worker
+!deploy
 # Never, even inside a listed folder.
 **/.env*
 **/*.env

@@ -4,6 +4,7 @@ import {
   AppError, approvePlanSchema, createCaseSchema, createPlanSchema, errorStatus, resumeSchema,
   type Actor, type CaseService, type ErrorBody, type ErrorCode,
 } from "../core/api";
+import { requireSamplePeople } from "./public-demo";
 
 export type ApiDeps = {
   service: () => CaseService;
@@ -60,7 +61,9 @@ export function createApi({ service, authenticate, log = logError }: ApiDeps) {
     report: (request: Request, id: string) => handle(request, 200, (c) => c.service.report(id)),
     create: (request: Request) => handle(request, 201, async ({ service, actor }) => {
       const key = idempotencyKey(request);
-      return service.create(await readBody(request, createCaseSchema), { actor, idempotencyKey: key });
+      const people = await readBody(request, createCaseSchema);
+      requireSamplePeople(people);
+      return service.create(people, { actor, idempotencyKey: key });
     }),
     discover: (request: Request, id: string) => handle(request, 202, ({ service, actor }) => service.discover(id, { actor })),
     confirmIdentity: (request: Request, id: string) => handle(request, 200, ({ service, actor }) => service.confirmIdentity(id, { actor })),
