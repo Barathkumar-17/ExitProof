@@ -102,6 +102,8 @@ export function CaseScreen({ initial, exportMode }: { initial: CaseView; exportM
     if (swapping) return { headline: swapping.state === "complete" ? "New key works" : "Swapping a key", subline: swapping.message, footer: <button type="button" className="pill" onClick={() => setSheet("details")}>Open the swap</button> };
 
     const note = <>{plan?.simulation && <button type="button" onClick={() => setSheet("simulation")}>What could break</button>}<Link href={`/cases/${encodeURIComponent(view.id)}/paths`}>Access paths</Link>{details()}</>;
+    // On a phone the line above can scroll off before the button is held.
+    const warned = <><span className="basis-full text-muted sm:hidden">This can’t be undone.</span>{note}</>;
     const handover = work.length ? ` ${plural(work.length, "task")} ${work.length === 1 ? "goes" : "go"} to ${next}.` : "";
     if (review.undecided) return { headline: `${plural(ways.length, "way")} in`, subline: `${review.undecided === 1 ? "One key needs" : `${review.undecided} keys need`} your choice.${handover}`, footer: <button type="button" className="pill" disabled>Keep or cut each key</button>, note };
     if (!plan || (!review.saved && !busy)) return { headline: `${plural(ways.length, "way")} in`, subline: busy ? "Making the plan." : "The plan isn’t ready yet.", footer: <button type="button" className="pill" disabled={busy} onClick={review.plan}>{busy ? "Making the plan" : "Make the plan"}</button>, note };
@@ -110,7 +112,7 @@ export function CaseScreen({ initial, exportMode }: { initial: CaseView; exportM
     return {
       headline: cuts ? `Cut ${plural(cuts, "way")} in?` : `Move ${plural(work.length, "task")}?`,
       subline: <>{view.leaver.name}, {view.leaver.email}.{handover}{keep > 0 && ` ${plural(keep, "key")} ${keep === 1 ? "stays" : "stay"}.`} This can’t be undone.</>,
-      footer: <HoldButton key={plan.hash} label={cuts ? `Hold to cut ${first} off` : "Hold to move the work"} disabled={busy || !review.saved} onHolding={setHolding} onDone={() => void run(() => client.approve(plan.id, plan.hash))} />, note,
+      footer: <HoldButton key={plan.hash} label={cuts ? `Hold to cut ${first} off` : "Hold to move the work"} disabled={busy || !review.saved} onHolding={setHolding} onDone={() => void run(() => client.approve(plan.id, plan.hash))} />, note: warned,
     };
   }
 

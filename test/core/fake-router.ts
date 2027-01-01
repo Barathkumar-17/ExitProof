@@ -94,7 +94,7 @@ export function createFakeRouter({ ownerGid = "u_successor", active = true, work
           project.members.splice(index, 1);
           return ok({ data: project });
         }
-        case "asana.task.list": return ok({ data: query?.assignee === task.assignee.gid ? [task] : [], next_page: null });
+        case "asana.task.list": return ok({ data: query?.assignee === task.assignee.gid ? [{ ...task, projects: [{ gid: project.gid }] }] : [], next_page: null });
         case "asana.task.get": return p.task_gid === task.gid ? ok({ data: task }) : missing;
         case "asana.task.update": {
           if (p.task_gid !== task.gid) return missing;
