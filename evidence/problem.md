@@ -22,6 +22,6 @@ It lists deploy keys, lets an admin choose which to delete, and reads the key li
 
 On 1 January 2027, our [live old deploy-key test](live/README.md) confirmed this behavior on a private GitHub repository: after removing the test leaver from the organization (leaving them with `404` in both the browser and the GitHub API), the same read-only `old-laptop` deploy key still cloned the repository, and `added_by` stayed set to the leaver.
 
-A **full live ExitProof case** (including deleting the key through ExitProof and confirming the clone then fails) has **not** been run yet; it is blocked on six GitHub route auth mappings in Produck documented in [the probe results](../docs/PROBE-RESULTS.md).
+A **full live ExitProof case** has been run only in part: ExitProof deleted the old key and read back that it was gone, but we have not recorded a clone attempt afterwards, and the case did not finish.
 
-Produck told us later on 1 January that it had fixed all six routes and the `502` on removed members. We have not rerun the live case since.
+Produck told us later on 1 January that it had fixed all six routes and the `502` on removed members. A first live case was then run and is partly complete.

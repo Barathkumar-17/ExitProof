@@ -2,7 +2,7 @@
 
 This folder maps the [judging criteria](https://hack.produck.dev/quack) to what the repository can show today. Anything we have not recorded says **not yet recorded**.
 
-Most runs here used **simulated services**. They do not show behavior against live GitHub, Clerk or Asana. **A full live case has not been run yet**, though the [live old deploy-key test passed](live/README.md) on 1 January 2027 (the same key still cloned the private repo after its creator was removed from the GitHub org and received `404`).
+Most runs here used **simulated services**. They do not show behavior against live GitHub, Clerk or Asana. **The first full live case is partly complete** ([live notes](live/README.md)): it paused before the verifier ran. Separately, the [live old deploy-key test passed](live/README.md) on 1 January 2027 (the same key still cloned the private repo after its creator was removed from the GitHub org and received `404`).
 
 ## 01 Product quality
 
@@ -51,7 +51,7 @@ The Produck account used for the live checks, with GitHub, Asana and a Clerk tes
 
 ## 02 Verified build trace
 
-The organisers told teams on the hosted MCP router that their Produck MCP calls and workflows are what is looked at for build trace and reuse, where applicable. ExitProof is such a team. The calls are made by [the router](../src/router/produck-mcp.ts), and what ran live is in [the probe results](../docs/PROBE-RESULTS.md) and [live notes](live/README.md). The items below are from the official event page.
+The organisers told teams on the hosted MCP router that their Produck MCP calls and workflows are what is looked at for build trace and reuse, where applicable. ExitProof is such a team. The calls are made by [the router](../src/router/produck-mcp.ts), and what ran live is in [the probe results](../docs/PROBE-RESULTS.md) and [live notes](live/README.md). The quotes below are from the official event page.
 
 > A paired harness and passing produck check runs.
 

@@ -5,11 +5,11 @@
 | What you judge | What we can show | Proof |
 | --- | --- | --- |
 | **Working product** | A hosted demo with no sign-in, on simulated services. | [Live demo](https://exitproof-xdun.onrender.com) |
-| **Multi-service workflow** | One approved exit removes access in GitHub, Clerk and Asana and hands over open work. Shown end to end on simulated services. | [Run outputs](../evidence/README.md) |
+| **Multi-service workflow** | One approved exit acts on GitHub, Clerk and Asana and hands over open work. Shown end to end on simulated services. Our first live case was partly completed. | [Run outputs](../evidence/README.md), [live notes](../evidence/live/README.md) |
 | **Reliability** | 425 of 425 tests, 24 full-system fault cases and 10,000 fault seeds passed. A worker killed right after deleting a key restarted and did not delete it twice. All simulated. | [Reliability report](RELIABILITY.md) |
-| **Produck MCP calls** | `live-check.ts` passed on GitHub, Clerk and Asana through Produck's `execute`, on our test accounts. These were reads. | [Probe results](PROBE-RESULTS.md) |
+| **Produck MCP calls** | Discovery reads, then approved writes through `execute` on our test accounts: delete a deploy key, ban a Clerk user, remove an Asana project member. | [Call trace](../evidence/live/produck-calls.md) |
 
-A full live workflow has not been run from start to report.
+Our first full live case paused before finishing, so a complete live workflow is not yet proven.
 
 ## Project
 
@@ -33,11 +33,11 @@ Removing someone's account does not always remove their access. A deploy key the
 
 In live mode, every GitHub, Clerk and Asana call goes through Produck's hosted MCP server. `search` finds the route for each call on our fixed allowlist, and we accept it only if the service, method and path match. `execute` then calls that exact route ID. The router repeats a read once after a dropped connection, and never repeats a write.
 
-**Passed live, as single calls on our test accounts:** reading the GitHub repository, membership and deploy keys; deleting a throwaway deploy key; finding, banning, checking and unbanning a Clerk user; reading the private Asana project and finding the leaver in it.
+**Passed live on our test accounts:** reading the GitHub repository, membership and deploy keys; finding, banning, checking and unbanning a Clerk user; reading the private Asana project; and in the live case, deleting the old deploy key, banning the Clerk user and removing the Asana project member.
 
-**Not tested live:** removing a GitHub member or an Asana project member, and reassigning issues.
+**First full live case:** approved at 18:36 IST on 1 January. The deploy key deletion, Clerk ban and Asana project removal were each confirmed by a separate read. GitHub refused the organization removal with `403` (missing permission), so the case paused and the issue handover correctly waited. The Asana task handover failed after unclear reads, caused by a read bug we then fixed. The case is not complete and no final verdicts were issued. Details: [live notes](../evidence/live/README.md).
 
-**No full live case has run from start to report.** During testing, six GitHub routes in Produck did not use the connected account, which blocked it. Produck fixed them later on 1 January: at 17:55 IST all six returned `200`, with all 30 allowlisted routes ready. We then fixed how Produck's Asana task list is read. No completed live run is recorded. Source: [PROBE-RESULTS.md](PROBE-RESULTS.md).
+**Still not proven live:** removing a GitHub member, reassigning issues, reassigning Asana tasks through ExitProof, and a final verified report.
 
 ## Read-only connectors
 

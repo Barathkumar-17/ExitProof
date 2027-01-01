@@ -177,16 +177,16 @@ Saved output is in [evidence/](evidence/README.md). Method, boundaries and an ea
 
 The header of every page says whether you are seeing sample data, simulated services or live services.
 
-Single calls have passed against our own test accounts ([probe results](docs/PROBE-RESULTS.md)):
+What has passed against our own test accounts ([probe results](docs/PROBE-RESULTS.md), [live notes](evidence/live/README.md)):
 
 | Service | Passed live | Not tested live |
 | --- | --- | --- |
-| GitHub | Read the repository, membership and deploy keys. Delete a throwaway deploy key. | Remove a member. Reassign issues. |
+| GitHub | Read the repository, membership and deploy keys. Delete a deploy key, including the old key in the live case. | Remove a member (refused with `403`). Reassign issues. |
 | Clerk | Find and read a user. Ban, confirm, unban. | End-to-end sign-out check |
-| Asana | Read the private project and find the leaver. A task update returned `200`, but the new name was not confirmed. | Remove a project member |
+| Asana | Read the private project and find the leaver. Remove the leaver from the project. | Reassign tasks through ExitProof |
 
 > [!IMPORTANT]
-> **No full case has run from start to report against real services.** Six Produck GitHub routes blocked it during testing. They were fixed and retested later on 1 January, and no completed live run is recorded. The connector feature has not read a real service: GitHub, Clerk and Asana offer no route it can use yet.
+> **The first full live case is partly complete.** The deploy key was deleted, the Clerk user banned and the Asana project member removed, each read back. GitHub refused the organization removal with `403`, so the case paused, and the Asana task handover failed on unclear reads (since fixed). No final verified report exists. The connector feature has not read a real service.
 
 ## Development
 

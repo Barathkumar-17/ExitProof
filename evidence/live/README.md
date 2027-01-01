@@ -60,7 +60,7 @@ An earlier run labelled "after" at `14:32:40` was ignored because the leaver was
 
 ## Not tested yet
 
-- **Part 3 — Full live case** (end-to-end run from discovery to report, plus post-deletion clone check): **unblocked, not yet run** (`0` cases in `exitproof_live`).
+- **Part 3 — Full live case:** run in part (see above). Not finished: no verifier verdicts and no clone attempt after the key was deleted.
 - **Part 4 — Live crash recovery recording** (`crash_after_write:GH3`): **not tested**.
 - **Part 6 — Produck `produck check` and replay comparison**: plugin installed (`produck@produck 0.2.0-932.1`, scoped to this folder), but `claude` and `~/.produck/bin/produck` are not installed on this machine; **not tested**.
 - **Part 7 — Optional live upgrade checks** (ghost scan inventory, monitoring cycle, key replacement, third-party connector): **not tested** (`0` compatible connector routes found across the 3 connected services).
