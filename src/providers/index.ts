@@ -6,6 +6,22 @@ import { createGitHubAdapter } from "./github";
 
 export { createAsanaAdapter, type AsanaAdapterConfig } from "./asana";
 export { createClerkAdapter } from "./clerk";
+export {
+  ATLAS_EXAMPLE,
+  ATLAS_EXAMPLE_DRAFT,
+  ATLAS_EXAMPLE_ROUTES,
+  ATLAS_EXAMPLE_SERVICE,
+  CONNECTOR_INTERPRETER_VERSION,
+  createAtlasExampleReader,
+  runConnectorChecks,
+  runConnectorScan,
+  validateConnectorDraft,
+  type ConnectorCheckResult,
+  type ConnectorReader,
+  type ConnectorRunOptions,
+  type ConnectorScanResult,
+  type ValidatedConnectorMapping,
+} from "./connector";
 export { createGitHubAdapter, type GitHubAdapterConfig } from "./github";
 
 export type LiveAdaptersEnv = Readonly<Record<string, string | undefined>>;
