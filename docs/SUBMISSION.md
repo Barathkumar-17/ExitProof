@@ -15,7 +15,7 @@ Our first full live case paused before finishing, so a complete live workflow is
 
 **ExitProof:** remove a departing person's access across GitHub, Clerk and Asana, hand over their work, and check that each access path is closed.
 
-**Team:** Barath (core engine, web design and frontend), Navin (web app, API and AI text), Bowsi (Produck and live services).
+**Team Olympus:** Barath (core engine, web design and frontend), Navin (web app, API and AI text), Bowsi (Produck and live services).
 
 ## Problem
 
