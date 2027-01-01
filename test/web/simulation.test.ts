@@ -6,7 +6,7 @@ import type { CaseView, ReportView } from "../../src/core/api";
 import type { Simulation } from "../../src/core/prediction";
 import { sampleCase } from "../../src/services/fixture-service";
 import { PlanReview } from "../../src/web/ui/plan-review";
-import { SimulationResults } from "../../src/web/ui/simulation";
+import { ReportBody } from "../../src/web/ui/report-body";
 
 function simulation(): Simulation {
   return {
@@ -37,8 +37,8 @@ test("review distinguishes predictions, alternatives, risks and gaps without cha
   const view = planned();
   const before = structuredClone(view);
   const html = render(view);
-  for (const text of ["Current plan", "Keep all keys", "Deployment could fail", "Unknown collaborator access",
-    "Smallest suggested key selection", "Approve and remove access", "Comparison only", "Key still works"]) {
+  for (const text of ["Your plan", "Keep every key", "Deployment could fail", "Unknown collaborator access",
+    "The fewest keys to cut", "Approve and remove access", "Only to compare", "Key still works"]) {
     assert.ok(html.includes(text), text);
   }
   assert.doesNotMatch(html, /<script>/);
@@ -51,13 +51,13 @@ test("a stale snapshot or mismatched plan hash replaces approval with a rebuild 
     if (stale) view.plan!.stale = true;
     else view.plan!.hash = "other";
     const html = render(view);
-    assert.match(html, /Simulation out of date/);
-    assert.match(html, /Rebuild plan and simulation/);
-    assert.doesNotMatch(html, /Approve and remove access|Compare possible outcomes/);
+    assert.match(html, /Prediction out of date/);
+    assert.match(html, /Make the plan again/);
+    assert.doesNotMatch(html, /Approve and remove access|What could break/);
   }
 });
 
-test("the comparison shows divergent and missing evidence separately from the prediction", () => {
+test("the report shows divergent and missing evidence separately from the prediction", () => {
   const view = planned();
   const report: ReportView = {
     caseId: view.id, leaverName: view.leaver.name, approvedAt: null, approvedBy: null, generatedAt: view.createdAt,
@@ -65,8 +65,9 @@ test("the comparison shows divergent and missing evidence separately from the pr
     items: view.items.filter(item => ["i2", "i3"].includes(item.id)),
   };
   report.items[0]!.result = { verdict: "still_open", checkedAt: view.createdAt, evidence: "Listed", reason: "present" };
-  const html = renderToStaticMarkup(createElement(SimulationResults, { report, simulation: simulation() }));
-  assert.match(html, /Still open \(differs from prediction\)/);
-  assert.match(html, /Not simulated/);
+  const predictions = new Map(simulation().choices[0]!.outcomes.map(o => [o.itemId, o.prediction]));
+  const html = renderToStaticMarkup(createElement(ReportBody, { report, predictions }));
+  assert.match(html, /Differs from the prediction/);
+  assert.match(html, /Not predicted/);
   assert.match(html, /Unknown/);
 });
