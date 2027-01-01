@@ -1,5 +1,17 @@
 # Simulated reliability results
 
+## Frontend release candidate
+
+On 1 January 2027 (IST), `77c28fe` passed all 387 tests in 15.55 s and `d208436` passed all 387 in 12.50 s. TypeScript and the production build passed on each. The separately timed simulated checks on `77c28fe` passed 24 of 24 full-system fault cases in 6.30 s, 10,000 of 10,000 in-memory fault seeds in 480 ms and 12 of 12 PostgreSQL 17 seeds in 10.30 s. No test failed or was skipped in those runs.
+
+| Docker run | Worker restarts | GH3 deletion effects | Closed | Unknown |
+| --- | ---: | ---: | ---: | ---: |
+| Frontend, normal | 0 | 1 | 8 | 1 |
+| Frontend, crash after GH3 write | 1 | 1 | 8 | 1 |
+| Upgrades, normal | 0 | 1 | 8 | 1 |
+
+On the fresh frontend database, all six upgrade migrations were recorded and the same six were present after rerunning migration. In each case the retained legacy key stayed unknown. The Docker and browser runs used simulated data, disposable Compose volumes and no real provider credentials. The prepared live checks are documented in [LIVE-UPGRADE-CHECKS.md](LIVE-UPGRADE-CHECKS.md).
+
 On 1 January 2027 (IST), **24 of 24 runs passed** on commit
 `5109e4a38cb6777f18cb59637fa515e698e97cd7`. Zero failed or skipped.
 The previous run on 31 December 2026 at `76b66e5` also passed all 24.

@@ -59,4 +59,10 @@ The checkpoint contains the connector schemas in src/core/connector.ts, an initi
 - Bind approval to a digest of service, mode, schemas, permissions, routes, mapping and interpreter version. Run synthetic checks before approval and revalidate before scanning. Reject stale versions with PLAN_CHANGED. Only an admin can approve. Only a passing approved version can scan. No provider writes or case verdicts.
 - Test authentication, persistence, migration replay, stale approval and simulated API flow. Coordinate integration with Bowsi. Update README, SPEC, CONTRACTS, DECISIONS, SUBMISSION and this handoff with real results and limits. Label simulated and untested live behavior separately.
 
-No later part has been released to main.
+## Frontend release verification
+
+On 1 January 2027 (IST), the frontend candidate `77c28fe` and the merge into upgrades at `d208436` each passed TypeScript, all 387 tests, and the production build. All tests and Docker cases used simulated services. The 18 commits from `65fdf6c` are retained. See [RELIABILITY.md](RELIABILITY.md) for the fault runs and Docker outcomes.
+
+Chrome passed the mouse exit at 1440?900, the keyboard-only exit at 1366?650 and the emulated touch exit at 390?844. The checks included early release, sliding away, replan after changing a key, refresh, proof and replay. With the legacy key kept, 8 items were closed and 1 remained unknown. Cutting both keys produced 9 closed and shut the door. Additional checks covered swap and undo, simulation, paths, Ghost scan, Watch, unsigned evidence and a two-page PDF, invalid input, an unknown route and connection recovery. Sound started on interaction, remembered mute, defaulted to off with reduced motion, and suspended in a hidden Chrome tab. The laptop's desktop bridge was unavailable. Browser verification used separate Chrome profiles and a synthetic touch viewport.
+
+The Connect screen shows ?Not connected yet.? Bowsi's read-only router, interpreter and Atlas example are included. Navin's approval and scan API remains pending. No live providers, production signing or hosted Clerk sign-in were tested.
