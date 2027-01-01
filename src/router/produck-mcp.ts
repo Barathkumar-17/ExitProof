@@ -77,10 +77,13 @@ export function extractEnvelope(raw: unknown, secrets: readonly string[]): z.inf
     throw new RouterError("transport_error", "Unexpected Produck MCP response envelope.", { secrets });
   }
   if (toolResult.isError || parsed.data.error) {
-    // Preserve HTTP call envelopes returned inside an isError wrapper (e.g. 404/502)
+    // Preserve non-2xx HTTP call envelopes returned inside an isError wrapper (e.g. 404/502)
     // so callers handle the real HTTP status instead of misclassifying "Not Found" as invalid_route.
-    if (!parsed.data.error && callResultSchema.safeParse(parsed.data.result).success) {
-      return parsed.data;
+    if (!parsed.data.error) {
+      const httpResult = callResultSchema.safeParse(parsed.data.result);
+      if (httpResult.success && (httpResult.data.status < 200 || httpResult.data.status >= 300)) {
+        return parsed.data;
+      }
     }
     const fallbackDetail =
       typeof parsed.data.result === "string"
