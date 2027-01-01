@@ -3,6 +3,8 @@ import type { AllowedRoute, HttpMethod, RouteName } from "./types";
 
 const ROUTES: readonly AllowedRoute[] = [
   // GitHub
+  { name: "github.repo.list", provider: "github", method: "GET", pathShape: "/orgs/{}/repos", pathTemplate: "/orgs/{org}/repos", searchQuery: "list organization repositories", write: false },
+  { name: "github.outside.list", provider: "github", method: "GET", pathShape: "/orgs/{}/outside_collaborators", pathTemplate: "/orgs/{org}/outside_collaborators", searchQuery: "list outside collaborators for an organization", write: false },
   { name: "github.me", provider: "github", method: "GET", pathShape: "/user", pathTemplate: "/user", searchQuery: "users get authenticated", write: false },
   { name: "github.repo.get", provider: "github", method: "GET", pathShape: "/repos/{}/{}", pathTemplate: "/repos/{owner}/{repo}", searchQuery: "repos/get", write: false },
   { name: "github.member.list", provider: "github", method: "GET", pathShape: "/orgs/{}/members", pathTemplate: "/orgs/{org}/members", searchQuery: "list organization members", write: false },
@@ -10,6 +12,7 @@ const ROUTES: readonly AllowedRoute[] = [
   { name: "github.member.get", provider: "github", method: "GET", pathShape: "/orgs/{}/memberships/{}", pathTemplate: "/orgs/{org}/memberships/{username}", searchQuery: "orgs get membership for user", write: false },
   { name: "github.member.remove", provider: "github", method: "DELETE", pathShape: "/orgs/{}/memberships/{}", pathTemplate: "/orgs/{org}/memberships/{username}", searchQuery: "orgs remove membership for user", write: true },
   { name: "github.key.list", provider: "github", method: "GET", pathShape: "/repos/{}/{}/keys", pathTemplate: "/repos/{owner}/{repo}/keys", searchQuery: "repos list deploy keys", write: false },
+  { name: "github.key.add", provider: "github", method: "POST", pathShape: "/repos/{}/{}/keys", pathTemplate: "/repos/{owner}/{repo}/keys", searchQuery: "repos create deploy key", write: true },
   { name: "github.key.get", provider: "github", method: "GET", pathShape: "/repos/{}/{}/keys/{}", pathTemplate: "/repos/{owner}/{repo}/keys/{key_id}", searchQuery: "repos get deploy key", write: false },
   { name: "github.key.delete", provider: "github", method: "DELETE", pathShape: "/repos/{}/{}/keys/{}", pathTemplate: "/repos/{owner}/{repo}/keys/{key_id}", searchQuery: "repos delete deploy key", write: true },
   { name: "github.issue.list", provider: "github", method: "GET", pathShape: "/repos/{}/{}/issues", pathTemplate: "/repos/{owner}/{repo}/issues", searchQuery: "issues list for repo", write: false },

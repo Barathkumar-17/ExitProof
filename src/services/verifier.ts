@@ -1,3 +1,4 @@
+import { enroll } from "./monitoring";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Verdict } from "../core/api";
@@ -18,7 +19,7 @@ const observation = z.discriminatedUnion("kind", [
 ]);
 type Result = { verdict: Verdict; reason: string; evidence: string };
 
-async function check(item: z.infer<typeof resource>, reader: StateReader): Promise<Result> {
+export async function checkObservation(item: z.infer<typeof resource>, reader: StateReader): Promise<Result> {
   const target = targetSchema.safeParse(item.target);
   if (!target.success || item.mismatch) {
     return { verdict: "unknown", reason: "invalid_target", evidence: "" };
@@ -63,7 +64,7 @@ export async function runVerification(
   });
 
   const results: (Result & { id: string; completed: boolean })[] = [];
-  for (const item of items) results.push({ ...item, ...await check(item, reader) });
+  for (const item of items) results.push({ ...item, ...await checkObservation(item, reader) });
   const delay = delays[round];
   const retry = results.some(result => result.completed && result.verdict === "still_open");
   await store.saveJob(job, "done", {
@@ -82,6 +83,7 @@ export async function runVerification(
         return;
       }
       for (const result of results) {
+        await enroll(tx, job.caseId, result.id, result.verdict);
         await tx.query(`INSERT INTO verifications(id, resource_id, verdict, reason, evidence)
           VALUES ($1, $2, $3, $4, $5)`,
         [randomUUID(), result.id, result.verdict, result.reason, result.evidence]);

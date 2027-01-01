@@ -3,7 +3,7 @@ import type { Provider } from "../../core/contracts";
 import { providerNames } from "../labels";
 import { blockerText } from "../view";
 import { ServiceMark } from "./service-mark";
-import { panel, rows, secondaryButton } from "./styles";
+import { rows, secondaryButton } from "./styles";
 
 type Identity = CaseView["identities"][number];
 
@@ -11,16 +11,16 @@ type Identity = CaseView["identities"][number];
 export function ConfirmAccounts({ identities, blockers, busy, onConfirm }: { identities: Identity[]; blockers: string[]; busy: boolean; onConfirm: (id: string) => void }) {
   const one = identities.length === 1;
   return (
-    <section aria-labelledby="confirm" className="rounded-xl border-2 border-action bg-surface p-5 sm:p-6">
+    <section aria-labelledby="confirm" className="rounded-3xl bg-unknown-soft p-5 sm:p-7">
       <h2 id="confirm">{one ? `Is this their ${providerNames[identities[0]!.provider]} account?` : "Are these their accounts?"}</h2>
-      <p className="mt-1 text-muted">ExitProof is not sure about {one ? "this match" : "these matches"}. Confirm only if you recognise it.</p>
+      <p className="mt-1">ExitProof isn’t sure. Confirm only if you recognise {one ? "it" : "them"}.</p>
       <ul className={`${rows} mt-3`}>
         {identities.map((identity) => (
           <li key={identity.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-3">
             <ServiceMark provider={identity.provider} className="size-6" />
             <span className="min-w-0 flex-1 basis-48">
               <span className="block break-words font-semibold">{identity.label}</span>
-              <span className="block text-sm text-muted">{providerNames[identity.provider]} account for the {identity.role === "leaver" ? "person leaving" : "person taking over"}</span>
+              <span className="block">{providerNames[identity.provider]} account for the {identity.role === "leaver" ? "person leaving" : "person taking over"}</span>
             </span>
             <button type="button" className={`${secondaryButton} w-full sm:w-auto`} aria-disabled={busy} onClick={() => onConfirm(identity.id)}>
               Confirm this account
@@ -28,7 +28,7 @@ export function ConfirmAccounts({ identities, blockers, busy, onConfirm }: { ide
           </li>
         ))}
       </ul>
-      {blockers.length > 0 && <div role="alert"><ul className="mt-2 text-sm text-unknown">{blockers.map((b) => <li key={b}>{blockerText(b)}</li>)}</ul></div>}
+      {blockers.length > 0 && <div role="alert"><ul className="mt-2 font-bold text-unknown">{blockers.map((b) => <li key={b}>{blockerText(b)}</li>)}</ul></div>}
     </section>
   );
 }
@@ -37,8 +37,8 @@ const certainty = (identity: Identity) => (identity.confidence === "exact" ? "ex
 
 export function MatchedAccounts({ count, services }: { count: number; services: { provider: Provider; items: Identity[] }[] }) {
   return (
-    <details className={`${panel} px-4 sm:px-5`}>
-      <summary className="min-h-11 py-3 font-medium">Accounts we matched ({count})</summary>
+    <details>
+      <summary className="min-h-11 py-2.5 font-bold">Accounts we matched ({count})</summary>
       {count === 0 && <p className="pb-4 text-muted">No accounts were matched.</p>}
       <ul className={rows}>
         {services.map(({ provider, items }) => (
@@ -55,7 +55,7 @@ export function MatchedAccounts({ count, services }: { count: number; services: 
 
 function Side({ title, accounts }: { title: string; accounts: Identity[] }) {
   return (
-    <div className="min-w-0 text-sm">
+    <div className="min-w-0">
       <p className="text-muted">{title}</p>
       {accounts.length === 0 && <p>No match</p>}
       {accounts.map((account) => (

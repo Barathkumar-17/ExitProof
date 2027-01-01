@@ -1,3 +1,7 @@
+import { requireNoReplacement } from "./replacement-gate";
+import { readCase } from "./case-views";
+import { snapshotDigest } from "./snapshot";
+import { predict } from "../core/simulation";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
@@ -16,6 +20,7 @@ const identity = z.object({
 async function lockCase(tx: SqlClient, caseId: string) {
   const { rows } = await tx.query("SELECT status, blockers, connections FROM cases WHERE id=$1 FOR UPDATE", [caseId]);
   if (!rows[0]) throw new AppError("NOT_FOUND", "Case not found.");
+  await requireNoReplacement(tx, caseId);
   return rows[0];
 }
 
@@ -70,6 +75,8 @@ export async function savePlan(tx: SqlClient, caseId: string, selectedKeyIds: st
     }
     stepIds.set(step.itemId, stepId);
   }
+  const simulation = predict(await readCase(tx, caseId), await snapshotDigest(tx, caseId));
+  await tx.query("UPDATE plans SET simulation=$2 WHERE id=$1", [planId, JSON.stringify(simulation)]);
   await tx.query("UPDATE cases SET updated_at=now() WHERE id=$1", [caseId]);
 }
 
@@ -88,6 +95,11 @@ export async function approve(tx: SqlClient, planId: string, planHash: string, a
   const plan = await prepare(tx, current, caseId, z.array(z.string()).parse(saved.key_choices),
     z.int().positive().parse(saved.version));
   if (plan.hash !== planHash) throw changed;
+  const view = await readCase(tx, caseId);
+  const simulation = view.plan?.simulation;
+  if (!simulation || view.plan?.stale) {
+    throw new AppError("PLAN_CHANGED", "Simulation is out of date. Rebuild the plan before approval.");
+  }
 
   // The worker executes persisted rows. Check those against the exact steps shown for approval.
   const steps = await tx.query(`SELECT s.resource_id AS "itemId", s.target_state AS target, s.position AS "order",

@@ -31,8 +31,9 @@ test("a planned case offers approval of the version on screen", async () => {
   const service = new FixtureCaseService();
   await service.createPlan("case-1", ["i2"]);
   const html = review(await service.get("case-1"));
-  assert.match(html, /Approve and remove access/);
-  assert.equal(primaryButtons(html), 1);
+  // Approval is held down, so it is the one main action and no plain click button competes with it.
+  assert.equal(html.match(/<button[^>]*class="pill hold[^"]*"[^>]*>(?:(?!<\/button>).)*Approve and remove access/g)?.length, 1);
+  assert.equal(primaryButtons(html), 0);
 });
 
 test("the report shows counts, evidence, check time and scope", async () => {

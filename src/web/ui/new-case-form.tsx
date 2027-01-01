@@ -1,16 +1,16 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { Fragment, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createCaseSchema } from "../../core/api";
-import { panel, primaryButton, secondaryButton } from "./styles";
+import { Stage, type StageRow } from "./scene/stage";
 import { client } from "./use-case";
 
-const people = [["leaver", "Who is leaving?"], ["successor", "Who takes over their work?"]] as const;
+const people = [["leaver", "Who is leaving", "is leaving."], ["successor", "Who takes over their work", "takes over."]] as const;
 const fields = [
-  { name: "name", label: "Full name", type: "text", hint: null, empty: "Enter their name.", wrong: "Use 100 characters or fewer." },
-  { name: "email", label: "Work email", type: "email", hint: "Finds their Clerk and Asana accounts.",
+  { name: "name", label: "Full name", hint: "", type: "text", empty: "Enter their name.", wrong: "Use 100 characters or fewer." },
+  { name: "email", label: "Work email", type: "email", hint: "To find Clerk and Asana",
     empty: "Enter their work email.", wrong: "Enter an email like name@company.com." },
-  { name: "githubUsername", label: "GitHub username", type: "text", hint: "Finds their GitHub account.",
+  { name: "githubUsername", label: "GitHub username", type: "text", hint: "To find GitHub",
     empty: "Enter their GitHub username.", wrong: "Use the GitHub username only, without @ or a link. It has only letters, numbers and hyphens." },
 ] as const;
 const samePerson = {
@@ -44,7 +44,27 @@ function describe(issues: readonly { path: PropertyKey[] }[], entered: Entered):
   return errors;
 }
 
-export function NewCaseForm({ simulated = false }: { simulated?: boolean }) {
+type Props = { simulated?: boolean; githubUsername?: string; /** People copied from an earlier exit. */ initial?: Entered; /** What a scan found about the person leaving. */ source?: ReactNode; /** Shown under the button. */ note?: ReactNode };
+
+/** What goes wrong without ExitProof: the account is cut, and the old key opens the door again. */
+function useStory() {
+  const [beat, setBeat] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setBeat(3); return; }
+    if (beat > 2) return;
+    const timer = setTimeout(() => setBeat(beat + 1), [1100, 1150, 900][beat]);
+    return () => clearTimeout(timer);
+  }, [beat]);
+  const rows: StageRow[] = [
+    { id: "account", name: "Their account", note: beat < 2 ? "Deleting it" : "Deleted", pose: beat === 1 ? "cutting" : beat ? "cut" : "open", work: false, count: 1 },
+    { id: "key", name: "An old key", note: beat < 3 ? "Nobody noticed" : "Still opens the door", pose: beat < 3 ? "open" : "still_open", work: false, count: 1 },
+  ];
+  return { rows, door: [0, 0.1, 0.84, 0.3][beat]! };
+}
+
+export function NewCaseForm({ simulated = false, githubUsername, initial, source, note }: Props) {
+  const story = useStory();
+  const [names, setNames] = useState({ leaver: initial?.leaver.name ?? "", successor: initial?.successor.name ?? "" });
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -53,7 +73,7 @@ export function NewCaseForm({ simulated = false }: { simulated?: boolean }) {
   /** The request failed although the form was fine. */
   const [failure, setFailure] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
-  const submitButton = useRef<HTMLButtonElement>(null);
+  const submitButton = useRef<HTMLButtonElement>(null), formElement = useRef<HTMLFormElement>(null);
   /** The same input keeps its key, so trying again cannot create a second case. */
   const sent = useRef<{ body: string; key: string } | null>(null);
 
@@ -70,6 +90,7 @@ export function NewCaseForm({ simulated = false }: { simulated?: boolean }) {
     for (const [name, value] of Object.entries(samples)) (form.elements.namedItem(name) as HTMLInputElement).value = value;
     setErrors({});
     setSummary(null);
+    setNames({ leaver: samples["leaver.name"]!, successor: samples["successor.name"]! });
     setNotice("Sample people filled in.");
     submitButton.current?.focus();
   }
@@ -111,58 +132,55 @@ export function NewCaseForm({ simulated = false }: { simulated?: boolean }) {
     }
   }
 
+  const input = (role: "leaver" | "successor", field: (typeof fields)[number]) => {
+    const id = `${role}.${field.name}`, error = errors[id];
+    return {
+      name: id, type: field.type, autoComplete: "off", autoCapitalize: field.name === "name" ? "words" : "none", required: true, spellCheck: false, readOnly: busy,
+      defaultValue: initial?.[role][field.name] ?? (id === "leaver.githubUsername" ? githubUsername : undefined), "aria-invalid": error ? true : undefined,
+      "aria-describedby": [error && `${id}-error`, field.hint && `${id}-hint`].filter(Boolean).join(" ") || undefined,
+      onChange: (event: { target: HTMLInputElement }) => {
+        edited(role, field.name);
+        if (field.name === "name") setNames({ ...names, [role]: event.target.value });
+      },
+    } as const;
+  };
+  const [full, ...others] = fields;
   return (
-    <form onSubmit={submit} method="post" noValidate className="min-w-0 space-y-6">
-      {simulated && (
-        <div className="flex flex-col gap-4 rounded-xl bg-info-soft p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p><strong className="font-semibold">Just trying it out?</strong> The simulated services only know two sample people.</p>
-          <button type="button" className={`${secondaryButton} shrink-0`} onClick={(event) => fillSamples(event.currentTarget.form!)}>Fill in sample people</button>
-        </div>
-      )}
-      {summary && <p role="alert" className="rounded-lg bg-open-soft px-4 py-3 text-open">{summary}</p>}
-      <div className={`${panel} grid sm:grid-cols-[1fr_auto_1fr]`}>
-        {people.map(([role, title]) => (
-          <Fragment key={role}>
-            {role === "successor" && <Handover />}
-            <fieldset className="min-w-0 px-5 py-7 sm:px-8 sm:py-6">
-              <legend className="float-left w-full text-xl font-semibold tracking-tight">{title}</legend>
-              <div className="clear-both space-y-5 pt-5">
-                {fields.map(({ name, label, type, hint }) => {
-                  const id = `${role}.${name}`;
-                  const error = errors[id];
-                  return (
-                    <div key={name}>
-                      <label className="block font-medium">
-                        {label}
-                        <input name={id} type={type} autoComplete="off" autoCapitalize={name === "name" ? "words" : "none"} required spellCheck={false}
-                          onChange={() => edited(role, name)} aria-invalid={error ? true : undefined}
-                          aria-describedby={[error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(" ") || undefined}
-                          className="mt-1.5 block min-h-12 w-full rounded-lg border border-muted bg-surface px-3 py-2 text-base font-normal aria-invalid:border-open aria-invalid:ring-1 aria-invalid:ring-open" />
-                      </label>
-                      {error && <p id={`${id}-error`} className="mt-1.5 text-sm font-medium text-open">{error}</p>}
-                      {hint && <p id={`${id}-hint`} className="mt-1.5 text-sm text-muted">{hint}</p>}
-                    </div>
-                  );
-                })}
+    <>
+      <Stage
+        headline={busy ? "Looking for ways in" : "Who’s leaving?"} subline={busy ? "Reading GitHub, Clerk and Asana. Nothing changes." : "Find every way back in. Cut it. Prove it’s gone."}
+        rows={busy ? [] : story.rows} label="Why deleting an account is not enough" leaver={names.leaver} successor={null} door={busy ? 0 : story.door}
+        intro steady={false} searching={busy} busy={busy}
+        alert={<>
+          {source}
+          {(summary ?? failure) && <p role="alert" className="problem font-bold !text-[17px] text-open">{summary ?? failure}</p>}
+        </>}
+        footer={<>
+          <button ref={submitButton} type="submit" form="new-exit" className="pill" aria-disabled={busy}>{busy ? "Looking" : "Find their access"}</button>
+          {simulated && !busy && <button type="button" className="pill soft" onClick={() => formElement.current && fillSamples(formElement.current)}>Use sample people</button>}
+        </>}
+        note={note}
+      >
+        <form id="new-exit" ref={formElement} onSubmit={submit} method="post" noValidate className={`people ${busy ? "invisible" : ""}`}>
+          {people.map(([role, title, rest]) => (
+            <fieldset key={role} className="person">
+              <legend className="sr-only">{title}</legend>
+              <div className="sentence"><label><span className="sr-only">{full.label}</span><input {...input(role, full)} placeholder="Full name" /></label> <span>{rest}</span></div>
+              <div className="fields">
+                {others.map((field) => (
+                  <label key={field.name}>{field.label}
+                    {/* A field needs a visible edge on any background. */}
+                    <input {...input(role, field)} className="border border-muted aria-invalid:border-3 aria-invalid:border-open" />
+                    <span id={`${role}.${field.name}-hint`} className="text-sm text-muted">{field.hint}</span>
+                  </label>
+                ))}
               </div>
+              {fields.map(({ name }) => errors[`${role}.${name}`] && <p key={name} id={`${role}.${name}-error`} className="wrong">{errors[`${role}.${name}`]}</p>)}
             </fieldset>
-          </Fragment>
-        ))}
-      </div>
-      {failure && <p role="alert" className="rounded-lg bg-open-soft px-4 py-3 text-open">{failure}</p>}
-      <button ref={submitButton} type="submit" className={`${primaryButton} w-full sm:w-auto`} aria-disabled={busy}>{busy ? "Looking up their access" : "Find their access"}</button>
+          ))}
+        </form>
+      </Stage>
       <p role="status" className="sr-only">{notice}</p>
-    </form>
-  );
-}
-
-/** Decoration: the work passes from the first person to the second. Sideways on desktop, down on phones. */
-function Handover() {
-  return (
-    <div aria-hidden="true" className="relative border-t border-line sm:border-l sm:border-t-0">
-      <span className="absolute left-1/2 top-0 grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-ink sm:left-0 sm:top-9.5">
-        <svg aria-hidden="true" viewBox="0 0 20 20" className="size-5 rotate-90 sm:rotate-0"><path d="M3 10h13M11 5l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-      </span>
-    </div>
+    </>
   );
 }

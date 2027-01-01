@@ -1,4 +1,6 @@
 // In-memory service for UI work. Reads advance a case, so the screens change.
+import { createHash } from "node:crypto";
+import { predict } from "../core/simulation";
 import { AppError, SCOPE_NOTE, type CaseService, type CaseView, type ReportView } from "../core/api";
 const at = "2026-12-31T08:00:00.000Z";
 const person = (name: string, email: string, githubUsername: string) => ({ name, email, githubUsername });
@@ -96,14 +98,17 @@ export class FixtureCaseService implements CaseService {
     const keys = c.items.filter((i) => i.kind === "deploy_key").map((i) => i.id);
     if (selectedKeyIds.some((k) => !keys.includes(k))) throw new AppError("INVALID_INPUT", "Unknown deploy key.");
     const version = (c.plan?.version ?? 0) + 1;
-    c.plan = { id: `${id}-plan-${version}`, version, hash: `sample-hash-${version}`, selectedKeyIds, warnings: [], approvedAt: null, approvedBy: null };
+    const snapshot = createHash("sha256").update(JSON.stringify(c.items)).digest("hex");
+    c.plan = { id: `${id}-plan-${version}`, version, hash: createHash("sha256").update(JSON.stringify([id, version, snapshot, selectedKeyIds])).digest("hex"), selectedKeyIds, warnings: [], approvedAt: null, approvedBy: null };
     c.steps = c.items.filter((i) => i.kind !== "deploy_key" || selectedKeyIds.includes(i.id))
       .map((i, n) => ({ id: `${c.plan!.id}-step-${n + 1}`, itemId: i.id, provider: i.provider, actionId: i.actionId, label: i.label, order: n + 1, state: "pending", reason: null, attempts: 0, nextRunAt: null, updatedAt: new Date().toISOString() }));
+    c.plan.simulation = predict(c, snapshot);
+    c.plan.stale = false;
     return structuredClone(c);
   }
   async approvePlan(planId: string, hash: string, o: Parameters<CaseService["approvePlan"]>[2]) {
     const c = this.by((x) => x.plan?.id === planId);
-    if (c.plan!.hash !== hash) throw new AppError("PLAN_CHANGED", "The plan changed. Review the new version before approving.");
+    if (c.plan!.hash !== hash || c.plan!.simulation?.snapshot !== createHash("sha256").update(JSON.stringify(c.items)).digest("hex")) throw new AppError("PLAN_CHANGED", "The plan changed. Review the new version before approving.");
     if (c.status !== "awaiting_approval") throw new AppError("INVALID_STATE", "This plan is already approved.");
     c.plan!.approvedAt = new Date().toISOString(); c.plan!.approvedBy = o.actor.email; c.status = "running"; return structuredClone(c);
   }

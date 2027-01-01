@@ -1,3 +1,4 @@
+import { requireNoReplacement } from "./replacement-gate";
 import { randomUUID } from "node:crypto";
 import { AppError, type CaseStatus } from "../core/api";
 import type { Provider } from "../core/contracts";
@@ -13,6 +14,7 @@ function missing(): never {
 async function lock(tx: SqlClient, id: string, allowed: CaseStatus[]) {
   const { rows } = await tx.query("SELECT status FROM cases WHERE id=$1 FOR UPDATE", [id]);
   const row = rows[0] ?? missing();
+  if (allowed.includes("awaiting_approval")) await requireNoReplacement(tx, id);
   if (!allowed.some(status => status === row.status)) invalid();
 }
 

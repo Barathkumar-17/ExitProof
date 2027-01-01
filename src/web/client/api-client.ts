@@ -2,6 +2,7 @@
 import type { z } from "zod";
 import { caseViewSchema, reportSchema, type CaseView, type CreateCase, type ErrorCode, type ReportView } from "../../core/api";
 import type { Provider } from "../../core/contracts";
+import { timelineSchema, type Moment } from "../../core/timeline";
 
 export class ApiError extends Error {
   constructor(readonly code: ErrorCode, message: string, readonly requestId?: string) { super(message); }
@@ -40,6 +41,7 @@ export function createClient(fetcher: Fetcher = (path, init) => fetch(path, init
   return {
     get: (id: string): Promise<CaseView> => send(casePath(id), caseViewSchema),
     report: (id: string): Promise<ReportView> => send(`${casePath(id)}/report`, reportSchema),
+    timeline: (id: string): Promise<Moment[]> => send(`${casePath(id)}/timeline`, timelineSchema),
     create: (input: CreateCase, key: string) => change("/api/cases", input, key),
     discover: (id: string) => change(`${casePath(id)}/discover`),
     confirmIdentity: (identityId: string) => change(`/api/identities/${encodeURIComponent(identityId)}/confirm`),

@@ -1,30 +1,23 @@
 import Link from "next/link";
 import { getCaseService } from "../src/services";
+import { caseStatusStyles } from "../src/web/labels";
 import { pageAdmin } from "../src/web/page-guard";
 import { AccessDenied } from "../src/web/ui/access-denied";
-import { CasesList } from "../src/web/ui/cases-list";
-import { HowItWorks, KeyExample } from "../src/web/ui/how-it-works";
-import { primaryButton } from "../src/web/ui/styles";
+import { byUrgency } from "../src/web/ui/cases-list";
+import { NewCaseForm } from "../src/web/ui/new-case-form";
 
-export const metadata = { title: "Offboardings" };
+export const metadata = { title: "Who’s leaving?" };
 
-export default async function CasesPage() {
+export default async function HomePage() {
   const admin = await pageAdmin();
   if ("denied" in admin) return <AccessDenied reason={admin.denied} />;
-  const cases = await getCaseService().list();
+  const cases = byUrgency(await getCaseService().list());
+  const waiting = cases.filter((c) => c.status !== "complete").slice(0, 1);
   return (
-    <>
-      <div className="grid gap-8 lg:grid-cols-2 lg:items-center lg:gap-12">
-        <div>
-          <h1>Someone leaving? Remove their access and prove it.</h1>
-          <p className="mt-4 max-w-prose text-muted">Removing an account is not always enough. ExitProof finds the keys, accounts and work they still hold, removes what you approve, then checks again.</p>
-          <Link href="/cases/new" className={`${primaryButton} mt-6`}>Offboard someone</Link>
-        </div>
-        <KeyExample />
-      </div>
-      <HowItWorks compact={cases.length > 0} />
-      <h2 className={cases.length > 0 ? "mt-8" : "mt-12"}>Offboardings</h2>
-      <CasesList cases={cases} />
-    </>
+    <NewCaseForm simulated={process.env.PROVIDER_MODE !== "live"} note={<>
+      {waiting.map((c) => <Link key={c.id} href={`/cases/${encodeURIComponent(c.id)}`}>{c.leaverName}: {caseStatusStyles[c.status].label.toLowerCase()}</Link>)}
+      {cases.length > 0 && <Link href="/cases">All exits ({cases.length})</Link>}
+      <Link href="/scans">Scan for ghost access</Link>
+    </>} />
   );
 }

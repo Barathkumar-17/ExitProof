@@ -22,8 +22,8 @@ export function Explanation({ facts, request }: Props) {
 
   const ai = answer?.key === key ? answer.text : null;
   return (
-    <aside className="max-w-prose border-l-2 border-line pl-4" aria-live="polite">
-      <p className="text-sm font-semibold text-muted">{ai ? "AI explanation" : "Summary"}</p>
+    <aside className="max-w-prose" aria-live="polite">
+      <p className={ai ? "text-[.94em] font-bold text-muted" : "sr-only"}>{ai ? "AI explanation" : "Summary"}</p>
       <p>{ai ?? fixedText(facts)}</p>
     </aside>
   );

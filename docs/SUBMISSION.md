@@ -23,15 +23,15 @@ Removing someone's account does not always remove their access. A deploy key the
 ## Produck
 
 The design sends every GitHub, Clerk and Asana call through Produck's MCP router, using `search` and `execute`.
-**PENDING:** the live adapters are not built or tested yet. Describe the real routes and results here after the live run.
+The adapters use the router allowlist. The frontend release was tested with simulated providers. Bowsi?s live release checks are pending.
 
 ## Reliability
 
-In the simulated full-system suite, 24 of 24 fault runs passed in each of three consecutive runs, with no extra writes and no false closures. These runs do not measure live providers. Details and boundaries: [RELIABILITY.md](RELIABILITY.md).
+The release candidate passed TypeScript, all 387 tests and the production build on 1 January 2027 (IST). In simulated Docker, a worker crash after deleting the key triggered recovery and produced exactly one deletion effect. Chrome exercised the exit with mouse, keyboard and emulated touch, including replay and unsigned evidence. The Connect screen displays its unavailable state while the approval and scan API is pending. Live release checks remain pending. See [RELIABILITY.md](RELIABILITY.md).
 
 ## Limits
 
-One GitHub organization and repository, one Clerk instance and one Asana workspace. Outside-collaborator access and copied data are not checked. Test accounts and dummy data only.
+An offboarding case covers one GitHub organization and repository, one Clerk instance and one private Asana project. Workspace access, access as an Asana task collaborator and copied data are outside a case?s verification. The ghost scan can surface visible GitHub outside collaborators.
 
 ## Links
 
