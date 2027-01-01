@@ -35,7 +35,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test
+      - name: Run npm test
+        # Node 24 sometimes aborts inside V8 ("jit_page.has_value") while running the in-memory database.
+        # Run once more for that crash only. Any other failure fails straight away.
+        shell: bash
+        run: |
+          npm test 2>&1 | tee test.log && exit 0
+          grep -q 'Check failed: jit_page.has_value' test.log || exit 1
+          echo "::warning::Node aborted inside V8. Running the tests once more."
+          npm test
 
   build:
     name: Build
