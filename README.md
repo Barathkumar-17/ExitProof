@@ -8,6 +8,7 @@
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![Node](https://img.shields.io/badge/Node-22%2B-5FA04E?logo=nodedotjs&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-2b1730)](LICENSE)
 
 ### [Try the live demo](https://exitproof-xdun.onrender.com)
 
@@ -220,6 +221,10 @@ Never commit `.env` or paste keys into a chat.
 | [Reliability](docs/RELIABILITY.md) | Fault runs, results and test boundaries |
 | [Evidence format](docs/EVIDENCE.md) | Export format and offline verification |
 | [Proof](evidence/README.md) | Run outputs and why the product is needed |
+
+## License
+
+[MIT](LICENSE). Fonts and other third-party material are listed in [the notices](THIRD_PARTY_NOTICES.md). See also [contributing](CONTRIBUTING.md) and [security](SECURITY.md).
 
 ## Built by
 

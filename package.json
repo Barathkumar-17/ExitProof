@@ -2,6 +2,7 @@
   "name": "exitproof",
   "version": "1.0.0",
   "description": "Offboard a departing person across GitHub, Clerk and Asana, and prove each access path is closed.",
+  "license": "MIT",
   "keywords": [
     "offboarding",
     "access-management",
