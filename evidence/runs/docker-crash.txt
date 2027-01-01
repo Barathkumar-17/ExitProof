@@ -1,7 +1,7 @@
-# commit 48e3b56, 2027-01-01 15:19 IST, simulated services
+# commit 5997eb6, 2027-01-01 15:49 IST, simulated services
 $ demo
-{"id":"58ac0761-262e-4163-9683-e685134e1834","status":"complete_with_gaps","counts":{"closed":8,"still_open":0,"unknown":1}}
-provider writes: ["GH3", "GH1", "CL1", "AS1", "AS2", "AS2", "GH4", "GH4"]
+{"id":"1bad5dd1-b7a2-46fb-91f3-81938a79b86c","status":"complete_with_gaps","counts":{"closed":8,"still_open":0,"unknown":1}}
+provider writes: ["GH1", "GH3", "CL1", "AS1", "AS2", "AS2", "GH4", "GH4"]
 deploy key delete attempts: 1
 worker restarts: 1
 exit code: 0

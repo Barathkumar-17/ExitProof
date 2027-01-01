@@ -10,11 +10,11 @@ Most runs here used **simulated services**. They do not show behavior against li
 
 ### Does it work
 
-Recorded on 1 January 2027 (IST) at commit `48e3b56`.
+Recorded on 1 January 2027 (IST) at commit `5997eb6`.
 
 | Check | Result in the output | Output |
 | --- | --- | --- |
-| Type check and tests | 421 of 421 tests passed | [check.txt](runs/check.txt) |
+| Type check and tests | 425 of 425 tests passed | [check.txt](runs/check.txt) |
 | Production build | Exit code 0 | [build.txt](runs/build.txt) |
 | Full-system fault cases | 24 of 24 passed | [full-system.txt](runs/full-system.txt) |
 | In-memory fault seeds | 10,000 of 10,000 passed | [faults-memory.txt](runs/faults-memory.txt) |

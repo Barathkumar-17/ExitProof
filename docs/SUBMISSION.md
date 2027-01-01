@@ -35,7 +35,7 @@ No connector has read a real service.
 
 ## Reliability
 
-All of these runs used simulated services. On 1 January 2027, 421 of 421 tests, 24 of 24 full-system fault runs, 10,000 of 10,000 in-memory fault seeds and 12 of 12 PostgreSQL 17 seeds passed. In Docker, the worker crashed right after deleting a key, restarted, and the key was deleted only once. An earlier version failed one of 110 tests, which we fixed and now test for. Details and boundaries: [RELIABILITY.md](RELIABILITY.md).
+All of these runs used simulated services. On 1 January 2027, 425 of 425 tests, 24 of 24 full-system fault runs, 10,000 of 10,000 in-memory fault seeds and 12 of 12 PostgreSQL 17 seeds passed. In Docker, the worker crashed right after deleting a key, restarted, and the key was deleted only once. An earlier version failed one of 110 tests, which we fixed and now test for. Details and boundaries: [RELIABILITY.md](RELIABILITY.md).
 
 ## Limits
 

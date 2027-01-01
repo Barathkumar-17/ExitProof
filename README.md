@@ -150,7 +150,7 @@ Every run below used **simulated services**, on 1 January 2027.
 
 | Check | Result |
 | --- | --- |
-| Automated tests | 421 of 421 |
+| Automated tests | 425 of 425 |
 | Full-system fault cases (six faults across four actions) | 24 of 24, no extra writes, no false closures |
 | In-memory fault seeds | 10,000 of 10,000 |
 | PostgreSQL 17 crash-recovery seeds | 12 of 12 |
