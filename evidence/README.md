@@ -70,4 +70,4 @@ Related, but not a substitute: [the probe results](../docs/PROBE-RESULTS.md) rec
 | Public repository | [github.com/Barathkumar-17/ExitProof](https://github.com/Barathkumar-17/ExitProof) |
 | Demo video, 3 minutes or less | Pending |
 | Short write-up with how Produck was used | [Write-up](../docs/SUBMISSION.md) |
-| Deployed URL (optional) | Not deployed |
+| Deployed URL (optional) | [Live demo](https://exitproof-xdun.onrender.com), simulated services |

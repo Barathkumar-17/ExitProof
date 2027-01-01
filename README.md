@@ -9,6 +9,10 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![Node](https://img.shields.io/badge/Node-22%2B-5FA04E?logo=nodedotjs&logoColor=white)
 
+### [Try the live demo](https://exitproof-xdun.onrender.com)
+
+Simulated services, no sign-in. Choose **Use sample people**. The free host sleeps when idle, so the first visit can be slow.
+
 **[Quick start](#quick-start) · [How it works](#how-it-works) · [Safety](#safety-guarantees) · [Reliability](#reliability) · [What is proven live](#live-and-simulated) · [Docs](#documentation)**
 
 </div>
