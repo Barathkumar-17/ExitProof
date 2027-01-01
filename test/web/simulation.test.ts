@@ -42,7 +42,7 @@ test("review distinguishes predictions, alternatives, risks and gaps without cha
     "The fewest keys to cut", "Approve and remove access", "Only to compare", "Key still works"]) {
     assert.ok(html.includes(text), text);
   }
-  assert.doesNotMatch(html, /<script>/);
+  assert.doesNotMatch(html, /<script\b/i);
   assert.deepEqual(view, before);
 });
 

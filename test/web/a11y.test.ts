@@ -20,6 +20,9 @@ function contrast(a: string, b: string): number {
   return (light! + 0.05) / (dark! + 0.05);
 }
 
+/** The text between tags. It reads test markup; it does not sanitize anything. */
+const plain = (html: string) => html.split(/<[^>]*>/).join("");
+
 test("every text and background pair meets WCAG AA (4.5:1)", () => {
   const pairs = [
     ...["ink", "muted"].flatMap((text) => ["surface", "ground"].map((back) => [text, back])),
@@ -53,7 +56,7 @@ async function screens(): Promise<string[]> {
 
 test("every control has a name, every icon is hidden and headings do not skip levels", async () => {
   for (const html of await screens()) {
-    for (const [, inner] of html.matchAll(/<button[^>]*>(.*?)<\/button>/g)) assert.ok(inner!.replace(/<[^>]+>/g, "").trim(), "unnamed button");
+    for (const [, inner] of html.matchAll(/<button[^>]*>(.*?)<\/button>/g)) assert.ok(plain(inner!).trim(), "unnamed button");
     for (const [svg] of html.matchAll(/<svg[^>]*>/g)) assert.match(svg, /aria-hidden="true"/);
     const inputs = html.match(/<input/g)?.length ?? 0;
     assert.equal(html.match(/<label[^>]*><input/g)?.length ?? 0, inputs, "every input sits in its label");

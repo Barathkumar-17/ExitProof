@@ -4,6 +4,7 @@ import { z } from "zod";
 import { normalizePathShape } from "./allowlist";
 import { parseRetryAfterMs, redactSecrets, RouterError } from "./errors";
 import type { AllowedRoute, ExecuteInput, ResolvedRoute, RouterHeaders, RouterResponse, RouterTransport } from "./types";
+import { literal } from "./literal";
 
 export const DEFAULT_PRODUCK_MCP_URL = "https://agentic.tryproduck.com/mcp";
 
@@ -113,10 +114,10 @@ function normalizeHeaders(raw: Record<string, unknown> | undefined): RouterHeade
 }
 
 export function buildSearchCode(spec: AllowedRoute): string {
-  const queryJson = JSON.stringify(spec.searchQuery);
-  const providerJson = JSON.stringify(spec.provider);
-  const canonicalIdJson = JSON.stringify(`${spec.provider}:${spec.method.toLowerCase()}:${spec.pathTemplate}`);
-  return `async () => { const r = await produck.search(${queryJson}, { provider: ${providerJson} }); const hit = (r?.candidates || []).find(c => String(c.method || "").toUpperCase() === ${JSON.stringify(spec.method)} && c.path === ${JSON.stringify(spec.pathTemplate)}); if (hit) return r; const direct = await produck.getRoute(${canonicalIdJson}).catch(() => null); if (direct && direct.routeId) return { mode: "routes", provider: ${providerJson}, candidates: [{ routeId: direct.routeId, method: direct.method, path: direct.path, auth_policy: direct.auth_policy, auth_status: direct.auth_status }] }; return r; }`;
+  const queryJson = literal(spec.searchQuery);
+  const providerJson = literal(spec.provider);
+  const canonicalIdJson = literal(`${spec.provider}:${spec.method.toLowerCase()}:${spec.pathTemplate}`);
+  return `async () => { const r = await produck.search(${queryJson}, { provider: ${providerJson} }); const hit = (r?.candidates || []).find(c => String(c.method || "").toUpperCase() === ${literal(spec.method)} && c.path === ${literal(spec.pathTemplate)}); if (hit) return r; const direct = await produck.getRoute(${canonicalIdJson}).catch(() => null); if (direct && direct.routeId) return { mode: "routes", provider: ${providerJson}, candidates: [{ routeId: direct.routeId, method: direct.method, path: direct.path, auth_policy: direct.auth_policy, auth_status: direct.auth_status }] }; return r; }`;
 }
 
 export function buildExecuteCode(input: ExecuteInput): string {
@@ -126,7 +127,7 @@ export function buildExecuteCode(input: ExecuteInput): string {
     ...(input.query ? { query: input.query } : {}),
     ...(input.body !== undefined ? { body: input.body } : {}),
   };
-  return `async () => { return await produck.call(${JSON.stringify(payload)}); }`;
+  return `async () => { return await produck.call(${literal(payload)}); }`;
 }
 
 export async function createSdkCaller(apiKey: string, url: string): Promise<McpToolCaller> {
