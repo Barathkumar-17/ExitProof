@@ -1,3 +1,4 @@
+import { requireNoReplacement } from "./replacement-gate";
 import { readCase } from "./case-views";
 import { snapshotDigest } from "./snapshot";
 import { predict } from "../core/simulation";
@@ -19,6 +20,7 @@ const identity = z.object({
 async function lockCase(tx: SqlClient, caseId: string) {
   const { rows } = await tx.query("SELECT status, blockers, connections FROM cases WHERE id=$1 FOR UPDATE", [caseId]);
   if (!rows[0]) throw new AppError("NOT_FOUND", "Case not found.");
+  await requireNoReplacement(tx, caseId);
   return rows[0];
 }
 

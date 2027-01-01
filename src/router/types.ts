@@ -26,6 +26,7 @@ export type RouteName =
   | "github.invitation.list"
   | "github.member.remove"
   | "github.key.list"
+  | "github.key.add"
   | "github.key.get"
   | "github.key.delete"
   | "github.issue.list"
