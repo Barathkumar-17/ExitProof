@@ -195,7 +195,7 @@ export function ScanScreen() {
         </label>}
       </div>}
       {scan && <div className="mt-6"><ScanResults key={scan.id} scan={scan} historical={outdated || older} /></div>}
-      {data && people > 0 && <details className="mx-auto mt-4 rounded-3xl bg-surface px-5 sm:px-7">
+      {data && people > 0 && <details className={`mx-auto ${scan ? "mt-4" : "mt-8"} rounded-3xl bg-surface px-5 sm:px-7`}>
         <summary className="min-h-14 py-3.5"><h2 className="ml-1 inline text-xl">Your team list ({people})</h2></summary>
         <div className="space-y-6 pb-6">
           <RosterTable key={revision} people={data.roster} caption="On your team" />

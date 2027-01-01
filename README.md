@@ -1,42 +1,71 @@
 <div align="center">
 
-# ExitProof
+![ExitProof: find every way back in, cut it, and prove it is gone](docs/images/hero.png)
 
-**Remove a departing person's access, hand over their work, and prove each way back in is closed.**
-
+[![CI](https://github.com/Barathkumar-17/ExitProof/actions/workflows/ci.yml/badge.svg)](https://github.com/Barathkumar-17/ExitProof/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/Barathkumar-17/ExitProof/actions/workflows/codeql.yml/badge.svg)](https://github.com/Barathkumar-17/ExitProof/actions/workflows/codeql.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
-![React](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![Node](https://img.shields.io/badge/Node-22%2B-5FA04E?logo=nodedotjs&logoColor=white)
 
-[Run the demo](#run-the-demo) · [How it works](#how-it-works) · [Reliability](#reliability) · [Limits](#limits)
-
-![A finished exit: every access path is closed except one kept deploy key, marked as unconfirmed](docs/images/proof.png)
+**[Quick start](#quick-start) · [How it works](#how-it-works) · [Safety](#safety-guarantees) · [Reliability](#reliability) · [What is proven live](#live-and-simulated) · [Docs](#documentation)**
 
 </div>
 
-ExitProof helps an admin offboard one person across GitHub, Clerk and Asana. Review the proposed changes, choose which deploy keys to delete and approve the plan. ExitProof hands over open work and reads each service again to show which access paths are closed, still open or unknown.
+## Why
 
-Removing an account is not always enough. A deploy key that person added belongs to the repository, not to them, so it can keep working.
+Removing someone's account does not always remove their access. GitHub says so about deploy keys:
 
-**The Docker demo uses simulated services.** You can try the complete workflow and crash recovery without credentials. The live adapters are built and some of their calls have been checked against real test accounts. [A full live case has not been run yet](#live-and-simulated).
+> If the user who created the deploy key is removed from the repository, the deploy key will still be active as it isn't tied to the specific user, but rather to the repository.
+>
+> [GitHub Docs, Managing deploy keys](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys)
 
-## Features
+Most offboarding ends at "the request succeeded". ExitProof ends at **a later read that shows the access is gone**, and says `unknown` when it cannot tell.
 
-- **Find** accounts, access and open work, and keep the original owner of each item.
-- **Cut** only what an admin approved, then hand open work to a successor.
-- **Prove** each result with a later read. Missing evidence is `unknown`, never `closed`.
-- **Recover** from crashes, timeouts and rate limits without blindly repeating a write.
-- **Ghost scan** for access that matches nobody on your team list.
-- **Watch** closed paths and report access that returns.
-- **Export** signed or clearly unsigned case evidence that can be checked offline.
-- **Connect** another service for read-only checks.
+## How it works
 
-![The start screen, where an admin names who is leaving and who takes over](docs/images/start.png)
+| Step | What happens | Who decides |
+| --- | --- | --- |
+| **1. Find** | Matches the person across GitHub, Clerk and Asana, and records their access and open work with its original owner. | Uncertain matches need a human |
+| **2. Approve** | Builds a fixed, ordered plan. You choose which deploy keys to keep or delete. Nothing has changed yet. | An admin |
+| **3. Cut** | A worker removes access, then hands open work to a successor. | Only the approved plan |
+| **4. Prove** | A separate verifier reads each service again. Every item ends `closed`, `still_open` or `unknown`. | Evidence only |
 
-## Run the demo
+```mermaid
+flowchart LR
+    A[Web app and API] --> B[Case service]
+    B --> C[(PostgreSQL)]
+    C <--> D[Worker]
+    C <--> V[Verifier]
+    D --> E[Provider adapters]
+    V -. read only .-> E
+    E --> S[Simulator]
+    E --> P[Produck] --> G[GitHub, Clerk, Asana]
+```
+
+## Beyond one exit
+
+### Ghost scan
+
+Compare who has access with your team list, and start an exit from anything that matches nobody.
+
+![Ghost scan listing five accounts that are not on the team list](docs/images/ghost-scan.png)
+
+### Access paths
+
+See which routes in would survive deleting the account, with the evidence behind each.
+
+![Access paths, showing two deploy keys that survive deleting the account](docs/images/access-paths.png)
+
+Also included:
+
+- **Watch** rechecks closed access and reports anything that returns.
+- **Safe key replacement** swaps a deploy key in separately approved steps.
+- **Evidence export** produces a signed, or clearly unsigned, case history that can be [verified offline](docs/EVIDENCE.md).
+- **Read-only connectors** read another service once an admin approves an exact, checked mapping. AI proposes it; code checks it.
+
+## Quick start
 
 You need [Docker Desktop](https://www.docker.com/products/docker-desktop/). No account or key.
 
@@ -58,7 +87,8 @@ The picture plays saved events in order, a little after they happened. It never 
 
 Stop with `Ctrl+C`. **`docker compose down -v` deletes all saved demo cases.** Use it before starting the crash demo or when replacing old cases that used Asana workspace removal.
 
-### Test crash recovery
+<details>
+<summary><b>Test crash recovery</b>: stop the worker in the middle of a write</summary>
 
 Run the following commands, then repeat the sample case above. The worker crashes immediately after deleting `old-laptop`. Once its claim expires, the restarted worker reads the key list and finishes without deleting the key twice. Expect the same eight closed items and one unknown.
 
@@ -77,82 +107,66 @@ docker compose up --build
 
 After the test, press `Ctrl+C`. In PowerShell, run `Remove-Item Env:DEMO_FAULT`. Start normally with `docker compose up --build` to clear the fault from the worker.
 
-## How it works
+</details>
 
-```text
-Web app and API  ->  Case service  ->  Postgres  <-  Worker and verifier
-                                                        |
-                                              Provider adapters
-                                         (simulated or via Produck)
-```
+## Safety guarantees
 
-- **Approval first.** No write runs without an approved, current plan. Changing a key choice makes a new plan.
-- **Access before handover**, within each service. One failing service does not stop another.
-- **Read before retry.** After an unclear write result, the worker reads before trying again.
-- **Independent verification.** Only a later read can establish `closed`. Missing evidence means `unknown`.
-- **AI only explains.** It receives action names, statuses, counts and reason codes, never names, emails, titles or evidence. It cannot approve, run or choose anything. Without it, the app shows fixed text.
-
-The exact rules are in [docs/SPEC.md](docs/SPEC.md) and [docs/CONTRACTS.md](docs/CONTRACTS.md).
-
-## Produck
-
-In live mode, every GitHub, Clerk and Asana call goes through Produck's hosted MCP server. ExitProof uses its two tools, `search` and `execute`, from [one folder](src/router/).
-
-1. **Fixed list.** The code names every route it may use in [an allowlist](src/router/allowlist.ts). No other route can be called, and AI never picks one for a case.
-2. **`search`** finds the Produck route for an allowed call. ExitProof accepts it only if the service, method and path match the allowlist, then remembers its ID.
-3. **`execute`** calls that route ID with checked parameters.
-4. **No blind retries.** The router repeats a read once after a dropped connection. It never repeats a write. The worker reads the service first, then decides.
-
-| Service | What the plan can do |
+| Guarantee | How it is held |
 | --- | --- |
-| GitHub | Remove organization membership, delete selected deploy keys and reassign open issues or pull requests |
+| No write without approval | A write needs an approved, current plan. Changing a key choice makes a new plan. |
+| No blind retries | After an unclear result the worker reads before it tries again. |
+| A success reply is not proof | Only a later read can mark something `closed`. |
+| Missing evidence is not success | It is reported as `unknown`. |
+| AI cannot act | It explains and drafts. It cannot approve, run, choose a write or change a verdict. |
+| Failures stay contained | One failing service does not stop the others. Access is removed before work is handed over. |
+
+The exact rules are in the [specification](docs/SPEC.md) and [contracts](docs/CONTRACTS.md).
+
+## Built on Produck
+
+In live mode, every GitHub, Clerk and Asana call goes through Produck's hosted MCP server, from [one folder](src/router/).
+
+1. **Fixed list.** The code names every route it may use in [an allowlist](src/router/allowlist.ts). AI never picks one for a case.
+2. **`search`** finds the Produck route for an allowed call, accepted only if service, method and path match.
+3. **`execute`** calls that route ID with checked parameters.
+4. **Read first.** A dropped read is repeated once. A write is never repeated by the router.
+
+| Service | What an approved plan can do |
+| --- | --- |
+| GitHub | Remove organization membership, delete selected deploy keys, reassign open issues and pull requests |
 | Clerk | Ban the user and revoke sessions |
-| Asana | Remove membership in one private project and reassign open tasks |
-
-For Asana, the connected user must be active and own the project. ExitProof marks project access `closed` only when a fresh, trusted read confirms that the project is private and the leaver is absent from its member list. A non-private project can never receive a `closed` verdict.
-
-### Connect another service (read-only)
-
-The connector API can add a read of one more service. AI proposes which two lists to read and which fields matter. It sees only route IDs and field names, and its reply is data that is checked, never code that is run. Fixed checks then test the draft on made-up replies, and an admin approves that exact version. Scans only read. They never change a service, a case or a verdict.
-
-**In the demo this is simulated.** The only sample service is `atlas`, with a fixed mapping and no AI model. Nothing has been read from a real service through a connector. See the [connector contract](docs/CONTRACTS.md#connectors).
+| Asana | Remove membership in one private project, reassign open tasks |
 
 ## Reliability
 
-All of these runs used simulated services.
+Every run below used **simulated services**, on 1 January 2027.
 
-- **415 of 415 tests passed** on 1 January 2027 (`718e5dd`).
-- **24 of 24 full-system fault runs passed**: six faults across four actions, with no extra writes and no false closures.
-- **10,000 of 10,000** in-memory fault seeds and **12 of 12** PostgreSQL 17 seeds passed.
-- **Crash test in Docker:** the worker stopped right after deleting the key, restarted once, and the key was deleted only once. The case ended with eight items closed and one unknown.
+| Check | Result |
+| --- | --- |
+| Automated tests | 416 of 416 |
+| Full-system fault cases (six faults across four actions) | 24 of 24, no extra writes, no false closures |
+| In-memory fault seeds | 10,000 of 10,000 |
+| PostgreSQL 17 crash-recovery seeds | 12 of 12 |
+| Worker killed right after deleting a key | Restarted once, key deleted once |
 
-An earlier version failed one of 110 tests. The [reliability report](docs/RELIABILITY.md) has that failure, its fix, the fault matrix and the test boundaries.
+Saved output is in [evidence/](evidence/README.md). Method, boundaries and an earlier failure with its fix are in the [reliability report](docs/RELIABILITY.md).
 
 ## Live and simulated
 
-**1. Simulated.** The Docker demo, the reliability runs and all automated tests use simulated services or fake connections.
+The header of every page says whether you are seeing sample data, simulated services or live services.
 
-**2. Live checks that passed.** Single calls against our own test accounts, recorded in [the probe results](docs/PROBE-RESULTS.md):
+Single calls have passed against our own test accounts ([probe results](docs/PROBE-RESULTS.md)):
 
 | Service | Passed live | Not tested live |
 | --- | --- | --- |
 | GitHub | Read the repository, membership and deploy keys. Delete a throwaway deploy key. | Remove a member. Reassign issues. |
-| Clerk | Find and read a user. Ban, confirm the ban, then unban. | End-to-end sign-out check |
-| Asana | Read the private project and find the leaver in it. A task update returned `200`, but the new name was not confirmed. | Remove a project member |
+| Clerk | Find and read a user. Ban, confirm, unban. | End-to-end sign-out check |
+| Asana | Read the private project and find the leaver. A task update returned `200`, but the new name was not confirmed. | Remove a project member |
 
-Reading a deleted key returned `502` instead of `404`. ExitProof never treats that as proof. It checks the complete key list instead.
+> [!IMPORTANT]
+> **No full case has run from start to report against real services.** The connector feature has not read a real service.
 
-**3. Full live case: not run yet.** No case has run from start to report against real services.
-
-Also:
-
-- **Admin sign-in:** the Docker demo has no sign-in. Live use needs Clerk mode.
-- **AI explanations:** optional. Without AI, the app shows fixed text.
-- **Read-only connectors:** the screen and API work with the simulated `atlas` sample. The live path was tested only with a fake router and a fake AI service.
-
-The header of every page says whether you are seeing sample data, simulated services or live services.
-
-## Develop
+## Development
 
 Requires Node.js 22 or later.
 
@@ -171,13 +185,24 @@ This uses built-in sample cases. `-H localhost` keeps the app off your network, 
 
 Never commit `.env` or paste keys into a chat.
 
+### Project layout
+
+| Path | Contents |
+| --- | --- |
+| `app/`, `src/web/` | Screens and API routes |
+| `src/services/`, `src/execution/`, `worker/` | Cases, planning, worker and verifier |
+| `src/router/`, `src/providers/` | The Produck router and service adapters |
+| `src/simulator/` | Simulated services and faults |
+| `src/db/` | Schema and migrations |
+| `test/` | Core, provider and web tests |
+
 ## Limits
 
 - One GitHub organization and repository, one Clerk instance and one private Asana project.
-- **Asana:** ExitProof checks membership of that one project only. It does not check workspace membership or access as a task collaborator. The connected account must be active and own the project. If the project is not private, its access is never called closed.
-- Checks exclude GitHub outside-collaborator access and copied data.
-- No bulk offboarding or HR triggers. Exits cover GitHub, Clerk and Asana only.
-- Run the demo locally with test accounts and dummy data only.
+- Asana workspace membership and task-collaborator access are not checked. A project that is not private is never called closed.
+- GitHub outside-collaborator access and copied data are not checked in a case.
+- No bulk offboarding or HR triggers.
+- The Docker demo has no sign-in. Run it locally with test accounts and dummy data only.
 
 ## Documentation
 
@@ -187,8 +212,8 @@ Never commit `.env` or paste keys into a chat.
 | [Contracts](docs/CONTRACTS.md) | API, adapter and verification rules |
 | [Decisions](docs/DECISIONS.md) | Design choices and why |
 | [Reliability](docs/RELIABILITY.md) | Fault runs, results and test boundaries |
-| [Evidence](docs/EVIDENCE.md) | Export format and offline verification |
-| [Proof](evidence/README.md) | Judging criteria, run outputs and why the product is needed |
+| [Evidence format](docs/EVIDENCE.md) | Export format and offline verification |
+| [Proof](evidence/README.md) | Run outputs and why the product is needed |
 
 ## Built by
 
