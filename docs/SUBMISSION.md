@@ -22,16 +22,28 @@ Removing someone's account does not always remove their access. A deploy key the
 
 ## Produck
 
-The design sends every GitHub, Clerk and Asana call through Produck's MCP router, using `search` and `execute`.
-The adapters use the router allowlist. The frontend release was tested with simulated providers. Bowsi?s live release checks are pending.
+In live mode, every GitHub, Clerk and Asana call goes through Produck's hosted MCP server. `search` finds the route for each call on our fixed allowlist, and we accept it only if the service, method and path match. `execute` then calls that exact route ID. The router repeats a read once after a dropped connection, and never repeats a write.
+
+**Passed live, as single calls on our test accounts:** reading the GitHub repository, membership and deploy keys; deleting a throwaway deploy key; finding, banning, checking and unbanning a Clerk user; reading the private Asana project and finding the leaver in it.
+
+**Not tested live:** removing a GitHub member or an Asana project member, and reassigning issues.
+
+**PENDING:** a full live case from start to report. Source: [PROBE-RESULTS.md](PROBE-RESULTS.md).
+
+## Read-only connectors
+
+AI proposes how to read two lists from another service. Code accepts only routes and fields that Produck offered, runs fixed checks, and waits for an admin to approve that exact version. Scans use GET only and never affect a case. This was tested with the simulated `atlas` sample, and with a fake router and a fake AI service.
+**PENDING:** no connector has read a real service.
 
 ## Reliability
 
-The release candidate passed TypeScript, all 387 tests and the production build on 1 January 2027 (IST). In simulated Docker, a worker crash after deleting the key triggered recovery and produced exactly one deletion effect. Chrome exercised the exit with mouse, keyboard and emulated touch, including replay and unsigned evidence. The Connect screen displays its unavailable state while the approval and scan API is pending. Live release checks remain pending. See [RELIABILITY.md](RELIABILITY.md).
+All of these runs used simulated services. On 1 January 2027, 24 of 24 full-system fault runs, 10,000 of 10,000 in-memory fault seeds and 12 of 12 PostgreSQL 17 seeds passed. In Docker, the worker crashed right after deleting a key, restarted, and the key was deleted only once. An earlier version failed one of 110 tests, which we fixed and now test for. Details and boundaries: [RELIABILITY.md](RELIABILITY.md).
 
 ## Limits
 
-An offboarding case covers one GitHub organization and repository, one Clerk instance and one private Asana project. Workspace access, access as an Asana task collaborator and copied data are outside a case?s verification. The ghost scan can surface visible GitHub outside collaborators.
+- One GitHub organization and repository, one Clerk instance and one private Asana project.
+- In Asana, we check membership of that project only, not the workspace or access as a task collaborator. A project that is not private is never called closed.
+- A case does not check GitHub outside-collaborator access or copied data. Test accounts and dummy data only.
 
 ## Links
 

@@ -40,11 +40,19 @@ Verified on upgrade/6-monitoring. 300 tests and build passed. An idle worker lea
 
 Verified on upgrade/7-evidence. The check passed with 309 tests and the build passed. All ten evidence tests passed separately, including CLI and HTTP download. See [EVIDENCE.md](EVIDENCE.md) for the chain format, trust model and offline command. The migration backfills older events, and export checks the stored head and chain before signing. Simulated cases and temporary test keys only. No production signer tested.
 
-## 8. AI connector builder ? incomplete backend handoff
+## 8. AI connector builder ? backend handoff
 
 Start from upgrade/8-connectors based on upgrades at e1cbafe. Use separate branches and target upgrade/8-connectors for both PRs. Do not merge to main. Barath owns the UI and UI verification. Use simulated data and injected clients only. No live actions, real credentials or environment files.
 
-The checkpoint contains the connector schemas in src/core/connector.ts, an initial model client in src/ai/connector.ts, migration 006 and two exported MCP helpers. No connector is runnable yet.
+The checkpoint contains the connector schemas in src/core/connector.ts, an initial model client in src/ai/connector.ts, migration 006 and two exported MCP helpers. Status: the router, interpreter, AI client, service and API are built. With simulated data, a connector can be drafted, approved and scanned through the API. No real service was read.
+
+Status on 1 January 2027: built on navin/u8-connectors. After merging main and the new frontend, TypeScript, all 410 tests and the production build passed. In Chrome at 1280 and 375 px wide, the Connect screen drafted, approved and scanned the Atlas sample using the keyboard, kept the result after a reload, and refused an unknown service. Automated accessibility checks found no problems.
+
+Simulated or injected: authentication, drafting, approval, scanning, stale and altered versions, changed permissions, mode separation, repeated migrations and installing 006 on a database without it. One test joins the real router code, AI client and service, with a fake Produck caller and a fake AI reply. A separate one-off check raced parallel drafts, approvals and scans for 25 rounds on PostgreSQL 15.4. Each round kept one approval and refused late scans.
+
+Not tested: a real AI model, a real Produck catalog, a real service, and hosted Clerk sign-in on this route. Known limits: a live search looks at up to 25 candidates, so an approved route missing from the results is treated as changed. The fix is a new draft and approval. Checks cannot prove that the AI chose the right lists or fields.
+
+`npm run check:owners` fails on this branch because this handoff assigns Navin a service file and docs owned by Barath.
 
 ### Bowsi ? router, interpreter and reliability
 
@@ -65,4 +73,4 @@ On 1 January 2027 (IST), the frontend candidate `77c28fe` and the merge into upg
 
 Chrome passed the mouse exit at 1440?900, the keyboard-only exit at 1366?650 and the emulated touch exit at 390?844. The checks included early release, sliding away, replan after changing a key, refresh, proof and replay. With the legacy key kept, 8 items were closed and 1 remained unknown. Cutting both keys produced 9 closed and shut the door. Additional checks covered swap and undo, simulation, paths, Ghost scan, Watch, unsigned evidence and a two-page PDF, invalid input, an unknown route and connection recovery. Sound started on interaction, remembered mute, defaulted to off with reduced motion, and suspended in a hidden Chrome tab. The laptop's desktop bridge was unavailable. Browser verification used separate Chrome profiles and a synthetic touch viewport.
 
-The Connect screen shows ?Not connected yet.? Bowsi's read-only router, interpreter and Atlas example are included. Navin's approval and scan API remains pending. No live providers, production signing or hosted Clerk sign-in were tested.
+The Connect screen shows ?Not connected yet.? Bowsi's read-only router, interpreter and Atlas example are included. Navin's approval and scan API was pending at that point. It was added afterwards, and /connectors now shows the working screen. No live providers, production signing or hosted Clerk sign-in were tested.

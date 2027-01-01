@@ -15,5 +15,8 @@
 | AS1 covers membership in one private project. All three teammates agreed on December 31. | The test workspace lacks admin rights. Require an active project owner and verify privacy and absence after removal. Workspace membership and task collaborator access remain unchecked. |
 | Autopilot merges only after local checks and a fresh review | Work continues without prompts, but a broken task cannot reach `main` |
 | Live keys stay outside the repository folder | Unattended agents do not need them |
+| A connector approval covers one version: service, mode, routes, fields, permissions, mapping and interpreter version | A change to any of them needs a new approval |
+| A new connector draft replaces the old one, even if the old one was approved | One usable version per service. Old versions stay in the database |
+| Simulated connectors use one fixed `atlas` sample | The demo needs no AI key or network, and cannot look like a real service |
 
 Add new decisions here in one row. Barath owns this file.
