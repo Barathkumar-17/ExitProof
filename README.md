@@ -73,6 +73,12 @@ The live adapters use Produck’s MCP `search` and `execute` tools through [the 
 
 For Asana, the connected user must be active and own the project. ExitProof marks project access `closed` only when a fresh, trusted read confirms that the project is private and the leaver is absent from its member list. A non-private project can never receive a `closed` verdict.
 
+### Connect another service (read-only)
+
+The connector API can add a read of one more service. AI proposes which two lists to read and which fields matter. It sees only route IDs and field names, and its reply is data that is checked, never code that is run. Fixed checks then test the draft on made-up replies, and an admin approves that exact version. Scans only read. They never change a service, a case or a verdict.
+
+**In the demo this is simulated.** The only sample service is `atlas`, with a fixed mapping and no AI model. Nothing has been read from a real service through a connector. See the [connector contract](docs/CONTRACTS.md#connectors).
+
 ## Reliability
 
 On December 31, 2026, **24 of 24 full-system fault runs passed** on [`76b66e5`](https://github.com/Barathkumar-17/ExitProof/commit/76b66e54caec9f1e1d68fbf219328ade6d554bcf). Six faults were tested across four actions with simulated services. No run produced an extra write or a false closure.
@@ -86,6 +92,7 @@ Both clean-clone Docker runs produced eight closed items and one unknown. The cr
 | Web app, approval, worker, recovery, verification | Works with simulated services |
 | Clerk sign-in for the admin | Clerk mode requires a signed-in admin. The local Docker demo uses development authentication. |
 | AI explanations | Optional. The app uses fixed text when AI is unavailable. |
+| Read-only connectors for other services | The API works with the simulated `atlas` sample. The live path was tested only with a fake router and a fake AI service. |
 | GitHub, Clerk and Asana through Produck | All eight integration tests passed with a fake transport. A full live case is still pending. |
 
 The header of every page says whether you are seeing sample data, simulated services or live services.

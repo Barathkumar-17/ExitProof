@@ -25,6 +25,11 @@ Removing someone's account does not always remove their access. A deploy key the
 The design sends every GitHub, Clerk and Asana call through Produck's MCP router, using `search` and `execute`.
 **PENDING:** the live adapters are not built or tested yet. Describe the real routes and results here after the live run.
 
+## Read-only connectors
+
+AI proposes how to read two lists from another service. Code accepts only routes and fields that Produck offered, runs fixed checks, and waits for an admin to approve that exact version. Scans use GET only and never affect a case. This was tested with the simulated `atlas` sample, and with a fake router and a fake AI service.
+**PENDING:** no connector has read a real service.
+
 ## Reliability
 
 In the simulated full-system suite, 24 of 24 fault runs passed in each of three consecutive runs, with no extra writes and no false closures. These runs do not measure live providers. Details and boundaries: [RELIABILITY.md](RELIABILITY.md).

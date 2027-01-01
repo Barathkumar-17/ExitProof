@@ -40,11 +40,11 @@ Verified on upgrade/6-monitoring. 300 tests and build passed. An idle worker lea
 
 Verified on upgrade/7-evidence. The check passed with 309 tests and the build passed. All ten evidence tests passed separately, including CLI and HTTP download. See [EVIDENCE.md](EVIDENCE.md) for the chain format, trust model and offline command. The migration backfills older events, and export checks the stored head and chain before signing. Simulated cases and temporary test keys only. No production signer tested.
 
-## 8. AI connector builder ? incomplete backend handoff
+## 8. AI connector builder ? backend handoff
 
 Start from upgrade/8-connectors based on upgrades at e1cbafe. Use separate branches and target upgrade/8-connectors for both PRs. Do not merge to main. Barath owns the UI and UI verification. Use simulated data and injected clients only. No live actions, real credentials or environment files.
 
-The checkpoint contains the connector schemas in src/core/connector.ts, an initial model client in src/ai/connector.ts, migration 006 and two exported MCP helpers. No connector is runnable yet.
+The checkpoint contains the connector schemas in src/core/connector.ts, an initial model client in src/ai/connector.ts, migration 006 and two exported MCP helpers. Status: the router, interpreter, AI client, service and API are built. With simulated data, a connector can be drafted, approved and scanned through the API. No real service was read.
 
 ### Bowsi ? router, interpreter and reliability
 
@@ -58,5 +58,13 @@ The checkpoint contains the connector schemas in src/core/connector.ts, an initi
 - Implement src/services/connectors.ts and authenticated /api/connectors via adminRoute and commandSchema. GET returns {items, simulated}. POST draft takes service. POST approve or scan takes id and hash. Each POST returns a Connector. Persist versions and approvals in scan_connectors. Isolate fixture memory from live data.
 - Bind approval to a digest of service, mode, schemas, permissions, routes, mapping and interpreter version. Run synthetic checks before approval and revalidate before scanning. Reject stale versions with PLAN_CHANGED. Only an admin can approve. Only a passing approved version can scan. No provider writes or case verdicts.
 - Test authentication, persistence, migration replay, stale approval and simulated API flow. Coordinate integration with Bowsi. Update README, SPEC, CONTRACTS, DECISIONS, SUBMISSION and this handoff with real results and limits. Label simulated and untested live behavior separately.
+
+Status on 1 January 2027: built on navin/u8-connectors. TypeScript, all 347 tests and the production build passed.
+
+Simulated or injected: authentication, drafting, approval, scanning, stale and altered versions, changed permissions, mode separation, repeated migrations and installing 006 on a database without it. One test joins the real router code, AI client and service, with a fake Produck caller and a fake AI reply. A separate one-off check raced parallel drafts, approvals and scans for 25 rounds on PostgreSQL 15.4. Each round kept one approval and refused late scans.
+
+Not tested: a real AI model, a real Produck catalog, a real service, hosted Clerk sign-in on this route, and the Connect screen against this API. Known limits: a live search looks at up to 25 candidates, so an approved route missing from the results is treated as changed. The fix is a new draft and approval. Checks cannot prove that the AI chose the right lists or fields.
+
+`npm run check:owners` fails on this branch because this handoff assigns Navin a service file and docs owned by Barath.
 
 No later part has been released to main.

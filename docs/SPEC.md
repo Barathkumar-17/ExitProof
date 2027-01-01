@@ -54,7 +54,19 @@ If a completed step still looks open, check again after 5, 15 and 60 seconds bef
 
 ## AI scope
 
-AI writes a short explanation of the plan, a paused step or the final report. If AI is unavailable, the app shows fixed text. AI does not match accounts or choose routes.
+AI writes a short explanation of the plan, a paused step or the final report. If AI is unavailable, the app shows fixed text. In a case, AI does not match accounts or choose routes.
+
+For a read-only connector, AI may propose two of the offered GET routes and the fields that link them. Code rejects anything that was not offered. AI output is never run as code.
+
+## Read-only connectors
+
+1. An admin names one service. ExitProof finds its readable list routes and AI proposes a mapping.
+2. Fixed checks test the mapping on made-up replies. They do not prove that the right lists or fields were chosen, so the admin must review them.
+3. Only an admin can approve, and only the latest version that passes its checks.
+4. A scan repeats the checks and compares the current routes, fields and permissions with the approved version. Any difference needs a new draft and approval.
+5. An incomplete list is reported as a gap. It never means that someone has no access.
+
+A connector never writes to a service, starts a case or changes a verdict.
 
 ## Screens
 

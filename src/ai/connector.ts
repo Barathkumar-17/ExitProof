@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { AppError } from "../core/api";
 import { draftSchema, routeSchema, type Draft, type Route } from "../core/connector";
+import { validateConnectorDraft } from "../providers/connector";
 import { aiConfig } from "./explain";
 
 type Options = {
@@ -21,6 +22,7 @@ const reply = z.object({
   choices: z.array(z.object({ message: z.object({ content: z.string().min(1).max(4096) }) })).length(1),
 });
 
+/** Returns a mapping only. Every route and field in it must be one that was offered. */
 export async function draftConnector(service: string, routes: Route[],
   { env = process.env, fetcher = fetch, timeoutMs = 8000 }: Options = {}): Promise<Draft> {
   const config = aiConfig(env);
@@ -33,6 +35,7 @@ export async function draftConnector(service: string, routes: Route[],
   async function request(model: NonNullable<ReturnType<typeof aiConfig>>) {
     const catalog = routeSchema.array().min(2).parse(routes);
     if (catalog.some(r => r.service !== service)) throw new Error("Unexpected service");
+    if (new Set(catalog.map(r => r.routeId)).size !== catalog.length) throw new Error("Duplicate route");
     const data = { service, routes: catalog.map(({ routeId, fields }) => ({ routeId, fields })) };
     const response = await fetcher(model.url, {
       method: "POST", redirect: "error", signal: controller.signal,
@@ -44,7 +47,9 @@ export async function draftConnector(service: string, routes: Route[],
     });
     if (!response.ok) throw new Error("AI unavailable");
     const content = reply.parse(await response.json()).choices[0]!.message.content;
-    return draftSchema.parse(JSON.parse(content));
+    const draft = draftSchema.parse(JSON.parse(content));
+    const chosen = catalog.filter(r => r.routeId === draft.accounts.routeId || r.routeId === draft.access.routeId);
+    return validateConnectorDraft(service, chosen, draft).draft;
   }
   try {
     return await Promise.race([request(config), timeout]);

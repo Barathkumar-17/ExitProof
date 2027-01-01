@@ -106,3 +106,23 @@ The plan hash is SHA-256 of stable JSON containing case ID, version, sorted key 
 - Every API route checks the admin on the server.
 - Failures use `ErrorBody` and the status in `errorStatus`. Unexpected errors return `INTERNAL` with no private details.
 - The case page polls every two seconds during `discovering`, `running`, `paused` and `verifying`.
+
+## Connectors
+
+`src/core/connector.ts` holds the exact schemas. `src/services/connectors.ts` holds the rules.
+
+| Request | JSON body | Success |
+| --- | --- | --- |
+| `GET /api/connectors` | None | 200, `{ items: Connector[], simulated }` |
+| `POST /api/connectors` | `{ action: "draft", service }` | 200, `Connector` |
+| `POST /api/connectors` | `{ action: "approve", id, hash }` | 200, `Connector` |
+| `POST /api/connectors` | `{ action: "scan", id, hash }` | 200, `Connector` |
+
+- `items` holds the latest version of each service. Older versions stay in `scan_connectors` but cannot be approved or scanned.
+- `hash` is SHA-256 of JSON with sorted keys containing service, mode, both routes with their fields and permissions, the mapping and the interpreter version.
+- `approve` and `scan` return `PLAN_CHANGED` if the version is not the latest, the hash differs, the saved record was altered, or the service now offers different routes, fields or permissions.
+- `scan` before approval, or a draft with a failed check, returns `INVALID_STATE`. An ID from the other mode returns `NOT_FOUND`.
+- Repeating `approve` keeps the first approver and time. A new draft always needs a new approval.
+- If the interpreter version changes, a saved connector is shown as unapproved with a failed check.
+- Rows are separated by the `simulated` column. Fixture data stays in memory and is refused with `PROVIDER_MODE=live`.
+- Routes are checked before each scan and again by the router before each page.
