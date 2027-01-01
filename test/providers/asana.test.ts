@@ -260,6 +260,24 @@ test("asana task discovery unwraps double-nested Produck/Composio data envelope 
   assert.ok(items.some((i) => i.target.actionId === "AS2" && i.externalId === "t9"));
 });
 
+test("asana.task.get omits opt_fields in AS2 apply and observe", async () => {
+  const fake = makeFakeAsanaRouter();
+  const adapter = createAsanaAdapter(fake.router, { workspaceGid: "ws_1", projectGid: "p_1" });
+  assert.deepEqual(
+    await adapter.apply({ actionId: "AS2", params: { taskGid: "t1", successorGid: "u_admin" } }),
+    { kind: "accepted" },
+  );
+  assert.equal(
+    (await adapter.observe({ actionId: "AS2", params: { taskGid: "t1", successorGid: "u_admin" } })).kind,
+    "at_target",
+  );
+  const taskGetCalls = fake.calls.filter((c) => c.route === "asana.task.get");
+  assert.equal(taskGetCalls.length, 2);
+  for (const call of taskGetCalls) {
+    assert.equal(call.query?.opt_fields, undefined);
+  }
+});
+
 test("asana uses a configured adminUserGid only when users/me is blocked", async () => {
   let calledMe = 0;
   const fake = makeFakeAsanaRouter();

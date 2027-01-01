@@ -56,6 +56,8 @@ GH4 adds the successor before removing the leaver. If only the first call worked
 
 ## AS1 project membership
 
+Discovery lists only the leaver's open tasks that belong to the configured project. If the list does not say which projects a task is in, discovery fails. The connected account comes from Asana's own answer; a configured admin ID stands in only when that read fails.
+
 AS1 takes `{ projectGid, userGid }`. Remove only that user from the configured private project. Workspace membership and access as a task collaborator are outside the check.
 
 Use `asana.project.get` (GET `/projects/{project_gid}`) to read the project ID, name, privacy setting, owner ID and all member IDs. Only a trusted read of the same project with `privacy_setting === "private"` and the user absent from the complete member list is `at_target`. A private project with the user present is `not_at_target`. A non-private project can never be closed. Failed, missing, mismatched or incomplete evidence gives no proof of removal, including a project 404. A successful removal response alone is never proof.
