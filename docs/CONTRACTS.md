@@ -126,3 +126,6 @@ The plan hash is SHA-256 of stable JSON containing case ID, version, sorted key 
 - If the interpreter version changes, a saved connector is shown as unapproved with a failed check.
 - Rows are separated by the `simulated` column. Fixture data stays in memory and is refused with `PROVIDER_MODE=live`.
 - Routes are checked before each scan and again by the router before each page.
+- When two scans of one version overlap, the result of the scan that began later is kept. The earlier one returns that saved result.
+- A route's fields are the sorted names in its reply. A changed field type, with the same names and permission, does not change `hash`. The interpreter still refuses values it cannot read.
+- `npx tsx test/core/connectors-postgres.ts` checks the lock on a disposable PostgreSQL 17 container. It needs Docker and is not part of `npm test`.
