@@ -56,7 +56,7 @@ export type ProduckMcpOptions = Readonly<{
   now?: () => number;
 }>;
 
-function extractEnvelope(raw: unknown, secrets: readonly string[]): z.infer<typeof mcpEnvelopeSchema> {
+export function extractEnvelope(raw: unknown, secrets: readonly string[]): z.infer<typeof mcpEnvelopeSchema> {
   const toolResult = mcpToolCallResultSchema.parse(raw);
   let candidate: unknown = toolResult.structuredContent;
   if (candidate === undefined) {
@@ -121,7 +121,7 @@ export function buildExecuteCode(input: ExecuteInput): string {
   return `async () => { return await produck.call(${JSON.stringify(payload)}); }`;
 }
 
-async function createSdkCaller(apiKey: string, url: string): Promise<McpToolCaller> {
+export async function createSdkCaller(apiKey: string, url: string): Promise<McpToolCaller> {
   const client = new Client({ name: "exitproof", version: "0.1.0" });
   const transport = new StreamableHTTPClientTransport(new URL(url), {
     requestInit: { headers: { Authorization: `Bearer ${apiKey}` } },
