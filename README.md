@@ -18,10 +18,13 @@ docker compose up --build
 
 Open [localhost:3000](http://localhost:3000) and follow these steps.
 
-1. Choose **Offboard someone**, then **Fill in sample people**, then **Find their access**.
-2. Choose **Delete** for the `old-laptop` deploy key. Leave `legacy-server` on **Keep**.
-3. Choose **Show final list**, then **Approve and remove access**.
-4. Check the report. Expect eight items marked `closed` and one marked `unknown`. The retained `legacy-server` key has no known creator, so the case finishes as `complete_with_gaps`.
+1. Choose **Use sample people**, then **Find their access**.
+2. Choose **Cut** for `old-laptop key` and **Keep** for `legacy-server key`. The plan is made for you.
+3. Hold **Hold to cut Sample Leaver off** for one second.
+4. Watch the run. Expect eight items closed and one unknown. The kept `legacy-server` key has no known creator, so the case finishes as `complete_with_gaps`.
+5. Open **See what’s left** for the evidence, or **Watch it again** to replay the saved events.
+
+The picture plays saved events in order, a little after they happened. It never shows a result before the database has it.
 
 Stop with `Ctrl+C`. **`docker compose down -v` deletes all saved demo cases.** Use it before starting the crash demo or when replacing old cases that used Asana workspace removal.
 
@@ -120,7 +123,7 @@ Never commit `.env` or paste keys into a chat.
 
 - One GitHub organization and repository, one Clerk instance and one private Asana project.
 - Checks exclude Asana workspace membership, access as a task collaborator, GitHub outside-collaborator access and copied data.
-- No bulk offboarding, HR triggers or other services.
+- No bulk offboarding or HR triggers. Exits cover GitHub, Clerk and Asana only.
 - Run the demo locally with test accounts and dummy data only.
 
 ## Team

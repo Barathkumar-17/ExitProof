@@ -1,17 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { primaryButton, secondaryButton } from "../src/web/ui/styles";
+import { StatePage } from "../src/web/ui/scene/state-page";
 
 export default function ErrorPage({ retry }: { retry: () => void }) {
   return (
-    <div role="alert" className="max-w-xl">
-      <h1>This page did not load</h1>
-      <p className="mt-3 text-muted">Something went wrong while opening it. Try again. If it keeps failing, ask the person who set up ExitProof to check it.</p>
-      <div className="mt-6 flex flex-wrap gap-3">
-        <button type="button" onClick={retry} className={primaryButton}>Try again</button>
-        <Link href="/" className={secondaryButton}>Go to Offboardings</Link>
-      </div>
-    </div>
+    <StatePage headline="This page got stuck" door={0.5} text="Nothing was changed by opening it. Try again. If it keeps failing, tell the person who set up ExitProof.">
+      <button type="button" onClick={retry} className="pill">Try again</button>
+      <Link href="/" className="pill soft">Start page</Link>
+    </StatePage>
   );
 }

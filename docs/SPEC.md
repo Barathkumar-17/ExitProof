@@ -75,7 +75,7 @@ A connector never writes to a service, starts a case or changes a verdict.
 3. Plan review, including account matches and key choices
 4. Run and report
 
-Use 1,120 px maximum width, 8 px spacing, Inter, neutral surfaces and one filled button per screen. Show status with an icon, word and colour. Support keyboard use, visible focus and WCAG 2.2 AA contrast. Rows become cards below 640 px. Cover loading, empty, partial failure, paused and stale states.
+A case is one picture that fills the window: a person in a doorway, tied to what they can still reach. Other pages use 1,152 px maximum width. Fonts are Winky Sans for headings and Atkinson Hyperlegible Next for text, both served by the app. One main action per screen. Show status with an icon, word and colour. Support keyboard use, visible focus and WCAG 2.2 AA contrast. Cover loading, empty, partial failure, paused and stale states.
 
 ## Not included
 

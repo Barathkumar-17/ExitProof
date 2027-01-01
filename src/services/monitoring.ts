@@ -27,6 +27,8 @@ export async function monitoring(db: Database): Promise<MonitorView> {
     const usage = await tx.query(`SELECT used FROM monitor_usage WHERE day=${utcDay}`);
     const rows = await tx.query(`SELECT m.case_id, m.minutes, m.paused, c.leaver->>'name' AS leaver,
       r.id, r.metadata->>'label' AS label, q.alert, q.last_checked,
+      (SELECT count(*)::int FROM resources g WHERE g.case_id=c.id AND g.metadata->>'archived' IS DISTINCT FROM 'true'
+        AND COALESCE((SELECT v.verdict FROM verifications v WHERE v.resource_id=g.id ORDER BY v.checked_at DESC, v.id DESC LIMIT 1),'unknown')<>'closed') AS gaps,
       greatest(q.due,d.until_at,CASE WHEN COALESCE((SELECT used FROM monitor_usage WHERE day=${utcDay}),0)>=${dailyBudget}
         THEN ((${utcDay}+1)::timestamp AT TIME ZONE 'UTC') END) AS due
       FROM monitor_settings m JOIN cases c ON c.id=m.case_id JOIN monitor_checks q ON q.case_id=c.id
@@ -37,7 +39,7 @@ export async function monitoring(db: Database): Promise<MonitorView> {
       const caseId = z.uuid().parse(row.case_id);
       const item: MonitorView["items"][number] = items.get(caseId) ?? {
         caseId, leaver: z.string().parse(row.leaver), minutes: z.int().parse(row.minutes),
-        paused: z.boolean().parse(row.paused), last: null, next: null, alerts: [],
+        paused: z.boolean().parse(row.paused), gaps: z.int().parse(row.gaps), last: null, next: null, alerts: [],
       };
       const last = iso(row.last_checked), next = iso(row.due);
       if (last && (!item.last || item.last < last)) item.last = last;
