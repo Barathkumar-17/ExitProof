@@ -186,7 +186,7 @@ Single calls have passed against our own test accounts ([probe results](docs/PRO
 | Asana | Read the private project and find the leaver. A task update returned `200`, but the new name was not confirmed. | Remove a project member |
 
 > [!IMPORTANT]
-> **No full case has run from start to report against real services.** Six Produck GitHub routes blocked it during testing. They were fixed and retested later on 1 January, but the case has not been run. The connector feature has not read a real service: GitHub, Clerk and Asana offer no route it can use yet.
+> **No full case has run from start to report against real services.** Six Produck GitHub routes blocked it during testing. They were fixed and retested later on 1 January, and no completed live run is recorded. The connector feature has not read a real service: GitHub, Clerk and Asana offer no route it can use yet.
 
 ## Development
 

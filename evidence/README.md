@@ -51,6 +51,8 @@ The Produck account used for the live checks, with GitHub, Asana and a Clerk tes
 
 ## 02 Verified build trace
 
+The organisers told teams on the hosted MCP router that their Produck MCP calls and workflows are what is looked at for build trace and reuse, where applicable. ExitProof is such a team. The calls are made by [the router](../src/router/produck-mcp.ts), and what ran live is in [the probe results](../docs/PROBE-RESULTS.md) and [live notes](live/README.md). The items below are from the official event page.
+
 > A paired harness and passing produck check runs.
 
 **Not yet recorded.** The repository has no `produck check` output and no record of a paired harness.
