@@ -32,9 +32,12 @@ Verified on upgrade/4-faults. All 284 tests and build passed. Normal checks incl
 
 Verified on upgrade/5-replacement. 294 tests and build passed. Replace is available during review in database mode. GET and POST /api/cases/{id}/replacement persist a separate case-bound approval, supersede an offboarding draft and block competing plans. Only single-line Ed25519 public keys are accepted. Comments are discarded. Permission defaults to read-only. Every recovery lists keys before changing anything. A human confirms the deployment before old-key removal. Rollback separately authorizes removal of the exact acknowledged new ID only. An uncertain add can be recognized by its unique title, key and permissions but cannot be rolled back without its creation receipt. Use Check to resume after interruption. Rediscover after success. Tests cover simulated persistence, loss of replies and rollback of the local transaction after provider effects, never live GitHub.
 
+## 6. Continuous monitoring
+
+Verified on upgrade/6-monitoring. 300 tests and build passed. An idle worker leases rechecks after a closed verification, including a new verification on legacy cases. The first check is spread across the second half of the interval. A shared 500-read UTC daily budget and provider cooldowns gate polling. The monitoring dashboard shows returned or unknown results and supports rescheduling and pausing. Starting a follow-up copies contact details only and requires fresh discovery and approval. No automatic removal. Simulated tests cover concurrent claims, stale leases, rate limits, failed reads and returning access. Live scheduling and browser interaction untested.
+
 ## Remaining sequence
 
-6. Continuous monitoring
 7. Signed evidence
 8. AI connector builder
 

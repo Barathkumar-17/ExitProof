@@ -35,6 +35,7 @@ export function ReportScreen({ view, busy, onVerify }: Props) {
       <ReportBody report={report} successor={view.successor.name} busy={busy} onVerify={onVerify}
         recordActions={<button type="button" className={`${secondaryButton} print:hidden`} onClick={() => window.print()}>Print or save as PDF</button>}
         keptKeyIds={view.plan ? keyItems(view).filter((k) => !view.plan!.selectedKeyIds.includes(k.id)).map((k) => k.id) : []} />
+      <a className={`${secondaryButton} print:hidden`} href={`/monitoring#case-${encodeURIComponent(view.id)}`}>Monitor this case</a>
       {view.plan?.simulation && (stalePrediction(view.plan)
         ? <p role="status">The saved simulation is out of date. Use the verified report above.</p>
         : <SimulationResults simulation={view.plan.simulation} report={report} />)}
