@@ -45,6 +45,12 @@ Both are from the real app with simulated services.
 - [Start screen: name who is leaving and who takes over](../docs/images/start.png)
 - [Finished case: everything closed except one kept deploy key, marked unconfirmed](../docs/images/proof.png)
 
+### Produck connections
+
+The Produck account used for the live checks, with GitHub, Asana and a Clerk test instance connected. It shows that the connections exist. It does not show any call, run or build trace.
+
+![Produck connections page showing GitHub, Asana and a Clerk test instance connected](screenshots/produck-connections.png)
+
 ## 02 Verified build trace
 
 > A paired harness and passing produck check runs.
