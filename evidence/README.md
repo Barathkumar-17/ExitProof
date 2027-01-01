@@ -53,15 +53,19 @@ The Produck account used for the live checks, with GitHub, Asana and a Clerk tes
 
 > A paired harness and passing produck check runs.
 
-**Not yet recorded.** The repository has no `produck check` output and no record of a paired harness.
+The organisers confirmed that teams using Produck's hosted MCP router are judged on their Produck MCP calls and workflows where applicable.
 
-Related, but not a substitute: [the probe results](../docs/PROBE-RESULTS.md) record single Produck calls against our own test accounts, including which live calls passed and which were not tested.
+- **MCP call trace recorded:** [evidence/live/produck-calls.md](live/produck-calls.md) lists all recorded Produck REST `/api/v1/search`, REST `/api/v1/call`, MCP `search`, and MCP `execute` calls (route, channel, read/write, pass/fail, time/latency), describes the Find → Approve → Cut → Prove workflow, and notes the credits observed (`5` used out of `500` as of `15:16 IST`, final balance after the `18:36–18:50 IST` run not yet re-checked).
+- **`/find-workflow` and `produck check`:** **plugin not installed, not run.** The marketplace plugin entry (`produck@produck 0.2.0-932.1`) was registered via `npx`, but neither the `claude` CLI nor `~/.produck/bin/produck` is installed or paired on this machine.
+- **Produck dashboard call history screenshot:** pending capture by Bowsi (with keys and emails hidden).
+
+Related: [probe results](../docs/PROBE-RESULTS.md) and [live notes](live/README.md).
 
 ## 03 Reuse lift
 
 > A cold run against a Produck replay: pass rate, turns and time.
 
-**Not yet recorded.** There is no cold run against a Produck replay, so there is no pass rate, turn count or time to report. The test timings above are not a measure of reuse.
+**Not recorded.** The Produck plugin is not installed or paired on this machine (no `claude` CLI and no `~/.produck/bin/produck`), so Produck cannot save or load a workflow here. No cold run or replay timing was run, and no numbers were estimated.
 
 ## Submission requirements
 
