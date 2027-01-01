@@ -132,4 +132,5 @@ test("an unknown case is not found", async () => {
   const empty = await service.create({ leaver, successor }, options());
   assert.deepEqual(await timeline(empty.id), []);
   await assert.rejects(timeline("case-1"), { code: "NOT_FOUND" });
+  await assert.rejects(timeline("37e31732-8077-4ee6-be28-a24f696a6aa5"), { code: "NOT_FOUND" });
 });

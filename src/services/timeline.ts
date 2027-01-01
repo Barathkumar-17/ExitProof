@@ -35,6 +35,8 @@ export function momentsFrom(rows: z.infer<typeof row>[], stepIds: Set<string>): 
 
 export async function readTimeline(db: SqlClient, caseId: string): Promise<Moment[]> {
   if (!z.uuid().safeParse(caseId).success) throw new AppError("NOT_FOUND", "Case not found.");
+  const found = await db.query("SELECT 1 FROM cases WHERE id = $1", [caseId]);
+  if (!found.rows.length) throw new AppError("NOT_FOUND", "Case not found.");
   const steps = await db.query(`SELECT s.id FROM steps s JOIN plans p ON p.id = s.plan_id
     WHERE p.case_id = $1 AND p.superseded_at IS NULL`, [caseId]);
   const events = await db.query(`SELECT type, ${utc("at")} AS at, details FROM (
