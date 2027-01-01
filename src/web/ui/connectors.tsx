@@ -20,6 +20,14 @@ export function serviceFrom(typed: string): string | null {
   return serviceSchema.safeParse(typed.trim().toLowerCase().replace(/\s+/g, "-")).data ?? null;
 }
 
+export function ConnectorsUnavailable({ retry }: { retry?: ReactNode }) {
+  return (
+    <StatePage headline="Not connected yet" text="Adding services will be available once the connector API is connected. GitHub, Clerk and Asana exits are available.">
+      {retry}<Link className="pill soft" href="/">Start an exit</Link>
+    </StatePage>
+  );
+}
+
 export function Connectors() {
   const [data, setData] = useState<ConnectorList>();
   const [trouble, setTrouble] = useState<Trouble>();
@@ -61,11 +69,7 @@ export function Connectors() {
   }
 
   const retry = <button type="button" className="pill" onClick={() => void load()}>Try again</button>;
-  if (trouble === "missing") return (
-    <StatePage headline="Not connected yet" text="This ExitProof cannot add services yet. Exits with GitHub, Clerk and Asana do not need it.">
-      {retry}<Link className="pill soft" href="/">Start an exit</Link>
-    </StatePage>
-  );
+  if (trouble === "missing") return <ConnectorsUnavailable retry={retry} />;
   if (trouble) return <StatePage headline="Could not load your services" text={trouble.message}>{retry}</StatePage>;
   if (!data) return <StatePage busy headline="Looking for your services" />;
   return (
