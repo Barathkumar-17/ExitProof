@@ -1,3 +1,4 @@
+import { enroll } from "./monitoring";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Verdict } from "../core/api";
@@ -82,6 +83,7 @@ export async function runVerification(
         return;
       }
       for (const result of results) {
+        await enroll(tx, job.caseId, result.id, result.verdict);
         await tx.query(`INSERT INTO verifications(id, resource_id, verdict, reason, evidence)
           VALUES ($1, $2, $3, $4, $5)`,
         [randomUUID(), result.id, result.verdict, result.reason, result.evidence]);

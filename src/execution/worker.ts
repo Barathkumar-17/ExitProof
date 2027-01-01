@@ -10,6 +10,7 @@ import { runVerification } from "../services/verifier";
 import { withFault, type Fault } from "../simulator/faults";
 import { StepExecutor } from "./executor";
 import { Backoff } from "./retry";
+import { checkDue } from "./monitor";
 import { simulatedCase } from "./world";
 
 type Options = {
@@ -94,7 +95,7 @@ export class Worker {
       return true;
     }
     const step = await this.store.claimStep();
-    if (!step) return false;
+    if (!step) return checkDue(this.db, this.options.mode);
     const adapters = await this.adapters(step.caseId, false, step).catch(() => null);
     if (!adapters) {
       await this.store.move(step, "paused", { reason: "cannot_verify" });
