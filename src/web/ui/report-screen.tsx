@@ -2,14 +2,15 @@
 import { useEffect, useState } from "react";
 import type { CaseView, ReportView } from "../../core/api";
 import { ReportBody } from "./report-body";
+import { EvidenceDownload, type ExportMode } from "./evidence-download";
 import { SimulationResults, stalePrediction } from "./simulation";
 import { secondaryButton } from "./styles";
 import { client } from "./use-case";
 import { keyItems } from "../view";
 
-type Props = { view: CaseView; busy: boolean; onVerify: () => void };
+type Props = { view: CaseView; exportMode: ExportMode; busy: boolean; onVerify: () => void };
 
-export function ReportScreen({ view, busy, onVerify }: Props) {
+export function ReportScreen({ view, exportMode, busy, onVerify }: Props) {
   const [report, setReport] = useState<ReportView | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -35,6 +36,7 @@ export function ReportScreen({ view, busy, onVerify }: Props) {
       <ReportBody report={report} successor={view.successor.name} busy={busy} onVerify={onVerify}
         recordActions={<button type="button" className={`${secondaryButton} print:hidden`} onClick={() => window.print()}>Print or save as PDF</button>}
         keptKeyIds={view.plan ? keyItems(view).filter((k) => !view.plan!.selectedKeyIds.includes(k.id)).map((k) => k.id) : []} />
+      <EvidenceDownload caseId={view.id} mode={exportMode} />
       <a className={`${secondaryButton} print:hidden`} href={`/monitoring#case-${encodeURIComponent(view.id)}`}>Monitor this case</a>
       {view.plan?.simulation && (stalePrediction(view.plan)
         ? <p role="status">The saved simulation is out of date. Use the verified report above.</p>

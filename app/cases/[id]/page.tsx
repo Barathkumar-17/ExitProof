@@ -18,5 +18,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
     if (error instanceof AppError && error.code === "NOT_FOUND") notFound();
     throw error;
   }
-  return <CaseScreen key={view.id} initial={view} />;
+  const exportMode = process.env.DATA_MODE !== "database" ? "fixture"
+    : process.env.EVIDENCE_SIGNING_KEY?.trim() ? "signed" : "unsigned";
+  return <CaseScreen key={view.id} initial={view} exportMode={exportMode} />;
 }
