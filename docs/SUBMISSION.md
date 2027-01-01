@@ -35,7 +35,7 @@ In live mode, every GitHub, Clerk and Asana call goes through Produck's hosted M
 
 **Passed live on our test accounts:** reading the GitHub repository, membership and deploy keys; finding, banning, checking and unbanning a Clerk user; reading the private Asana project; and in the live case, deleting the old deploy key, banning the Clerk user and removing the Asana project member.
 
-**First full live case:** approved at 18:36 IST on 1 January. The deploy key deletion, Clerk ban and Asana project removal were each confirmed by a separate read. GitHub refused the organization removal with `403` (missing permission), so the case paused and the issue handover correctly waited. The Asana task handover failed after unclear reads, caused by a read bug we then fixed. The case is not complete and no final verdicts were issued. Details: [live notes](../evidence/live/README.md).
+**First full live case:** approved at 18:36 IST on 1 January. The deploy key deletion, Clerk ban and Asana project removal were each confirmed by a separate read. GitHub refused the organization removal with `403`, because Produck's default GitHub connection does not request the `admin:org` permission, so the case paused and the issue handover correctly waited. The Asana task handover failed after unclear reads, caused by a read bug we then fixed. The case is not complete and no final verdicts were issued. Details: [live notes](../evidence/live/README.md).
 
 **Still not proven live:** removing a GitHub member, reassigning issues, reassigning Asana tasks through ExitProof, and a final verified report.
 
