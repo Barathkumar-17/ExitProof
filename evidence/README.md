@@ -2,7 +2,7 @@
 
 This folder maps the [judging criteria](https://hack.produck.dev/quack) to what the repository can show today. Anything we have not recorded says **not yet recorded**.
 
-All runs here used **simulated services**. They do not show behavior against live GitHub, Clerk or Asana. A full live case has not been run.
+Most runs here used **simulated services**. They do not show behavior against live GitHub, Clerk or Asana. **A full live case has not been run yet**, though the [live old deploy-key test passed](live/README.md) on 1 January 2027 (the same key still cloned the private repo after its creator was removed from the GitHub org and received `404`).
 
 ## 01 Product quality
 
