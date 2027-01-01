@@ -17,7 +17,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <AppHeader
         sampleData={process.env.DATA_MODE === "fixture"}
         liveServices={process.env.PROVIDER_MODE === "live"}
-        account={clerk ? <UserButton /> : <span className="hidden sm:inline">Local admin</span>}
+        account={clerk ? <UserButton /> : <span className="hidden sm:inline">{process.env.AUTH_MODE === "demo" ? "Public demo" : "Local admin"}</span>}
       />
       <main id="main">{children}</main>
     </>

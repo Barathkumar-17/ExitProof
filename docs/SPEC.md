@@ -81,6 +81,10 @@ A case is one picture that fills the window: a person in a doorway, tied to what
 
 Bulk offboarding, HR triggers, outside-collaborator removal, other services, real employee data and a required public deployment.
 
+## Public demo
+
+`AUTH_MODE=demo` opens a hosted copy to anyone, with simulated services only. It stores only the sample people and accepts no uploads. See [DEPLOY.md](DEPLOY.md).
+
 ## Test people
 
 - Live testing uses two team members' test accounts, one as the admin and successor and one as the leaver, each with their agreement.
