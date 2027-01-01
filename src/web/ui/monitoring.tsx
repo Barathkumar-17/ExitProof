@@ -136,7 +136,7 @@ function Person({ item, state, enabled, busy, save, now }: { item: Watched; stat
   const nextCheck = !enabled ? "off" : paused ? "paused" : `${formatTime(next)}${isLate(item, now) ? " (late)" : ""}`;
   return (
     <section id={`case-${caseId}`} tabIndex={-1} aria-labelledby={`name-${caseId}`}
-      className="grid scroll-my-32 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-5 gap-y-3 p-5 [overflow-wrap:anywhere] sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-8 sm:px-8 sm:py-6">
+      className="grid scroll-my-32 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-5 gap-y-3 p-5 [overflow-wrap:anywhere] sm:gap-x-8 sm:px-8 sm:py-6 md:grid-cols-[auto_minmax(0,1fr)_auto]">
       <div className="door col-auto row-auto m-0 h-24 self-start sm:h-28">
         <Doorway />
         {state !== "shut" && <div className="who"><Leaver face={faceFor(leaver)} mood="serious" eyes={null} /></div>}
@@ -147,7 +147,7 @@ function Person({ item, state, enabled, busy, save, now }: { item: Watched; stat
         <p className={`font-bold ${colour}`}>{words}</p>
         <p className="mt-1 text-base text-muted">Last check: {formatTime(last)}<span className="block">Next check: {nextCheck}</span></p>
       </div>
-      <div className="col-span-2 space-y-4 empty:hidden sm:order-last sm:col-start-2">
+      <div className="col-span-2 space-y-4 empty:hidden md:order-last md:col-start-2">
         {alerts.length > 0 && <ul className="space-y-1">
           {[...alerts].sort((a, b) => a.status.localeCompare(b.status)).map(({ itemId, label, status, time }) => (
             <li key={itemId}><strong>{label}</strong> <span className={status === "returned" ? "text-open" : "text-unknown"}>{status === "returned" ? "is open again" : "couldn’t be read"}</span>, {formatTime(time)}</li>
@@ -172,15 +172,15 @@ function ScheduleForm({ item: { caseId, leaver, minutes, paused }, busy, save }:
   const value = picked ?? minutes, choices = [...new Set([...usual, minutes])].sort((a, b) => a - b);
   const quiet = `${textLink} min-h-11 px-1 aria-disabled:opacity-60`;
   return (
-    <form className="col-span-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-base sm:col-span-1 sm:max-w-64 sm:justify-end" aria-label={`Schedule for ${leaver}`} onSubmit={(event) => {
+    <form className="col-span-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-base md:col-span-1 md:flex-nowrap md:justify-end" aria-label={`Schedule for ${leaver}`} onSubmit={(event) => {
       event.preventDefault();
       if (busy) return;
       // The button goes away once saved, so keyboard focus stays in the row.
       select.current?.focus();
       save({ caseId, paused, minutes: value });
     }}>
-      <label>Check every{" "}
-        <select ref={select} name="minutes" value={value} onChange={(event) => setPicked(Number(event.target.value))} className="min-h-11 rounded-full bg-info-soft px-4 font-bold">
+      <label className="flex items-center gap-2 whitespace-nowrap">Check every
+        <select ref={select} name="minutes" value={value} onChange={(event) => setPicked(Number(event.target.value))} className="min-h-11 rounded-full bg-info-soft pl-4 font-bold">
           {choices.map((n) => <option key={n} value={n}>{everyText(n)}</option>)}
         </select>
       </label>

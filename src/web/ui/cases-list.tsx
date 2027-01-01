@@ -33,18 +33,18 @@ function gapsText({ status, openGaps, lastCheckedAt }: CaseSummary): string | nu
 function Row({ item }: { item: CaseSummary }) {
   const gaps = gapsText(item);
   return (
-    <li className="relative grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-5 gap-y-2 rounded-3xl bg-surface px-5 py-4 [overflow-wrap:anywhere] sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] sm:px-6">
+    <li className="relative grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-5 gap-y-2 rounded-3xl bg-surface px-5 py-4 [overflow-wrap:anywhere] sm:px-6 md:grid-cols-[auto_minmax(0,1fr)_minmax(0,18rem)_13rem]">
       <Head name={item.leaverName} className="w-12" />
       <div>
         <h3 className="text-xl">{item.leaverName}</h3>
         <p className="text-base text-muted">{example(item.id) ?? `Started ${formatTime(item.createdAt)}`}</p>
       </div>
-      <div className="col-start-2 sm:col-start-3">
+      <div className="col-start-2 md:col-start-3">
         <StatusBadge status={caseStatusStyles[item.status]} />
         {gaps && <p className="mt-1 text-base text-muted">{gaps}</p>}
       </div>
       {/* The link covers the whole row, so there is one target and one focus outline. */}
-      <Link href={`/cases/${encodeURIComponent(item.id)}`} className={`${textLink} col-start-2 after:absolute after:inset-0 after:rounded-3xl hover:after:bg-ink/5 focus-visible:outline-none focus-visible:after:outline-4 focus-visible:after:outline-offset-2 focus-visible:after:outline-[#2f4fe0] sm:col-start-4`}>
+      <Link href={`/cases/${encodeURIComponent(item.id)}`} className={`${textLink} col-start-2 after:absolute after:inset-0 after:rounded-3xl hover:after:bg-ink/5 focus-visible:outline-none focus-visible:after:outline-4 focus-visible:after:outline-offset-2 focus-visible:after:outline-[#2f4fe0] md:col-start-4 md:justify-self-end`}>
         {nextStepLabels[item.status]}<span className="sr-only"> for {item.leaverName}</span>
       </Link>
     </li>

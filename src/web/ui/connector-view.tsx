@@ -56,7 +56,7 @@ export function ConnectorView({ connector }: { connector: Connector }) {
           <p className="mt-1">Fixed tests on made-up replies. AI does not mark its own work.</p>
           <ul className="mt-3 space-y-2">{tests.map((test, n) => (
             <li key={n} className="flex items-start justify-between gap-4">
-              <span>{test.name}</span><strong className={test.passed ? "" : "text-open"}>{test.passed ? "Passed" : "Failed"}</strong>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{test.name}</span><strong className={`shrink-0 ${test.passed ? "" : "text-open"}`}>{test.passed ? "Passed" : "Failed"}</strong>
             </li>
           ))}</ul>
         </section>
