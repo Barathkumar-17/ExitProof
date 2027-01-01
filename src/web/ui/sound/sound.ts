@@ -48,18 +48,18 @@ class Player {
       this.next = this.context.currentTime + 1.2;
       this.timer = setInterval(this.fill, 200);
     }
-    void this.context.resume();
+    void this.context.resume().catch(() => { /* Let a later gesture retry audio. */ });
   };
   hide = (): void => { if (document.hidden) void this.context?.suspend(); else if (this.context) this.start(); };
   stop(): void { clearInterval(this.timer); this.ambience?.stop(); this.ambience = null; void this.context?.close(); this.context = null; this.instrument = null; }
 
   show(scene: Room | null): void { this.scene = scene; this.ambience?.set(scene ?? room); }
-  play(sound: (instrument: Instrument) => void): void { if (this.on && this.instrument && this.context?.state === "running") sound(this.instrument); }
+  play(sound: (instrument: Instrument) => void): void { if (this.on && this.instrument && !document.hidden && this.context?.state === "running") sound(this.instrument); }
 
   /** Keeps the next half second of background ready. */
   private fill = (): void => {
     const { context, instrument } = this;
-    if (!context || !instrument || context.state !== "running") return;
+    if (!context || !instrument || !this.on || document.hidden || context.state !== "running") return;
     if (this.next < context.currentTime) this.next = context.currentTime + 0.05;
     for (; this.next < context.currentTime + 0.5; this.next += BEAT) {
       for (const { frequency, level, late } of beat(this.scene ?? { ...room, strings: idle }, this.count, this.random)) instrument.background(frequency, level, this.next + late);

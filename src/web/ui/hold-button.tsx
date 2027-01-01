@@ -8,6 +8,7 @@ type Props = { label: string; small?: boolean; disabled?: boolean; onHolding?: (
 export function HoldButton({ label, small = false, disabled = false, onHolding, onDone }: Props) {
   const [state, setState] = useState<"rest" | "holding" | "short" | "confirm">("rest");
   const [width, setWidth] = useState<number>();
+  const button = useRef<HTMLButtonElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined), down = useRef(false), released = useRef(0);
 
   const release = useCallback(() => {
@@ -24,18 +25,32 @@ export function HoldButton({ label, small = false, disabled = false, onHolding, 
     clearTimeout(timer.current);
     setState("holding");
     onHolding?.(true);
-    timer.current = setTimeout(() => { down.current = false; released.current = Date.now(); setState("rest"); onHolding?.(false); onDone(); }, HOLD_MS);
+    timer.current = setTimeout(() => {
+      if (!down.current) return;
+      if (!button.current || button.current.disabled || document.hidden) { release(); return; }
+      down.current = false;
+      released.current = Date.now();
+      setState("rest");
+      onHolding?.(false);
+      onDone();
+    }, HOLD_MS);
   }
+  useEffect(() => { if (disabled) release(); }, [disabled, release]);
   useEffect(() => {
     const hidden = () => { if (document.hidden) release(); };
     window.addEventListener("blur", release);
     document.addEventListener("visibilitychange", hidden);
-    return () => { clearTimeout(timer.current); window.removeEventListener("blur", release); document.removeEventListener("visibilitychange", hidden); };
-  }, [release]);
+    return () => {
+      clearTimeout(timer.current);
+      if (down.current) { down.current = false; onHolding?.(false); }
+      window.removeEventListener("blur", release);
+      document.removeEventListener("visibilitychange", hidden);
+    };
+  }, [onHolding, release]);
 
   const text = state === "holding" ? "Keep holding" : state === "short" ? "Hold it down" : state === "confirm" ? `Press again. ${label}` : label;
   return (
-    <button type="button" className={`pill hold ${small ? "small" : ""}`} disabled={disabled} style={{ minWidth: width }} data-holding={state === "holding" || undefined}
+    <button ref={button} type="button" className={`pill hold ${small ? "small" : ""}`} disabled={disabled} style={{ minWidth: width }} data-holding={state === "holding" || undefined}
       onPointerDown={(e: PointerEvent<HTMLButtonElement>) => {
         if (e.button !== 0) return;
         // Touch keeps sending events here after the finger slides off. Letting go makes sliding off cancel.
@@ -44,6 +59,10 @@ export function HoldButton({ label, small = false, disabled = false, onHolding, 
         setWidth(e.currentTarget.offsetWidth);
         press();
       }} onPointerUp={release} onPointerLeave={release} onPointerCancel={release} onBlur={release}
+      onPointerMove={(e) => {
+        const { left, right, top, bottom } = e.currentTarget.getBoundingClientRect();
+        if (e.clientX < left || e.clientX >= right || e.clientY < top || e.clientY >= bottom) release();
+      }}
       onContextMenu={(e) => e.preventDefault()}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (!e.repeat) press(); } }} onKeyUp={release}
       onClick={(e) => {

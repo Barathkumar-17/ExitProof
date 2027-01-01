@@ -12,6 +12,8 @@ export function SoundButton() {
     document.addEventListener("visibilitychange", player.hide);
     // Every control that has no sound of its own.
     const press = (event: MouseEvent) => {
+      // A first touch may only grant audio activation when its click is dispatched.
+      player.start();
       const control = event.target instanceof Element ? event.target.closest("button, a, summary") : null;
       if (control && !control.closest(".choice, .hold, [aria-disabled='true']")) player.play((i) => i.press());
     };
