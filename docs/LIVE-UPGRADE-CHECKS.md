@@ -36,7 +36,7 @@ No new Clerk or Asana routes were added to `src/router/allowlist.ts`.
 
 ## Future human-approved live check checklist
 
-Run only after team sign-off, on disposable test resources, outside CI, with Bowsi approving each write explicitly:
+Run only after team sign-off, on disposable test resources, outside CI, with a person approving each write explicitly:
 
 1. **Read-only inventory check (Upgrades 1–2):** Confirm `github.repo.list`, `github.outside.list`, `github.member.list`, `github.invitation.list`, `github.key.list`, `clerk.user.list`, and `asana.project.get` return `200` without truncation and match the test workspace state.
 2. **Scheduled monitoring check (Upgrade 6):** Run one read-only cycle via `liveMonitor` against the test org/project/instance; confirm zero writes and correct `429` backoff handling if rate-limited.

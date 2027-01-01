@@ -55,8 +55,6 @@ The organisers told teams on the hosted MCP router that their Produck MCP calls 
 
 > A paired harness and passing produck check runs.
 
-The organisers confirmed that teams using Produck's hosted MCP router are judged on their Produck MCP calls and workflows where applicable.
-
 - **MCP call trace recorded:** [evidence/live/produck-calls.md](live/produck-calls.md) lists all recorded Produck REST `/api/v1/search`, REST `/api/v1/call`, MCP `search`, and MCP `execute` calls (route, channel, read/write, pass/fail, time/latency), describes the Find → Approve → Cut → Prove workflow, and records **`10` credits used total** (`500` → `495` at `15:16 IST` → **`490 credits left`** at `19:04 IST`).
 - **`/find-workflow` and `produck check`:** **plugin not installed, not run.** The marketplace plugin entry (`produck@produck 0.2.0-932.1`) was registered via `npx`, but neither the `claude` CLI nor `~/.produck/bin/produck` is installed or paired on this machine.
 - **Produck dashboard call history screenshot:** pending capture by Bowsi (with keys and emails hidden).

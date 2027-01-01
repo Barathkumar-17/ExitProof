@@ -22,7 +22,7 @@ This file and `docs/CONTRACTS.md` are the source of truth for the build. If the 
 | GH4 | Reassign an open issue or pull request | GitHub |
 | CL1 | Ban the user and revoke sessions | Clerk |
 | AS1 | Remove the leaver from one private project | Asana |
-| AS2 | Reassign an open task | Asana |
+| AS2 | Reassign an open task in the configured project | Asana |
 
 ## Planner rules
 
