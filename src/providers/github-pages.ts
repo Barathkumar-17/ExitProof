@@ -6,10 +6,13 @@ type ListRequest = Pick<RouterRequest, "pathParams" | "query"> & {
   route: "github.member.list" | "github.invitation.list" | "github.key.list" | "github.issue.list"
     | "github.repo.list" | "github.outside.list";
 };
-const wrappers = {
-  "github.member.list": "members", "github.invitation.list": "invitations",
-  "github.key.list": "deploy_keys", "github.issue.list": "issues",
-  "github.repo.list": "repositories", "github.outside.list": "outside_collaborators",
+const wrappers: Record<ListRequest["route"], readonly string[]> = {
+  "github.member.list": ["members"],
+  "github.invitation.list": ["invitations", "details"],
+  "github.key.list": ["deploy_keys"],
+  "github.issue.list": ["issues"],
+  "github.repo.list": ["repositories", "details"],
+  "github.outside.list": ["outside_collaborators", "collaborators"],
 };
 const envelope = z.looseObject({
   truncated: z.literal(false).optional(), body_truncated: z.literal(false).optional(),
@@ -56,9 +59,9 @@ export async function githubPages<T>(
       const parsed = envelope.safeParse(rows);
       if (!parsed.success) invalid();
       const data = parsed.data;
-      const key = wrappers[request.route];
-      if (key in data && "data" in data) invalid();
-      rows = key in data ? data[key] : data.data;
+      const present = [...wrappers[request.route], "data"].filter((key) => Object.hasOwn(data, key));
+      if (present.length !== 1) invalid();
+      rows = data[present[0]!];
       if (data.total_count !== undefined) {
         if (total !== undefined && total !== data.total_count) invalid();
         total = data.total_count;
