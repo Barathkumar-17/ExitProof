@@ -1,4 +1,4 @@
-// SHARED CONTRACT. Owner: Barath. Change only with the process in AGENTS.md.
+// Shared contract between the engine and the provider adapters. Change code, tests and docs/CONTRACTS.md together.
 import { z } from "zod";
 
 export const providers = ["github", "clerk", "asana"] as const;

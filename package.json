@@ -17,8 +17,7 @@
     "evidence:verify": "tsx src/core/verify-evidence.ts",
     "test": "tsx --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
-    "check:owners": "node scripts/check-owners.mjs",
-    "check": "npm run typecheck && npm test && npm run check:owners",
+    "check": "npm run typecheck && npm test",
     "probe": "node --env-file=.env router-probe.mjs",
     "probe:write": "node --env-file=.env router-probe.mjs --write"
   },

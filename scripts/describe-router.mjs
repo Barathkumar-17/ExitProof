@@ -1,4 +1,4 @@
-// Saves Produck's public tool descriptions for the P3 agent. Makes no service calls.
+// Saves Produck's public tool descriptions. Makes no service calls.
 //   node --env-file=../exitproof-live.env scripts/describe-router.mjs
 import { writeFileSync } from "node:fs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";

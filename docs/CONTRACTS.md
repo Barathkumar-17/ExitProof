@@ -1,19 +1,19 @@
-# How the three parts connect
+# How the parts connect
 
 The TypeScript files are exact. This page explains the behaviour they cannot show.
 
 ```text
-Navin: screens and API  ->  CaseService  <-  Barath: database service
-Barath: worker          ->  ProviderAdapter  <-  Bowsi: live adapters
-Bowsi: live adapters    ->  Produck  ->  GitHub, Clerk and Asana
+Screens and API  ->  CaseService      <-  Database service
+Worker           ->  ProviderAdapter  <-  Live adapters
+Live adapters    ->  Produck          ->  GitHub, Clerk and Asana
 ```
 
-| Contract | Provided by | Used by | Works today through |
-| --- | --- | --- | --- |
-| `CaseService` in `src/core/api.ts` | Barath, B5 | Navin | `FixtureCaseService` |
-| `ProviderAdapter` in `src/core/contracts.ts` | Bowsi, P4 to P6 | Barath | `createSimulatedAdapters()` |
-| `createLiveAdapters()` in `src/providers/index.ts` | Bowsi | Barath | A clear "not ready" error |
-| Database tables in `src/db/schema.sql` | Barath | Barath only | Recovery tests |
+| Contract | Provided by | Used by |
+| --- | --- | --- |
+| `CaseService` in `src/core/api.ts` | `src/services/` | Screens and API |
+| `ProviderAdapter` in `src/core/contracts.ts` | `src/providers/` and `src/simulator/` | Worker and verifier |
+| `createLiveAdapters()` in `src/providers/index.ts` | `src/providers/` | Worker |
+| Database tables in `src/db/schema.sql` | `src/db/` | Services and worker |
 
 ## Modes
 
