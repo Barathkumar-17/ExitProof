@@ -18,7 +18,7 @@ Bowsi owns this file. Do not paste keys, emails or full responses.
 | Assignees after removal | **Cleared / unassigned** (1 Jan 2027, `14:43 IST`) | Checked on the GitHub website after org removal: test issues `#1` and `#2` were unassigned (Produck issue routes remain blocked). |
 | MCP `execute` example works | Passing (3/3, `admin=true`) | `scripts/describe-router.mjs` succeeded and saved `docs/PRODUCK-TOOLS.md`. `scripts/live-check.ts` exits `0` with `admin=true` and `1` discovered leaver item on **all 3 services** (GitHub, Clerk, Asana) through MCP `execute`. |
 | Status and `Retry-After` are visible | Confirmed (REST envelope) | REST `/api/v1/call` wraps provider responses in HTTP `200` with `{ route_id, status, headers, body, body_truncated, validation_warnings, latency_ms }`. `Retry-After` header propagation not yet triggered by a `429`. |
-| Credits used per search and call | Not measured | Starting balance observed in UI: `500` credits. Check final balance after live tests complete. |
+| Credits used per search and call | `5` used so far (`495` left) | Starting balance observed in UI: `500` credits. Produck Connections screenshot at `15:16 IST` (1 Jan 2027) showed `495 credits left` after probes, read checks, and Part 2. Re-check after any full live case. |
 
 ## Produck response fields observed
 
