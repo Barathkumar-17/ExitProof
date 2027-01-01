@@ -146,27 +146,33 @@ export function createAsanaAdapter(router: RouterClient, config: AsanaAdapterCon
     throw new ProviderReadError("asana", "unavailable");
   }
 
+  async function askWhoAmI(): Promise<{ gid: string; label: string }> {
+    const res = await router.call({ route: "asana.user.get", pathParams: { user_gid: "me" }, query: { opt_fields: "gid,name,email" } });
+    if (res.status < 200 || res.status >= 300) throw mapReadFailureToProviderError("asana", res);
+    if (res.truncated) throw new ProviderReadError("asana", "unavailable");
+    const me = dataEnvelope(asanaUserSchema).safeParse(res.data);
+    if (!me.success) throw new ProviderReadError("asana", "unavailable");
+    return { gid: me.data.data.gid, label: me.data.data.name || me.data.data.email || me.data.data.gid };
+  }
+
+  /** The service's own answer wins. The configured ID stands in only when that read is blocked. */
+  async function connectedAccount(): Promise<{ gid: string; label: string }> {
+    const configured = config.adminUserGid?.trim();
+    try {
+      return await askWhoAmI();
+    } catch (error) {
+      if (!configured) throw error;
+      return { gid: configured, label: configured };
+    }
+  }
+
   return {
     provider: "asana",
 
     async checkConnection(): Promise<ConnectionCheck> {
-      let connectedGid = config.adminUserGid?.trim() || "";
-      let connectedLabel = connectedGid;
-      if (!connectedGid) {
-        const meRes = await router.call({
-          route: "asana.user.get",
-          pathParams: { user_gid: "me" },
-          query: { opt_fields: "gid,name,email" },
-        });
-        if (meRes.status < 200 || meRes.status >= 300) {
-          throw mapReadFailureToProviderError("asana", meRes);
-        }
-        if (meRes.truncated) throw new ProviderReadError("asana", "unavailable");
-        const me = dataEnvelope(asanaUserSchema).safeParse(meRes.data);
-        if (!me.success) throw new ProviderReadError("asana", "unavailable");
-        connectedGid = me.data.data.gid;
-        connectedLabel = me.data.data.name || me.data.data.email || me.data.data.gid;
-      }
+      const me = await connectedAccount();
+      const connectedGid = me.gid;
+      const connectedLabel = me.label;
 
       const memberships = await listAllMemberships();
       const mine = memberships.find((m) => m.user.gid === connectedGid);

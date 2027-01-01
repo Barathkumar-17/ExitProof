@@ -1,6 +1,6 @@
+import { Time } from "./local-time";
 import type { ReactNode } from "react";
 import type { Item } from "../items";
-import { formatTime } from "../view";
 import { DoorLeaf, Doorway } from "./scene/figures";
 
 type Props = { leaverName: string; items: Item[]; children?: ReactNode };
@@ -17,7 +17,7 @@ export function ReportVerdict({ leaverName, items, children }: Props) {
           {allClosed ? "Every item is proven closed." : items.length === 0 ? "No items were checked."
             : `${gaps} of ${items.length} ${items.length === 1 ? "item" : "items"} ${gaps === 1 ? "is" : "are"} not proven closed.`}
         </h2>
-        <p className="break-words"><strong>{leaverName}</strong>{lastRead && `, last read ${formatTime(lastRead)}`}</p>
+        <p className="break-words"><strong>{leaverName}</strong>{lastRead && <>, last read <Time iso={lastRead} /></>}</p>
         {children}
       </div>
     </section>

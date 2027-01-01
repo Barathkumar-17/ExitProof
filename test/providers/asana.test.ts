@@ -223,7 +223,7 @@ test("asana.project.get omits opt_fields to avoid Produck 502 composio_tool_fail
   }
 });
 
-test("asana skips users/me when explicit adminUserGid is configured", async () => {
+test("asana uses a configured adminUserGid only when users/me is blocked", async () => {
   let calledMe = 0;
   const fake = makeFakeAsanaRouter();
   const wrapped: RouterClient = {
@@ -239,7 +239,11 @@ test("asana skips users/me when explicit adminUserGid is configured", async () =
   assert.equal(calledMe, 1);
   const ok = await createAsanaAdapter(wrapped, { workspaceGid: "ws_1", projectGid: "p_1", adminUserGid: "u_admin" }).checkConnection();
   assert.deepEqual(ok, { connectedUserId: "u_admin", connectedLabel: "Admin", isAdmin: true });
-  assert.equal(calledMe, 1);
+  assert.equal(calledMe, 2, "users/me is still asked first");
+
+  // When users/me answers, it wins: a wrong configured ID cannot pass itself off as the connected account.
+  const answered = await createAsanaAdapter(fake.router, { workspaceGid: "ws_1", projectGid: "p_1", adminUserGid: "u_leaver" }).checkConnection();
+  assert.equal(answered.connectedUserId, "u_admin");
 });
 
 test("asana discovery moves only the tasks in the configured project, and refuses a list without projects", async () => {
