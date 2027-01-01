@@ -9,7 +9,12 @@ import { HoldButton } from "../../src/web/ui/hold-button";
 import { Phases, Stage, type StageProps } from "../../src/web/ui/scene/stage";
 import { StatePage } from "../../src/web/ui/scene/state-page";
 
-const text = (html: string) => html.replace(/<[^>]+>/g, "").trim();
+/** Removes tags until none are left, so nothing tag-like survives. */
+function plain(html: string): string {
+  const next = html.replace(/<[^>]*>/g, "");
+  return next === html ? next : plain(next);
+}
+const text = (html: string) => plain(html).trim();
 /** What every picture must keep: one title, hidden drawings and a name on each control. */
 function accessible(html: string) {
   assert.equal(html.match(/<h1/g)?.length, 1, "one h1");

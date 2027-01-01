@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { routeSchema, serviceSchema, type Route } from "../core/connector";
 import { redactSecrets, RouterError } from "./errors";
+import { literal } from "./literal";
 import { createSdkCaller, DEFAULT_PRODUCK_MCP_URL, extractEnvelope, type McpToolCaller } from "./produck-mcp";
 
 export const CONNECTOR_MAX_PAGES = 50;
@@ -227,17 +228,17 @@ export function parseConnectorRouteMeta(raw: unknown, expectedService: string): 
 
 export function buildConnectorSearchCode(service: string): string {
   const safeService = serviceSchema.parse(service);
-  const serviceJson = JSON.stringify(safeService);
+  const serviceJson = literal(safeService);
   return `async () => { const found = await produck.search("list accounts access users members", { provider: ${serviceJson}, limit: ${MAX_SEARCH_CANDIDATES} }); const candidates = Array.isArray(found?.candidates) ? found.candidates.slice(0, ${MAX_SEARCH_CANDIDATES}) : []; const routes = []; for (const c of candidates) { const id = c?.routeId ?? c?.route_id ?? c?.id; const method = String(c?.method || "").toUpperCase(); const path = String(c?.path || ""); if (!id || method !== "GET" || !/^(?:\\/[A-Za-z0-9_-]+)+$/.test(path)) continue; const detail = await produck.getRoute(id).catch(() => null); if (detail) routes.push(detail); } return { routes }; }`;
 }
 
 export function buildConnectorGetRouteCode(routeId: string): string {
-  return `async () => { return await produck.getRoute(${JSON.stringify(routeId)}); }`;
+  return `async () => { return await produck.getRoute(${literal(routeId)}); }`;
 }
 
 export function buildConnectorReadCode(routeId: string, page: number): string {
   const payload = { route_id: routeId, query: { page } };
-  return `async () => { return await produck.call(${JSON.stringify(payload)}); }`;
+  return `async () => { return await produck.call(${literal(payload)}); }`;
 }
 
 async function withTimeout<T>(timeoutMs: number, run: (signal: AbortSignal) => Promise<T>, secrets: readonly string[]): Promise<T> {
