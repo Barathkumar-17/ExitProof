@@ -23,6 +23,8 @@ Recorded on 1 January 2027 (IST) at commit `5997eb6`.
 | Docker demo, normal | 8 closed, 1 unknown, 1 delete attempt for the key, 0 worker restarts | [docker-normal.txt](runs/docker-normal.txt) |
 | Docker demo, crash after deleting a key | 8 closed, 1 unknown, 1 delete attempt for the key, 1 worker restart | [docker-crash.txt](runs/docker-crash.txt) |
 
+Later changes are covered by CI, which passed 430 tests for 1.0.2 ([reliability report](../docs/RELIABILITY.md)).
+
 The Docker runs drove the sample flow over the HTTP API, not through browser clicks.
 
 An upgrade of a database created by `v1-safe` kept its saved report and added no provider write. That result is recorded in [the reliability report](../docs/RELIABILITY.md#release-with-connectors). The same report describes an earlier failed test and its fix, and the test boundaries.

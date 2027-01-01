@@ -165,7 +165,7 @@ Every run below used **simulated services**, on 1 January 2027.
 
 | Check | Result |
 | --- | --- |
-| Automated tests | 425 of 425 in the recorded run. CI runs the current suite on every change. |
+| Automated tests | 430 of 430 in [CI](https://github.com/Barathkumar-17/ExitProof/actions/runs/53147781884) |
 | Full-system fault cases (six faults across four actions) | 24 of 24, no extra writes, no false closures |
 | In-memory fault seeds | 10,000 of 10,000 |
 | PostgreSQL 17 crash-recovery seeds | 12 of 12 |

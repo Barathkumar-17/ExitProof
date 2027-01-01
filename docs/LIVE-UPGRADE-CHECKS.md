@@ -1,6 +1,6 @@
 # Live upgrade checks (pending human approval)
 
-Status: **Not run.** Upgrades 1–8 have been built and tested with simulated data and injected clients only. Do not run any live write, key rotation, removal, or connector scan against real accounts without Bowsi's explicit approval for that exact action.
+Status: **Not run as a set.** The GitHub list routes in step 1 returned `200` when retested on 1 January 2027 ([live notes](../evidence/live/README.md)). Upgrades 1–8 have been built and tested with simulated data and injected clients only. Do not run any live write, key rotation, removal, or connector scan against real accounts without Bowsi's explicit approval for that exact action.
 
 ## New built-in allowlisted routes (since `v0.1.0`)
 

@@ -1,5 +1,9 @@
 # Simulated reliability results
 
+## Release 1.0.2
+
+On 1 January 2027 (IST), [CI on `f8cd1a4`](https://github.com/Barathkumar-17/ExitProof/actions/runs/53147781884) passed 430 of 430 tests, the production build, 10,000 of 10,000 in-memory seeds, 12 of 12 PostgreSQL 17 seeds, 50 of 50 connector locking rounds and a Docker start-up check, all with simulated services. The two full Docker demo cases were last recorded for 1.0.1. Since then only the live adapters, the connected-account check and the display of report times changed.
+
 ## Release 1.0.1
 
 On 1 January 2027 (IST), `5997eb6` passed 425 of 425 tests, the production build, 24 of 24 full-system fault cases, 10,000 of 10,000 in-memory seeds, 12 of 12 PostgreSQL 17 seeds, 50 of 50 connector locking rounds and both Docker demos, all with simulated services. The output is in [evidence/runs](../evidence/runs/).
