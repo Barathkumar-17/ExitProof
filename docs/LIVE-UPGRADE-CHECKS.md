@@ -36,7 +36,7 @@ No new Clerk or Asana routes were added to `src/router/allowlist.ts`.
 
 ## Future human-approved live check checklist
 
-Run only after team sign-off, on disposable test resources, outside CI/unattended agents, with Bowsi approving each write explicitly:
+Run only after team sign-off, on disposable test resources, outside CI, with Bowsi approving each write explicitly:
 
 1. **Read-only inventory check (Upgrades 1–2):** Confirm `github.repo.list`, `github.outside.list`, `github.member.list`, `github.invitation.list`, `github.key.list`, `clerk.user.list`, and `asana.project.get` return `200` without truncation and match the test workspace state.
 2. **Scheduled monitoring check (Upgrade 6):** Run one read-only cycle via `liveMonitor` against the test org/project/instance; confirm zero writes and correct `429` backoff handling if rate-limited.
@@ -46,13 +46,7 @@ Run only after team sign-off, on disposable test resources, outside CI/unattende
    - Verify synthetic checks (`runConnectorChecks`) pass before approval.
    - Confirm `read(route, page)` re-checks `getRoute` binding and returns `{ status, truncated, body }`.
    - Confirm any missing `next`, duplicate ID, `truncated: true`, timeout, or `5xx` produces `complete: false` with empty rows for the affected source and a clear entry in `gaps`.
-5. **Post-integration reliability & Docker checks (pending Navin integration):**
-   - Run `test/core/full-system.test.ts` (24 cases), `npm run faults:long`, and `npm run faults:postgres` separately.
-   - Record commit SHA, date, duration, failures, and counts in `docs/RELIABILITY.md`.
-   - Verify fresh Docker (normal), `DEMO_FAULT=crash_after_write:GH3`, and running migrations twice from a populated `v1-safe` database using isolated volumes and API/SQL checks.
-   - Baseline note: local `v1-safe` baseline had `8` closed and `1` unknown. Upgrade and crash tests remain pending for this version.
-
 ## Verification boundaries
 
-- **Simulated & injected clients only** in this handoff (`bowsi/u8-connectors`).
-- **Untested live:** Produck `getRoute` schemas for third-party connector services, live Upgrade 5 `github.key.add` rotation/rollback, live Upgrade 6 scheduled monitoring, and live Upgrade 7 production signer keys.
+- The checks behind this checklist used simulated and injected clients only.
+- **Untested live:** Produck `getRoute` schemas for third-party connector services, live Upgrade 5 `github.key.add` rotation and rollback, live Upgrade 6 scheduled monitoring, and live Upgrade 7 production signer keys.

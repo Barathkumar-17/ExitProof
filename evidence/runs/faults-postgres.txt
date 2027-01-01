@@ -1,0 +1,18 @@
+# commit 4c4eedb, 2027-01-01 13:25 IST, simulated services
+$ npm run faults:postgres
+npm notice run exitproof@0.1.0 faults:postgres
+npm notice run tsx test/core/postgres-seeds.ts
+seed 1: crash CL1, lost_response GH1, lost lease and database rollback passed
+seed 2: crash GH1, rate_limit CL1, lost lease and database rollback passed
+seed 3: crash GH3, timeout_before CL1, lost lease and database rollback passed
+seed 4: crash AS1, expired_login GH1, lost lease and database rollback passed
+seed 5: crash CL1, stale_read GH3, lost lease and database rollback passed
+seed 6: crash GH1, lost_response GH3, lost lease and database rollback passed
+seed 7: crash GH3, rate_limit GH1, lost lease and database rollback passed
+seed 8: crash AS1, timeout_before CL1, lost lease and database rollback passed
+seed 9: crash CL1, expired_login AS1, lost lease and database rollback passed
+seed 10: crash GH1, stale_read AS1, lost lease and database rollback passed
+seed 11: crash GH3, lost_response AS1, lost lease and database rollback passed
+seed 12: crash AS1, rate_limit GH1, lost lease and database rollback passed
+PostgreSQL 17: 12/12 seeds passed in 10786 ms
+exit code: 0

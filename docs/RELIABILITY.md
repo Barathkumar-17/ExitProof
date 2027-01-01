@@ -1,5 +1,24 @@
 # Simulated reliability results
 
+## Release with connectors
+
+On 1 January 2027 (IST), a fresh clone of `718e5dd` passed all of the following with simulated services.
+
+| Check | Result |
+| --- | --- |
+| `npm run check` | 415 of 415 tests in 14.2 s, TypeScript passed |
+| `npm run build` | Passed |
+| Full-system fault cases | 24 of 24 in 6.1 s |
+| `npm run faults:long` | 10,000 of 10,000 seeds in 474 ms |
+| `npm run faults:postgres` | 12 of 12 seeds in 9.9 s |
+| `npx tsx test/core/connectors-postgres.ts` | 50 of 50 rounds in 3.8 s |
+| Docker demo, normal | 8 closed, 1 unknown, 0 worker restarts |
+| Docker demo, `crash_after_write:GH3` | 8 closed, 1 unknown, 1 worker restart, 1 GH3 attempt and deletion |
+
+A database created and filled by `v1-safe` (`9c0dcad`) was then upgraded to `b818e1b`. The saved report kept 8 closed and 1 unknown, all six migrations were recorded, a second migration run succeeded and no write was added.
+
+The Docker runs drove the sample flow over the HTTP API in separate Compose projects with disposable volumes, on ports other than 3000. They did not exercise browser clicks.
+
 ## Frontend release candidate
 
 On 1 January 2027 (IST), `77c28fe` passed all 387 tests in 15.55 s and `d208436` passed all 387 in 12.50 s. TypeScript and the production build passed on each. The separately timed simulated checks on `77c28fe` passed 24 of 24 full-system fault cases in 6.30 s, 10,000 of 10,000 in-memory fault seeds in 480 ms and 12 of 12 PostgreSQL 17 seeds in 10.30 s. No test failed or was skipped in those runs.

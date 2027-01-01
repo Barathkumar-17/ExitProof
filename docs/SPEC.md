@@ -83,7 +83,5 @@ Bulk offboarding, HR triggers, outside-collaborator removal, other services, rea
 
 ## Test people
 
-- **Admin and successor:** Bowsi.
-- **Leaver:** Navin, with their agreement.
-- Both use their existing GitHub accounts. Clerk and Asana sign-ups are for this test.
+- Live testing uses two team members' test accounts, one as the admin and successor and one as the leaver, each with their agreement.
 - **Simulator:** `leaver@example.com` and `successor@example.com`.

@@ -1,0 +1,61 @@
+# commit 4c4eedb, 2027-01-01 13:25 IST, simulated services
+$ npm run build
+npm notice run exitproof@0.1.0 build
+npm notice run next build
+▲ Next.js 16.5.3 (Turbopack)
+✓ Running next.config.mjs took 18ms
+- Experiments (use with caution):
+  ⨯ agentUpgrade
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 2.2s
+  Running TypeScript ...
+  Finished TypeScript in 589ms ...
+  Collecting page data using 31 workers ...
+  Generating static pages using 31 workers (0/6) ...
+  Generating static pages using 31 workers (1/6) 
+  Generating static pages using 31 workers (2/6) 
+  Generating static pages using 31 workers (4/6) 
+✓ Generating static pages using 31 workers (6/6) in 128ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ƒ /_not-found
+├ ƒ /api/cases
+├ ƒ /api/cases/[id]
+├ ƒ /api/cases/[id]/discover
+├ ƒ /api/cases/[id]/evidence
+├ ƒ /api/cases/[id]/paths
+├ ƒ /api/cases/[id]/plans
+├ ƒ /api/cases/[id]/replacement
+├ ƒ /api/cases/[id]/report
+├ ƒ /api/cases/[id]/resume
+├ ƒ /api/cases/[id]/timeline
+├ ƒ /api/cases/[id]/verify
+├ ƒ /api/connectors
+├ ƒ /api/identities/[id]/confirm
+├ ƒ /api/monitoring
+├ ƒ /api/plans/[id]/approve
+├ ƒ /api/scans
+├ ƒ /api/scans/[id]
+├ ƒ /api/scans/[id]/paths
+├ ƒ /api/steps/[id]/skip
+├ ƒ /cases
+├ ƒ /cases/[id]
+├ ƒ /cases/[id]/paths
+├ ƒ /cases/new
+├ ƒ /connectors
+├ ○ /icon.svg
+├ ƒ /monitoring
+├ ƒ /scans
+├ ƒ /scans/[id]/paths
+└ ƒ /sign-in/[[...sign-in]]
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+exit code: 0

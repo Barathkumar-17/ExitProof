@@ -1,10 +1,40 @@
+<div align="center">
+
 # ExitProof
+
+**Remove a departing person's access, hand over their work, and prove each way back in is closed.**
+
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![Node](https://img.shields.io/badge/Node-22%2B-5FA04E?logo=nodedotjs&logoColor=white)
+
+[Run the demo](#run-the-demo) · [How it works](#how-it-works) · [Reliability](#reliability) · [Limits](#limits)
+
+![A finished exit: every access path is closed except one kept deploy key, marked as unconfirmed](docs/images/proof.png)
+
+</div>
 
 ExitProof helps an admin offboard one person across GitHub, Clerk and Asana. Review the proposed changes, choose which deploy keys to delete and approve the plan. ExitProof hands over open work and reads each service again to show which access paths are closed, still open or unknown.
 
 Removing an account is not always enough. A deploy key that person added belongs to the repository, not to them, so it can keep working.
 
-**The Docker demo uses simulated services.** You can try the complete workflow and crash recovery without credentials. The live adapters are built and some of their calls have been checked against real test accounts. [A full live case is still pending](#live-and-simulated).
+**The Docker demo uses simulated services.** You can try the complete workflow and crash recovery without credentials. The live adapters are built and some of their calls have been checked against real test accounts. [A full live case has not been run yet](#live-and-simulated).
+
+## Features
+
+- **Find** accounts, access and open work, and keep the original owner of each item.
+- **Cut** only what an admin approved, then hand open work to a successor.
+- **Prove** each result with a later read. Missing evidence is `unknown`, never `closed`.
+- **Recover** from crashes, timeouts and rate limits without blindly repeating a write.
+- **Ghost scan** for access that matches nobody on your team list.
+- **Watch** closed paths and report access that returns.
+- **Export** signed or clearly unsigned case evidence that can be checked offline.
+- **Connect** another service for read-only checks.
+
+![The start screen, where an admin names who is leaving and who takes over](docs/images/start.png)
 
 ## Run the demo
 
@@ -91,7 +121,8 @@ The connector API can add a read of one more service. AI proposes which two list
 
 All of these runs used simulated services.
 
-- **24 of 24 full-system fault runs passed** on 1 January 2027 (`77c28fe`): six faults across four actions. In the detailed 24-run record (`5109e4a`) there were no extra writes and no false closures.
+- **415 of 415 tests passed** on 1 January 2027 (`718e5dd`).
+- **24 of 24 full-system fault runs passed**: six faults across four actions, with no extra writes and no false closures.
 - **10,000 of 10,000** in-memory fault seeds and **12 of 12** PostgreSQL 17 seeds passed.
 - **Crash test in Docker:** the worker stopped right after deleting the key, restarted once, and the key was deleted only once. The case ended with eight items closed and one unknown.
 
@@ -111,7 +142,7 @@ An earlier version failed one of 110 tests. The [reliability report](docs/RELIAB
 
 Reading a deleted key returned `502` instead of `404`. ExitProof never treats that as proof. It checks the complete key list instead.
 
-**3. Full live case: PENDING.** No case has run from start to report against real services.
+**3. Full live case: not run yet.** No case has run from start to report against real services.
 
 Also:
 
@@ -128,7 +159,7 @@ Requires Node.js 22 or later.
 ```bash
 npm ci
 cp .env.example .env    # Windows Command Prompt: copy .env.example .env
-npm run check           # types, tests and file ownership
+npm run check           # types and tests
 npm run dev -- -H localhost
 ```
 
@@ -148,12 +179,17 @@ Never commit `.env` or paste keys into a chat.
 - No bulk offboarding or HR triggers. Exits cover GitHub, Clerk and Asana only.
 - Run the demo locally with test accounts and dummy data only.
 
-## Team
+## Documentation
 
-New here? Read [MASTER-GUIDE.md](MASTER-GUIDE.md). AI agents also follow [AGENTS.md](AGENTS.md).
-
-| Person | Work |
+| Document | Contents |
 | --- | --- |
-| Barath | Core engine and integration |
-| Navin | Web app, AI text and submission |
-| Bowsi | Produck and live services |
+| [Specification](docs/SPEC.md) | What ExitProof does and does not do |
+| [Contracts](docs/CONTRACTS.md) | API, adapter and verification rules |
+| [Decisions](docs/DECISIONS.md) | Design choices and why |
+| [Reliability](docs/RELIABILITY.md) | Fault runs, results and test boundaries |
+| [Evidence](docs/EVIDENCE.md) | Export format and offline verification |
+| [Proof](evidence/README.md) | Judging criteria, run outputs and why the product is needed |
+
+## Built by
+
+Barath (core engine), Navin (web app) and Bowsi (Produck and live services).

@@ -15,7 +15,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 
-// Live values stay outside the repository so coding agents never work beside them.
+// Live values stay outside the repository so they are never committed.
 const liveFile = "../exitproof-live.env";
 const env = { ...process.env, ...(existsSync(liveFile) ? parseEnv(readFileSync(liveFile, "utf8")) : {}) };
 const BASE = env.PRODUCK_BASE || "https://agentic.tryproduck.com/api/v1";
