@@ -59,3 +59,4 @@ All of these runs used simulated services. On 1 January 2027, 425 of 425 tests, 
 - Live demo (simulated services): https://exitproof-xdun.onrender.com
 - Repository: https://github.com/Barathkumar-17/ExitProof
 - Proof: [evidence/](../evidence/README.md)
+- Produck MCP calls and workflow: [evidence/produck-calls.md](../evidence/produck-calls.md)
